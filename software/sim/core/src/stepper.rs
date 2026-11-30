@@ -15,6 +15,12 @@ const STICTION: f64 = 1.2;
 /// Time constant of the estimate of the field's speed from its steps, s.
 const FIELD_SPEED_TAU_S: f64 = 2e-3;
 
+/// `a` wrapped into -π to π, with `floor` (an instruction on wasm) rather than `rem_euclid` (software `fmod`).
+fn wrap_pi(a: f64) -> f64 {
+    let x = a + PI;
+    x - TAU * (x / TAU).floor() - PI
+}
+
 /// The motor's datasheet figures, and the supply it runs on.
 #[derive(Clone, Debug, Deserialize)]
 pub struct Motor {
@@ -133,7 +139,8 @@ impl Rotor {
 
         let i_peak = (i_rms * SQRT_2).min(motor.current_limit(self.omega));
         let k = motor.torque_constant() * i_peak;
-        let delta = p * self.phi - field;
+        // The rotor's angle runs on over many turns: wrapped before the sine, which is slow for a large argument.
+        let delta = wrap_pi(p * self.phi - field);
         let mut torque = -k * delta.sin();
         let stiffness = (k * p).max(1e-6);
         torque -= 2.0 * ZETA * (stiffness * load.j).sqrt() * (self.omega - self.field_omega);
