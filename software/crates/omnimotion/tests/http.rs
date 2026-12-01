@@ -13,7 +13,6 @@ fn a_head_ends_at_the_blank_line() {
 fn heads_give_the_route_length_and_key() {
     let head = parse_head(
         b"POST /weave?x=1 HTTP/1.1\r\ncontent-length: 12\r\nX-API-Key:  secret \r\n\r\n",
-        b"secret",
     )
     .unwrap();
     assert_eq!(
@@ -22,34 +21,30 @@ fn heads_give_the_route_length_and_key() {
             method: "POST",
             path: "/weave",
             content_length: Some(12),
-            authorized: true,
+            api_key: Some("secret"),
         }
     );
+    assert!(head.has_key(b"secret"));
     assert_eq!(head.body_length(), Ok(12));
-    let get = parse_head(
-        b"GET /status HTTP/1.0\r\nX-API-Key: wrong\r\n\r\n",
-        b"secret",
-    )
-    .unwrap();
-    assert!(!get.authorized);
+    let get = parse_head(b"GET /status HTTP/1.0\r\nX-API-Key: wrong\r\n\r\n").unwrap();
+    assert!(!get.has_key(b"secret"));
     assert_eq!(get.body_length(), Ok(0));
-    let post = parse_head(b"POST /stop HTTP/1.1\r\n\r\n", b"secret").unwrap();
+    let post = parse_head(b"POST /stop HTTP/1.1\r\n\r\n").unwrap();
+    assert_eq!(post.api_key, None);
+    assert!(!post.has_key(b"secret"));
     assert_eq!(post.body_length(), Err(RequestError::LengthRequired));
 }
 
 #[test]
-fn an_empty_token_authorizes_nothing() {
-    let head = parse_head(b"GET /status HTTP/1.1\r\nX-API-Key: \r\n\r\n", b"").unwrap();
-    assert!(!head.authorized);
+fn an_empty_token_is_matched_by_nothing() {
+    let head = parse_head(b"GET /status HTTP/1.1\r\nX-API-Key: \r\n\r\n").unwrap();
+    assert!(!head.has_key(b""));
 }
 
 #[test]
 fn chunked_bodies_need_a_length() {
     assert_eq!(
-        parse_head(
-            b"POST /weave HTTP/1.1\r\nTransfer-Encoding: chunked\r\n\r\n",
-            b"k"
-        ),
+        parse_head(b"POST /weave HTTP/1.1\r\nTransfer-Encoding: chunked\r\n\r\n"),
         Err(RequestError::LengthRequired)
     );
 }
@@ -67,17 +62,10 @@ fn malformed_heads_are_refused() {
         b"GET / HTTP/1.1\r\nno colon\r\n\r\n",
         b"GET /\xff HTTP/1.1\r\n\r\n",
     ] {
-        assert_eq!(
-            parse_head(head, b"k"),
-            Err(RequestError::Malformed),
-            "{head:?}"
-        );
+        assert_eq!(parse_head(head), Err(RequestError::Malformed), "{head:?}");
     }
     let long = format!("GET /{} HTTP/1.1\r\n\r\n", "a".repeat(PATH_LIMIT));
-    assert_eq!(
-        parse_head(long.as_bytes(), b"k"),
-        Err(RequestError::Malformed)
-    );
+    assert_eq!(parse_head(long.as_bytes()), Err(RequestError::Malformed));
 }
 
 #[test]

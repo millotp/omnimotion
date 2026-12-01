@@ -54,7 +54,7 @@ pub fn check_image_header(bytes: &[u8]) -> Result<(), ImageError> {
 /// chunked bodies are refused: the length has to be known before the first
 /// erase.
 pub fn parse_upload(head: &[u8], token: &str) -> Result<Upload, RequestError> {
-    let head = parse_head(head, token.as_bytes())?;
+    let head = parse_head(head)?;
     let target = match head.path {
         UPLOAD_PATH => Upload::App,
         WEB_UPLOAD_PATH => Upload::Web,
@@ -63,7 +63,7 @@ pub fn parse_upload(head: &[u8], token: &str) -> Result<Upload, RequestError> {
     if head.method != "POST" {
         return Err(RequestError::MethodNotAllowed);
     }
-    if !head.authorized {
+    if !head.has_key(token.as_bytes()) {
         return Err(RequestError::Unauthorized);
     }
     Ok(target(head.body_length()?))

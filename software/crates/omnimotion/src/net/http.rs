@@ -14,8 +14,8 @@ pub struct Head<'a> {
     /// Without the query.
     pub path: &'a str,
     pub content_length: Option<usize>,
-    /// `X-API-Key` matched the token.
-    pub authorized: bool,
+    /// The value of `X-API-Key`, trimmed, if the head has one.
+    pub api_key: Option<&'a str>,
 }
 
 /// Why a request got no further than its head; each is answered as is.
@@ -65,6 +65,15 @@ impl RequestError {
 }
 
 impl Head<'_> {
+    /// Whether `X-API-Key` is `token`, compared in constant time. An empty
+    /// token is matched by nothing.
+    pub fn has_key(&self, token: &[u8]) -> bool {
+        !token.is_empty()
+            && self
+                .api_key
+                .is_some_and(|key| constant_time_equal(key.as_bytes(), token))
+    }
+
     /// The body's length: a POST must give one, other requests default to none.
     pub fn body_length(&self) -> Result<usize, RequestError> {
         match (self.method, self.content_length) {
@@ -83,10 +92,9 @@ pub fn head_end(buffer: &[u8]) -> Option<usize> {
         .map(|start| start + 4)
 }
 
-/// Parses a request head, with or without its closing blank line. `X-API-Key`
-/// is compared with `token` in constant time, and an empty token authorizes
-/// nothing.
-pub fn parse_head<'a>(head: &'a [u8], token: &[u8]) -> Result<Head<'a>, RequestError> {
+/// Parses a request head, with or without its closing blank line. Whether the
+/// request may do anything is for the caller to decide (`Head::has_key`).
+pub fn parse_head(head: &[u8]) -> Result<Head<'_>, RequestError> {
     use RequestError::Malformed;
     let text = core::str::from_utf8(head).map_err(|_| Malformed)?;
     let mut lines = text.split("\r\n");
@@ -105,7 +113,7 @@ pub fn parse_head<'a>(head: &'a [u8], token: &[u8]) -> Result<Head<'a>, RequestE
         return Err(Malformed);
     }
     let mut content_length = None;
-    let mut authorized = false;
+    let mut api_key = None;
     for line in lines.filter(|line| !line.is_empty()) {
         let (name, value) = line.split_once(':').ok_or(Malformed)?;
         let value = value.trim();
@@ -117,14 +125,14 @@ pub fn parse_head<'a>(head: &'a [u8], token: &[u8]) -> Result<Head<'a>, RequestE
         } else if name.eq_ignore_ascii_case("transfer-encoding") {
             return Err(RequestError::LengthRequired);
         } else if name.eq_ignore_ascii_case("x-api-key") {
-            authorized = !token.is_empty() && constant_time_equal(value.as_bytes(), token);
+            api_key = Some(value);
         }
     }
     Ok(Head {
         method,
         path,
         content_length,
-        authorized,
+        api_key,
     })
 }
 

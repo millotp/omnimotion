@@ -726,8 +726,10 @@ endpoint. The ring is `omnimotion::machine::log::LogBuffer`.
 
 ## HTTP
 
-`omnimotion::net::http` parses a request head (`parse_head`, against an API
-token compared in constant time, with `normalized_path` and `reason_phrase`)
+`omnimotion::net::http` parses a request head (`parse_head`, which keeps the
+`X-API-Key` value for `Head::has_key` to compare with a token in constant time;
+the update endpoint is the only server here that asks for one; with
+`normalized_path` and `reason_phrase`)
 and names what can go wrong with a request (`RequestError`, with its status and
 message). `omnimotion_board::net::http` reads a head off a socket
 (`read_head`), feeds a body of known length to a sink (`read_body`, starting
