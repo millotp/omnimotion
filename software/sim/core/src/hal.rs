@@ -5,7 +5,7 @@ use std::task::{Poll, Waker};
 use omnimotion::devices::power::MOTOR_RATIO;
 
 use crate::hw::{self, Pull, DIAG, DRV_EN, ENDSTOPS, ESTOP};
-use crate::{clock, log, tmc, with, World};
+use crate::{clock, heap, log, tmc, with, World};
 
 pub fn gpio_out() -> u64 {
     with(|w| w.hw.out)
@@ -110,8 +110,13 @@ pub fn watchdog<R>(f: impl FnOnce(&mut hw::Wdt, u64) -> R) -> R {
     with(|w| f(&mut w.hw.wdt, now))
 }
 
+/// The blob is the caller's, on its heap, as the board's NVS read allocates it.
 pub fn nvs_get(namespace: &str, key: &str) -> Option<Vec<u8>> {
-    with(|w| w.nvs.get(&format!("{namespace}/{key}")).cloned())
+    let caller = heap::counting();
+    with(|w| {
+        let blob = w.nvs.get(&format!("{namespace}/{key}"))?;
+        Some(heap::run(caller, || blob.clone()))
+    })
 }
 
 pub fn nvs_set(namespace: &str, key: &str, value: &[u8]) {
@@ -120,4 +125,9 @@ pub fn nvs_set(namespace: &str, key: &str, value: &[u8]) {
 
 pub fn console(text: &str) {
     log::line(clock::now(), text);
+}
+
+/// The board's console formats straight onto the UART, without the heap.
+pub fn console_fmt(args: std::fmt::Arguments<'_>) {
+    heap::outside(|| console(&std::fmt::format(args)));
 }

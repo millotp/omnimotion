@@ -152,7 +152,7 @@ an application's simulator, which lists its crates as path dependencies:
 
 | Crate | What it is |
 | --- | --- |
-| `core` (`omnimotion-sim`) | The virtual clock, both cores' executors, the ESP32-S3 peripherals the board uses (GPIO, I²C, UART, ADC, TIMG0's alarm and watchdog), the three TMC2209 sockets on the UART (speaking `omnimotion::devices::tmc2209::wire`, the driver's side of the protocol that `TmcEmulator` also uses), the console, HTTP connections handed in by the host, NVS, MCU resets, and `stepper`: a hybrid stepper on a TMC2209 turning its load, with missed steps counted |
+| `core` (`omnimotion-sim`) | The virtual clock, both cores' executors, the ESP32-S3 peripherals the board uses (GPIO, I²C, UART, ADC, TIMG0's alarm and watchdog), the three TMC2209 sockets on the UART (speaking `omnimotion::devices::tmc2209::wire`, the driver's side of the protocol that `TmcEmulator` also uses), the console, HTTP connections handed in by the host, NVS, MCU resets, `heap`: the global allocator, which counts what the firmware allocates (while an executor polls, the step ISR runs or `main` boots; not the simulator's own allocations inside the world) against `init_heap`'s heap less an estimate of what WiFi and NVS take on the board, reports it through the `esp-alloc` shim's `HEAP.free()` and resets the MCU when an allocation goes over, and `stepper`: a hybrid stepper on a TMC2209 turning its load, with missed steps counted |
 | `board` (`omnimotion-board-sim`) | The real `omnimotion-board` sources through `#[path]`, with only boot, network and storage replaced |
 | `shims/*` | Stand-ins for `esp-hal`, `esp-rtos`, `esp-alloc`, `esp-println`, `esp-backtrace`, `esp-bootloader-esp-idf` and `embassy-net`, which call `omnimotion_sim::hal` |
 
@@ -172,7 +172,7 @@ other chip crates at the shims, and `omnimotion-board` at `omnimotion-board-sim`
 in `[workspace.dependencies]`. Check this workspace with:
 
 ```bash
-cd software/sim && cargo clippy --all-targets
+cd software/sim && cargo clippy --all-targets && cargo test
 ```
 
 ## Flash layout and stored data
@@ -244,9 +244,16 @@ complete. Upload with:
 python3 tools/ota.py --web build/web.bin 192.168.1.42
 ```
 
-Writing to `nvs` at runtime suspends the flash cache, so `Store` parks the other
-core for the duration of each write. The step ISR lives in IRAM, but the
-planner, supervisor, and application can stall for the erase.
+Writing to `nvs` at runtime suspends the flash cache, so `Store` holds the other
+core for the duration of each write, as ESP-IDF does: software interrupt 2
+(core 1) or 3 (core 0), at the highest Rust priority, runs a handler in IRAM
+that reports itself held and spins until the write is done. A hardware stall
+would stop that core holding whatever lock it had (the global critical section,
+the scheduler's, the heap's), and the first interrupt or allocation on the
+writing core that wanted it would deadlock; an interrupt is only taken while no
+such lock is held. So never reach the flash with interrupts off. The step ISR
+lives in IRAM, but it has the same priority as the handler, so it, the
+planner, supervisor, and application all stall for the erase.
 `TransactionalStore::save` therefore requires `&Motion` and `&Lifecycle` and
 refuses the write unless the segment queue is drained, no abort is pending, and
 the lifecycle is `Idle` or `Paused` at an application-declared safe boundary.
@@ -332,7 +339,7 @@ that bootloader sets `PendingVerify` itself, so every update would look failed.
 ### Motion and the flash
 
 Every flash erase stalls both cores for tens of milliseconds. Interrupts are
-masked on the core doing the erase, and the other core is parked. A stall in
+masked on the core doing the erase, and the other core is held in its handler. A stall in
 the middle of a move underruns the step queue. So for as long as an upload
 runs, it holds a lease that makes `Motion::move_by_with` (and every move built
 on it, homing included) fail with `MotionError::Busy`. An upload that arrives
@@ -373,7 +380,7 @@ Used as-is:
 | `embassy-futures` | Executor-agnostic `select`, used to bound TMC reads without pulling a time driver into a host-testable crate. |
 | `embedded-hal-async`, `embedded-io-async` | Driver trait boundaries, so the TMC2209 driver stays HAL-agnostic and host-testable. The OLED probe is generic over `I2c` too, which is why `omnimotion-board` depends on `embedded-hal-async` directly. |
 | `esp-nvs` | Reads and writes the ESP-IDF NVS format in pure Rust, so settings stay compatible with Espressif's tools without linking ESP-IDF. |
-| `esp-storage` | The flash driver underneath `esp-nvs`, including parking the other core while a write runs. |
+| `esp-storage` | The flash driver underneath `esp-nvs`; the board holds the other core itself (`storage::park`), so esp-storage's own parking is off. |
 | `esp-bootloader-esp-idf` | Partition-table parsing, so `Store` finds `nvs` by label instead of hardcoding an offset; the otadata reader and writer behind updates; also supplies the app descriptor the bootloader requires. Its `OtaUpdater` is not used: with blank otadata it can pick the running slot as the target, so the target is taken from the slot the MMU says is booted. |
 | `esp-alloc` | `esp-nvs` allocates its page cache, and `init_heap` installs a heap for applications that have none, plus 64 kB the bootloader hands back, which esp-radio's WiFi buffers need. |
 | `esp-radio` 0.18 | The WiFi driver. 0.18 is the line that resolves against `esp-hal` 1.1.2 and `esp-rtos` 0.3. |

@@ -25,8 +25,12 @@ thread_local! {
     static SNAPSHOT: Cell<Vec<Core>> = const { Cell::new(Vec::new()) };
 }
 
-/// A new executor, polled by the run loop from now on.
+/// A new executor, polled by the run loop from now on. On the board it is static, not on the heap.
 pub fn new_core() -> Spawner {
+    crate::heap::outside(new_executor)
+}
+
+fn new_executor() -> Spawner {
     let pending: &'static AtomicBool = Box::leak(Box::new(AtomicBool::new(true)));
     let executor: &'static raw::Executor = Box::leak(Box::new(raw::Executor::new(
         pending as *const AtomicBool as *mut (),
@@ -52,7 +56,7 @@ pub(crate) fn poll_all() {
         for core in &cores {
             if core.pending.swap(false, Ordering::SeqCst) {
                 // Safety: executors are leaked, so 'static, and polled from this thread only.
-                unsafe { core.executor.poll() };
+                crate::heap::run(true, || unsafe { core.executor.poll() });
             }
         }
     }

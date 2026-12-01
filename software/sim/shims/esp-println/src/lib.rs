@@ -2,7 +2,7 @@
 
 #[doc(hidden)]
 pub fn _print(args: core::fmt::Arguments<'_>) {
-    omnimotion_sim::hal::console(&std::fmt::format(args));
+    omnimotion_sim::hal::console_fmt(args);
 }
 
 #[macro_export]

@@ -1,17 +1,17 @@
 //! The flash chip is shared by NVS on the board's core and OTA on the network
-//! core. Every operation on the chip goes through `exclusive`, which parks the
-//! other core until the operation is done, so each sector stalls the whole
-//! chip for tens of milliseconds.
+//! core. Every operation on the chip goes through `exclusive`, which holds the
+//! other core in RAM until the operation is done (see `park`), so each sector
+//! stops both cores for tens of milliseconds.
 //!
 //! Two rules follow. Only one flash operation may run at a time, or one core
-//! could park the other in the middle of its own. And an OTA write must never
+//! could hold the other in the middle of its own. And an OTA write must never
 //! land while a move is feeding the step ISR, or the queue underruns.
 
 use core::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 
 use embassy_time::Timer;
-use esp_hal::peripherals::CPU_CTRL;
-use esp_hal::system::{is_running, Cpu, CpuControl};
+
+use super::park;
 
 const FREE: u8 = 0;
 const BRIEF: u8 = 1;
@@ -22,10 +22,11 @@ static MOVING: AtomicBool = AtomicBool::new(false);
 static LEASE: AtomicU8 = AtomicU8::new(FREE);
 
 /// Runs one flash operation with the chip to itself. `operation` must not
-/// await: the other core spins until it returns. The other core is stalled
+/// await: the other core spins until it returns. The other core is held in RAM
 /// for the operation (the chip's cache is off while it is written, so code
-/// that core fetches from flash would hang), and only goes on once it has
-/// stopped.
+/// that core fetched from flash would hang), and the operation only starts
+/// once it is. Never call this with interrupts off: the other core could be
+/// waiting for the same lock, unable to take the interrupt that holds it.
 pub(crate) fn exclusive<R>(operation: impl FnOnce() -> R) -> R {
     while IN_USE
         .compare_exchange_weak(false, true, Ordering::Acquire, Ordering::Relaxed)
@@ -33,13 +34,16 @@ pub(crate) fn exclusive<R>(operation: impl FnOnce() -> R) -> R {
     {
         core::hint::spin_loop();
     }
-    mark(STEP_ENTERED);
-    let parked = park_other_core();
+    // No logging from here until the other core is let go: the log takes a
+    // critical section. A core that never gets to its handler stops the
+    // watchdog feed, so the board resets, and the next boot names the step.
+    mark(STEP_WAITING);
+    let held = park::hold_other_core();
     mark(STEP_RUNNING);
     let result = operation();
-    if parked {
-        mark(STEP_UNPARKING);
-        unpark_other_core();
+    if held {
+        mark(STEP_RELEASING);
+        park::release_other_core();
     }
     mark(STEP_DONE);
     IN_USE.store(false, Ordering::Release);
@@ -50,20 +54,18 @@ pub(crate) fn exclusive<R>(operation: impl FnOnce() -> R) -> R {
 // reset a hang ends in. Written with plain stores and no lock: the log's lock
 // may be held by the core this one is waiting for.
 const STEP_NONE: u32 = 0;
-const STEP_ENTERED: u32 = 1;
-const STEP_WAITING: u32 = 2;
-const STEP_RUNNING: u32 = 3;
-const STEP_UNPARKING: u32 = 4;
-const STEP_DONE: u32 = 5;
+const STEP_WAITING: u32 = 1;
+const STEP_RUNNING: u32 = 2;
+const STEP_RELEASING: u32 = 3;
+const STEP_DONE: u32 = 4;
 
 /// The steps, by number, for the log.
 fn step_name(step: u32) -> &'static str {
     match step {
         STEP_NONE => "none",
-        STEP_ENTERED => "entered, before the other core is stalled",
-        STEP_WAITING => "waiting for the other core to stop",
-        STEP_RUNNING => "other core stopped, operation running",
-        STEP_UNPARKING => "operation done, unparking the other core",
+        STEP_WAITING => "waiting for the other core to stop in its handler",
+        STEP_RUNNING => "other core held, operation running",
+        STEP_RELEASING => "operation done, letting the other core go",
         STEP_DONE => "other core running again",
         _ => "unknown",
     }
@@ -81,37 +83,6 @@ fn mark(step: u32) {
 pub fn last_step() -> &'static str {
     // SAFETY: a single word; read once at boot, before any flash operation.
     step_name(unsafe { core::ptr::read_volatile(&raw const STEP) })
-}
-
-/// Stalls the other core if it runs, and waits until the stall has taken
-/// effect. The stall lands only at an instruction boundary, so returning
-/// before that (as esp-storage's own auto-park does) lets the other core keep
-/// fetching from the flash it is about to disable. Returns whether a stall
-/// was requested.
-fn park_other_core() -> bool {
-    let mut parked = false;
-    for other in Cpu::other() {
-        if !is_running(other) {
-            continue;
-        }
-        // Safety: the stall is undone by `unpark_other_core` before `IN_USE` is released.
-        unsafe { CpuControl::new(CPU_CTRL::steal()).park_core(other) };
-        parked = true;
-        // No logging here: the log takes a critical section, which the core being
-        // waited for may hold. A stall that never lands stops this core's watchdog
-        // feed, so the board resets, and the next boot names the step.
-        mark(STEP_WAITING);
-        while is_running(other) {
-            core::hint::spin_loop();
-        }
-    }
-    parked
-}
-
-fn unpark_other_core() {
-    for other in Cpu::other() {
-        CpuControl::new(unsafe { CPU_CTRL::steal() }).unpark_core(other);
-    }
 }
 
 // `Lease` and `Moving` each publish their own flag before reading the other's,

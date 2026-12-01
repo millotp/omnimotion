@@ -23,9 +23,12 @@ struct Net {
 
 static NET: Mutex<Option<Net>> = Mutex::new(None);
 
+/// The network's buffers stand for the WiFi stack's, which the heap budget leaves out.
 fn with<R>(f: impl FnOnce(&mut Net) -> R) -> R {
-    let mut net = NET.lock().unwrap();
-    f(net.get_or_insert_with(Net::default))
+    crate::heap::outside(|| {
+        let mut net = NET.lock().unwrap();
+        f(net.get_or_insert_with(Net::default))
+    })
 }
 
 /// Host side: a client connects and sends `request`. Returns the connection id.

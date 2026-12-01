@@ -12,9 +12,12 @@
 //! not already have their own.
 
 pub(crate) mod flash;
+mod heap;
+pub(crate) mod park;
 
 /// The step the last flash operation reached before a reset, for the boot log.
 pub use flash::last_step as last_flash_step;
+pub use heap::{DEFAULT_HEAP, RECLAIMED_HEAP};
 pub mod persistence;
 pub mod web;
 
@@ -31,14 +34,6 @@ use esp_nvs::error::Error as NvsError;
 use esp_nvs::{Key, Nvs};
 use esp_storage::FlashStorage;
 pub use omnimotion::machine::persistence::{names_fit, MAX_NAME_LEN};
-
-/// Room for the page cache plus one blob in flight. Applications storing
-/// anything larger should install their own allocator instead of `init_heap`.
-pub const DEFAULT_HEAP: usize = 96 * 1024;
-
-/// RAM the bootloader used and hands back, which esp-radio needs for its WiFi
-/// buffers on top of what NVS takes.
-const RECLAIMED_HEAP: usize = 64 * 1024;
 
 /// The settings partition in `partitions.csv`. The web assets live in their own
 /// `web` partition, so reflashing the UI never erases settings.
@@ -118,7 +113,7 @@ pub(crate) fn open_nvs(
     label: &str,
 ) -> Result<Nvs<FlashStorage<'static>>, StorageError> {
     flash::exclusive(|| {
-        let mut storage = FlashStorage::new(flash).multicore_auto_park();
+        let mut storage = park::storage(flash);
         let (offset, size) = nvs_partition(&mut storage, label)?;
         Nvs::new(offset, size, storage).map_err(StorageError::Nvs)
     })

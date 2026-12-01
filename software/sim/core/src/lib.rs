@@ -7,6 +7,7 @@
 pub mod clock;
 pub mod exec;
 pub mod hal;
+pub mod heap;
 pub mod hw;
 pub mod log;
 pub mod net;
@@ -103,12 +104,14 @@ fn lock() -> MutexGuard<'static, Option<World>> {
     WORLD.lock().unwrap_or_else(|e| e.into_inner())
 }
 
+/// The world, whose allocations are never the firmware's.
 pub fn with<R>(f: impl FnOnce(&mut World) -> R) -> R {
-    f(lock().as_mut().expect("world installed"))
+    heap::outside(|| f(lock().as_mut().expect("world installed")))
 }
 
 /// Installs the world: fresh, with `board` and the plant `plant(None)` builds, or from a state saved by a
-/// reset, with the plant `plant(Some(saved))` restores.
+/// reset, with the plant `plant(Some(saved))` restores. The host calls the firmware's `main` next: from
+/// here until [`park`], allocations are the firmware's.
 pub fn install(
     host: Host,
     board: Board,
@@ -147,14 +150,25 @@ pub fn install(
         }
     };
     *lock() = Some(world);
+    heap::boot();
+    heap::set_counting(true);
 }
 
 pub fn park() -> ! {
+    heap::set_counting(false);
+    if let Some(size) = heap::stats().failed {
+        panic!(
+            "the firmware ran out of heap while booting: {size} bytes asked with {} of {} in use",
+            heap::stats().live,
+            heap::BUDGET
+        );
+    }
     (HOST.get().expect("host installed").park)()
 }
 
 /// The MCU resets: everything outside it carries on.
 pub fn reset(reason: &str) -> ! {
+    heap::set_counting(false);
     let state = with(|w| {
         w.drivers.enabled = false;
         log::line(clock::now(), &format!("[sim] MCU reset: {reason}"));
@@ -172,12 +186,23 @@ pub fn reset(reason: &str) -> ! {
     (HOST.get().expect("host installed").restart)(state)
 }
 
+/// An allocation went over the firmware's heap: on the board it fails, and the panic handler resets.
+fn check_heap() {
+    if let Some(size) = heap::stats().failed {
+        reset(&format!(
+            "memory allocation of {size} bytes failed: the firmware's heap ({} bytes) is full",
+            heap::BUDGET
+        ));
+    }
+}
+
 /// Advances virtual time event by event up to `target` (µs). `budget` is asked every few thousand events
 /// whether the host wants control back. Returns the time reached.
 pub fn run_until(target: u64, budget: &mut dyn FnMut() -> bool) -> u64 {
     let mut events = 0u32;
     loop {
         exec::poll_all();
+        check_heap();
         let now = clock::now();
         let (isr, step, watchdog) =
             with(|w| (w.hw.next_isr(), w.plant.next_step(), w.hw.wdt.deadline));
@@ -200,7 +225,8 @@ pub fn run_until(target: u64, budget: &mut dyn FnMut() -> bool) -> u64 {
         }
         if isr.is_some_and(|i| i <= t) {
             if let Some(handler) = with(|w| w.hw.alarm(t)) {
-                handler();
+                heap::run(true, handler);
+                check_heap();
             }
         }
         if step.is_some_and(|s| s <= t) {

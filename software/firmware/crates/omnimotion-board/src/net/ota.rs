@@ -24,6 +24,7 @@ use omnimotion::update::web::is_nvs_page;
 use crate::diag::log;
 use crate::storage;
 use crate::storage::flash::{self, Lease};
+use crate::storage::park;
 use crate::storage::web::PARTITION_LABEL;
 
 const SECTOR: usize = FlashStorage::SECTOR_SIZE as usize;
@@ -89,8 +90,13 @@ pub(crate) enum Boot {
 pub(crate) struct Ota {
     flash: FlashStorage<'static>,
     table: [u8; PARTITION_TABLE_MAX_LEN],
-    sector: [u8; SECTOR],
+    sector: Sector,
 }
+
+/// Word-aligned, so esp-storage writes straight from it rather than copying
+/// each sector through a buffer on the stack.
+#[repr(align(4))]
+struct Sector([u8; SECTOR]);
 
 impl Ota {
     /// One per board, alongside `Store`.
@@ -99,9 +105,9 @@ impl Ota {
         // through `flash::exclusive` alone.
         let flash = unsafe { FLASH::steal() };
         Self {
-            flash: flash::exclusive(|| FlashStorage::new(flash).multicore_auto_park()),
+            flash: flash::exclusive(|| park::storage(flash)),
             table: [0; PARTITION_TABLE_MAX_LEN],
-            sector: [0; SECTOR],
+            sector: Sector([0; SECTOR]),
         }
     }
 
@@ -248,7 +254,7 @@ impl Update<'_> {
         while !bytes.is_empty() {
             let filled = self.received % SECTOR;
             let take = bytes.len().min(SECTOR - filled);
-            self.ota.sector[filled..filled + take].copy_from_slice(&bytes[..take]);
+            self.ota.sector.0[filled..filled + take].copy_from_slice(&bytes[..take]);
             self.received += take;
             bytes = &bytes[take..];
             if self.received.is_multiple_of(SECTOR) || self.received == self.length {
@@ -283,7 +289,11 @@ impl Update<'_> {
             partial => partial,
         };
         let start = self.received - filled;
-        let Ota { flash, sector, .. } = &mut *self.ota;
+        let Ota {
+            flash,
+            sector: Sector(sector),
+            ..
+        } = &mut *self.ota;
         match self.target {
             Target::App(_) if start == 0 => {
                 check_image_header(&sector[..filled]).map_err(OtaError::Image)?

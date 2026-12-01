@@ -1,11 +1,11 @@
-//! The host allocator does the work; `HEAP.free()` reports what the firmware's 160 kB heap would have left
-//! after its usual allocations.
+//! The host allocator does the work; `HEAP.free()` reports what the simulator counts the firmware's heap
+//! to have left (`omnimotion_sim::heap`).
 
 pub struct Heap(());
 
 impl Heap {
     pub fn free(&self) -> usize {
-        112 * 1024
+        omnimotion_sim::heap::free()
     }
 }
 

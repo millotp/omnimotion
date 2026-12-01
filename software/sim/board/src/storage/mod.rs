@@ -6,6 +6,15 @@
 #[path = "../../../../firmware/crates/omnimotion-board/src/storage/flash.rs"]
 pub(crate) mod flash;
 
+/// One host thread runs both cores, so neither ever has to be held.
+pub(crate) mod park {
+    pub(crate) fn hold_other_core() -> bool {
+        false
+    }
+
+    pub(crate) fn release_other_core() {}
+}
+
 /// The step the last flash operation reached before a reset, for the boot log.
 pub use flash::last_step as last_flash_step;
 #[path = "../../../../firmware/crates/omnimotion-board/src/storage/persistence.rs"]

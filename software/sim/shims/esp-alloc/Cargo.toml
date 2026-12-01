@@ -8,3 +8,4 @@ publish.workspace = true
 name = "esp_alloc"
 
 [dependencies]
+omnimotion-sim.workspace = true

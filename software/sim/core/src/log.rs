@@ -6,11 +6,13 @@ static LINES: Mutex<Vec<(u64, String)>> = Mutex::new(Vec::new());
 const KEEP: usize = 5_000;
 
 pub fn line(t: u64, text: &str) {
-    let mut lines = LINES.lock().unwrap();
-    if lines.len() >= KEEP {
-        lines.drain(..KEEP / 2);
-    }
-    lines.push((t, text.trim_end().to_string()));
+    crate::heap::outside(|| {
+        let mut lines = LINES.lock().unwrap();
+        if lines.len() >= KEEP {
+            lines.drain(..KEEP / 2);
+        }
+        lines.push((t, text.trim_end().to_string()));
+    });
 }
 
 pub fn take() -> Vec<(u64, String)> {

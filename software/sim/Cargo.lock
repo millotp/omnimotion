@@ -277,6 +277,9 @@ dependencies = [
 [[package]]
 name = "esp-alloc-sim"
 version = "0.1.0"
+dependencies = [
+ "omnimotion-sim",
+]
 
 [[package]]
 name = "esp-backtrace-sim"

@@ -6,6 +6,8 @@ use esp_hal::timer::systimer::SystemTimer;
 use esp_rtos::embassy::Executor;
 use static_cell::StaticCell;
 
+use crate::storage::park;
+
 /// Opening or writing NVS on this core holds two 4 kB flash sectors on its
 /// stack at once (esp-nvs's page and esp-storage's sector buffer), on top of
 /// the interrupts this core serves.
@@ -22,13 +24,27 @@ pub struct Rtos {
     pub cpu_control: CPU_CTRL<'static>,
 }
 
-/// esp-rtos requires this on the first core.
-fn start_scheduler(rtos: Rtos) -> (SoftwareInterrupt<'static, 1>, CPU_CTRL<'static>) {
+/// What the second core needs to start: esp-rtos's interrupt, the interrupt
+/// that holds it during flash operations, and the core control.
+struct SecondCore {
+    scheduler: SoftwareInterrupt<'static, 1>,
+    hold: park::HoldCore1,
+    cpu_control: CPU_CTRL<'static>,
+}
+
+/// esp-rtos requires this on the first core. Flash operations on the second
+/// core hold this one from here on.
+fn start_scheduler(rtos: Rtos) -> SecondCore {
     // SYSTIMER for embassy time, so it never contends with the step ISR on TIMG0.
     let systimer = SystemTimer::new(rtos.systimer);
     let software_interrupt = SoftwareInterruptControl::new(rtos.software_interrupt);
     esp_rtos::start(systimer.alarm0, software_interrupt.software_interrupt0);
-    (software_interrupt.software_interrupt1, rtos.cpu_control)
+    park::install_core0(software_interrupt.software_interrupt3);
+    SecondCore {
+        scheduler: software_interrupt.software_interrupt1,
+        hold: software_interrupt.software_interrupt2,
+        cpu_control: rtos.cpu_control,
+    }
 }
 
 /// Runs the board's executor on the calling core and never returns. The step
@@ -44,15 +60,22 @@ pub fn boot(rtos: Rtos, init: impl FnOnce(Spawner)) -> ! {
 /// calls `stepper::start`, so building the `Board` inside `init` pins step
 /// generation to the second core too.
 pub fn boot_on_second_core(rtos: Rtos, init: impl FnOnce(Spawner) + Send + 'static) {
-    let (software_interrupt, cpu_control) = start_scheduler(rtos);
+    let SecondCore {
+        scheduler,
+        hold,
+        cpu_control,
+    } = start_scheduler(rtos);
     static STACK: StaticCell<Stack<APP_CORE_STACK>> = StaticCell::new();
     esp_rtos::start_second_core(
         cpu_control,
-        software_interrupt,
+        scheduler,
         STACK.init(Stack::new()),
         move || {
+            park::install_core1(hold);
             static EXECUTOR: StaticCell<Executor> = StaticCell::new();
             EXECUTOR.init(Executor::new()).run(init)
         },
     );
+    // Until its handler is in, a flash operation here could not hold it.
+    park::wait_for_core1();
 }

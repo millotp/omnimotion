@@ -24,6 +24,10 @@ pub(crate) fn set(t: u64) {
 
 /// Wakes `waker` once virtual time reaches `at`.
 pub fn wake_at(at: u64, waker: &Waker) {
+    crate::heap::outside(|| queue_wake(at, waker));
+}
+
+fn queue_wake(at: u64, waker: &Waker) {
     let mut wakes = WAKES.lock().unwrap();
     if let Some(entry) = wakes.iter_mut().find(|(_, w)| w.will_wake(waker)) {
         entry.0 = entry.0.min(at);
