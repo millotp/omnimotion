@@ -1,10 +1,8 @@
-use core::cell::Cell;
-#[cfg(not(feature = "virtual-hardware"))]
-use core::cell::RefCell;
-use core::sync::atomic::{AtomicU32, Ordering};
+extern crate alloc;
 
-use embassy_sync::blocking_mutex::raw::CriticalSectionRawMutex;
-use embassy_sync::blocking_mutex::Mutex;
+use alloc::boxed::Box;
+use core::sync::atomic::{AtomicPtr, AtomicU32, Ordering};
+
 use embassy_time::{Duration, Timer};
 use esp_hal::gpio::{Input, Output};
 use esp_hal::timer::timg::MwdtStage;
@@ -101,23 +99,37 @@ pub(crate) fn clear_latch() {
 
 /// The endstop inputs and their wiring live outside the supervisor, so they
 /// can be read from anywhere, even while a move has the supervisor watching.
-#[cfg(not(feature = "virtual-hardware"))]
-static ENDSTOP_PINS: Mutex<CriticalSectionRawMutex, RefCell<Option<[Input<'static>; ENDSTOPS]>>> =
-    Mutex::new(RefCell::new(None));
-static ENDSTOP_CONFIG: Mutex<CriticalSectionRawMutex, Cell<[EndstopConfig; ENDSTOPS]>> =
-    Mutex::new(Cell::new([EndstopConfig::UNUSED; ENDSTOPS]));
+struct Endstops {
+    #[cfg(not(feature = "virtual-hardware"))]
+    pins: [Input<'static>; ENDSTOPS],
+    config: [EndstopConfig; ENDSTOPS],
+}
+
+// SAFETY: published once, complete, and never written again; reading an input
+// only reads the GPIO input register.
+unsafe impl Sync for Endstops {}
+
+/// Set once by `FaultSupervisor::new`. No lock: the application samples the
+/// endstops every few hundred microseconds on the board's core, and the global
+/// critical section is held for long stretches by the network on the other.
+static ENDSTOPS_INSTALLED: AtomicPtr<Endstops> = AtomicPtr::new(core::ptr::null_mut());
+
+fn installed() -> Option<&'static Endstops> {
+    // SAFETY: only `FaultSupervisor::new` stores here, a pointer to a leaked box.
+    unsafe { ENDSTOPS_INSTALLED.load(Ordering::Acquire).as_ref() }
+}
 
 /// The six inputs as one bitmask, bit n the level of En. Each idles high
 /// through its pull-up.
 #[cfg(not(feature = "virtual-hardware"))]
 pub(crate) fn endstop_levels() -> u8 {
-    ENDSTOP_PINS.lock(|pins| {
-        pins.borrow().as_ref().map_or(u8::MAX, |pins| {
-            pins.iter()
-                .enumerate()
-                .filter(|(_, pin)| pin.is_high())
-                .fold(0, |levels, (endstop, _)| levels | 1 << endstop)
-        })
+    installed().map_or(u8::MAX, |endstops| {
+        endstops
+            .pins
+            .iter()
+            .enumerate()
+            .filter(|(_, pin)| pin.is_high())
+            .fold(0, |levels, (endstop, _)| levels | 1 << endstop)
     })
 }
 
@@ -126,16 +138,19 @@ pub(crate) fn endstop_levels() -> u8 {
 #[cfg(feature = "virtual-hardware")]
 pub(crate) fn endstop_levels() -> u8 {
     let triggered = crate::virtual_hardware::triggered();
-    let config = ENDSTOP_CONFIG.lock(Cell::get);
+    let config = installed().map_or([EndstopConfig::UNUSED; ENDSTOPS], |endstops| endstops.config);
     (0..ENDSTOPS)
         .filter(|&endstop| (triggered & (1 << endstop) != 0) != config[endstop].active_low)
         .fold(0, |levels, endstop| levels | 1 << endstop)
 }
 
 /// The fitted endstops triggered right now (bit n is En), undebounced. Cheap
-/// enough to sample every few hundred microseconds during a move.
+/// enough to sample every few hundred microseconds during a move, and takes
+/// no lock.
 pub fn endstops_triggered() -> u8 {
-    endstop::triggered(&ENDSTOP_CONFIG.lock(Cell::get), endstop_levels())
+    installed().map_or(0, |endstops| {
+        endstop::triggered(&endstops.config, endstop_levels())
+    })
 }
 
 pub struct FaultSupervisor {
@@ -159,11 +174,14 @@ impl FaultSupervisor {
         vmon: Vmon,
     ) -> Self {
         watchdog.set_timeout(MwdtStage::Stage0, esp_hal::time::Duration::from_secs(5));
-        #[cfg(not(feature = "virtual-hardware"))]
-        ENDSTOP_PINS.lock(|pins| *pins.borrow_mut() = Some(endstops));
         #[cfg(feature = "virtual-hardware")]
         let _ = endstops;
-        ENDSTOP_CONFIG.lock(|stored| stored.set(config));
+        let installed = Box::leak(Box::new(Endstops {
+            #[cfg(not(feature = "virtual-hardware"))]
+            pins: endstops,
+            config,
+        }));
+        ENDSTOPS_INSTALLED.store(installed, Ordering::Release);
         Self {
             watchdog,
             estop,

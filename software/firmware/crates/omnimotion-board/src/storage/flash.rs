@@ -38,13 +38,12 @@ pub(crate) fn exclusive<R>(operation: impl FnOnce() -> R) -> R {
     // critical section. A core that never gets to its handler stops the
     // watchdog feed, so the board resets, and the next boot names the step.
     mark(STEP_WAITING);
-    let held = park::hold_other_core();
-    mark(STEP_RUNNING);
-    let result = operation();
-    if held {
+    let result = park::with_other_core_held(|| {
+        mark(STEP_RUNNING);
+        let result = operation();
         mark(STEP_RELEASING);
-        park::release_other_core();
-    }
+        result
+    });
     mark(STEP_DONE);
     IN_USE.store(false, Ordering::Release);
     result

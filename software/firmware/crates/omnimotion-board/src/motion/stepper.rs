@@ -2,7 +2,7 @@ use core::future::poll_fn;
 use core::sync::atomic::{fence, AtomicBool, AtomicU32, Ordering};
 use core::task::Poll;
 
-use embassy_sync::waitqueue::AtomicWaker;
+use atomic_waker::AtomicWaker;
 use embassy_time::{Duration as EmbassyDuration, Timer};
 use esp_hal::gpio::{AnyPin, Level, Output, OutputConfig, Pin};
 use esp_hal::interrupt::Priority;
@@ -16,6 +16,8 @@ use omnimotion::{
     AbortGenerations, AbortState, AbortTicket, AxisMask, Segment, StepEngine, AXES, TICK_HZ,
 };
 use static_cell::StaticCell;
+
+use super::supervisor;
 
 pub(crate) type Watchdog = Wdt<TIMG0<'static>>;
 
@@ -63,7 +65,97 @@ static STOPS: AtomicU32 = AtomicU32::new(0);
 static UNDERRUN: AtomicBool = AtomicBool::new(false);
 static ENGINE_FAULT: AtomicBool = AtomicBool::new(false);
 static STARTED: AtomicBool = AtomicBool::new(false);
+/// Lock-free, unlike embassy's `AtomicWaker`, which takes the global critical
+/// section: the network on the other core keeps that busy enough to hold the
+/// tick ISR and the feeder off it for milliseconds at a time.
 static FEEDER: AtomicWaker = AtomicWaker::new();
+
+/// About 16 ms of samples at 250 us: far longer than the board's executor is
+/// ever held up.
+const SAMPLE_DEPTH: usize = 64;
+/// Samples queued before the reader is woken.
+const SAMPLE_BATCH: usize = 4;
+
+/// One reading of the endstops by the step ISR, during a move.
+#[derive(Clone, Copy, Debug)]
+pub struct EndstopSample {
+    /// Ticks that ran a move, since boot. Steps are only taken on ticks, so
+    /// however late the ISR runs, no axis moves further between two samples
+    /// than the ticks between them allow.
+    pub tick: u64,
+    /// The raw step counters, as [`super::raw_position`] reads them.
+    pub raw: [i64; AXES],
+    /// As [`supervisor::endstops_triggered`] reads them.
+    pub triggered: u8,
+}
+
+/// Ticks between two samples; zero while nobody reads them.
+static SAMPLE_TICKS: AtomicU32 = AtomicU32::new(0);
+static SAMPLES_LOST: AtomicBool = AtomicBool::new(false);
+static SAMPLES_TAKEN: AtomicBool = AtomicBool::new(false);
+static SAMPLE_READER: AtomicWaker = AtomicWaker::new();
+/// Written once by `start`, before the timer interrupt is enabled; reached
+/// afterwards only through the one `EndstopSamples` that `SAMPLES_TAKEN` admits.
+static mut SAMPLE_CONSUMER: Option<Consumer<'static, EndstopSample>> = None;
+
+/// The endstops, read by the step ISR every `interval_us` (rounded to whole
+/// ticks) while a move runs, for as long as the returned reader lives. The ISR
+/// keeps its rate whatever the executors do, where a task sampling on a timer
+/// waits whenever its core runs something else. `None` while another reader
+/// holds them, or before the step engine starts.
+pub fn sample_endstops(interval_us: u32) -> Option<EndstopSamples> {
+    if SAMPLES_TAKEN.swap(true, Ordering::Acquire) {
+        return None;
+    }
+    // SAFETY: `SAMPLES_TAKEN` admits one reader at a time.
+    let Some(consumer) = (unsafe { (*core::ptr::addr_of_mut!(SAMPLE_CONSUMER)).as_mut() }) else {
+        SAMPLES_TAKEN.store(false, Ordering::Release);
+        return None;
+    };
+    while consumer.dequeue().is_some() {}
+    SAMPLES_LOST.store(false, Ordering::Release);
+    let ticks = (u64::from(interval_us) * u64::from(TICK_HZ) / 1_000_000).max(1);
+    SAMPLE_TICKS.store(ticks as u32, Ordering::Release);
+    Some(EndstopSamples { consumer })
+}
+
+/// See [`sample_endstops`]. Sampling stops when it is dropped.
+pub struct EndstopSamples {
+    consumer: &'static mut Consumer<'static, EndstopSample>,
+}
+
+impl EndstopSamples {
+    /// The oldest sample not yet read.
+    pub fn take(&mut self) -> Option<EndstopSample> {
+        self.consumer.dequeue()
+    }
+
+    /// Whether samples were dropped, the queue full, since the last call.
+    pub fn lost(&mut self) -> bool {
+        SAMPLES_LOST.swap(false, Ordering::AcqRel)
+    }
+
+    /// Waits until a few samples are queued. The last of a move may stay
+    /// queued when it ends: read them with `next` afterwards.
+    pub async fn wait(&mut self) {
+        poll_fn(|context| {
+            SAMPLE_READER.register(context.waker());
+            if self.consumer.len() >= SAMPLE_BATCH {
+                Poll::Ready(())
+            } else {
+                Poll::Pending
+            }
+        })
+        .await
+    }
+}
+
+impl Drop for EndstopSamples {
+    fn drop(&mut self) {
+        SAMPLE_TICKS.store(0, Ordering::Release);
+        SAMPLES_TAKEN.store(false, Ordering::Release);
+    }
+}
 
 /// One GPIO bit per axis, so a tick drives every axis with a single register
 /// write and all three step edges land on the same cycle.
@@ -144,9 +236,27 @@ struct Interrupt {
     dir: AxisMask,
     active_move: bool,
     move_ending: bool,
+    samples: Producer<'static, EndstopSample>,
+    /// Ticks that ran a move, since boot.
+    ticks: u64,
 }
 
 impl Interrupt {
+    #[inline(always)]
+    fn sample(&mut self) {
+        let sample = EndstopSample {
+            tick: self.ticks,
+            raw: self.engine.position(),
+            triggered: supervisor::endstops_triggered(),
+        };
+        if self.samples.enqueue(sample).is_err() {
+            SAMPLES_LOST.store(true, Ordering::Release);
+        }
+        if self.samples.len() >= SAMPLE_BATCH {
+            SAMPLE_READER.wake();
+        }
+    }
+
     #[inline(always)]
     fn rearm(&self) {
         let regs = TIMG0::regs();
@@ -267,6 +377,8 @@ pub(crate) fn start(
 
     static QUEUE: StaticCell<Queue<QueuedSegment, QUEUE_DEPTH>> = StaticCell::new();
     let (producer, consumer) = QUEUE.init(Queue::new()).split();
+    static SAMPLES: StaticCell<Queue<EndstopSample, SAMPLE_DEPTH>> = StaticCell::new();
+    let (samples, sample_consumer) = SAMPLES.init(Queue::new()).split();
 
     const PERIOD_US: u32 = 1_000_000 / TICK_HZ;
     const _: () = assert!(
@@ -296,7 +408,10 @@ pub(crate) fn start(
             dir: AxisMask::MAX,
             active_move: false,
             move_ending: false,
+            samples,
+            ticks: 0,
         });
+        SAMPLE_CONSUMER = Some(sample_consumer);
     }
     timer.enable_interrupt(true);
     timer.start();
@@ -526,5 +641,11 @@ fn on_tick() {
         state.pulsed = pulse;
 
         publish_position(state.engine.position());
+    }
+
+    state.ticks += 1;
+    let every = SAMPLE_TICKS.load(Ordering::Relaxed);
+    if every != 0 && state.ticks % u64::from(every) == 0 {
+        state.sample();
     }
 }

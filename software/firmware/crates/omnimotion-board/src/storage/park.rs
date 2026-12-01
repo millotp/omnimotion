@@ -7,6 +7,11 @@
 //! allocation on this core that wanted that lock would spin for good. An
 //! interrupt is only taken with interrupts enabled, and every one of those
 //! locks keeps them off while held, so the held core holds none of them.
+//!
+//! This core keeps its interrupts off for as long as the other is held, as
+//! ESP-IDF does: an interrupt handler or a task switched in meanwhile (esp-rtos
+//! running a WiFi task) could wait on the held core, and the board would hang
+//! until the watchdog reset it.
 
 use core::hint::spin_loop;
 use core::sync::atomic::{AtomicBool, Ordering};
@@ -63,9 +68,26 @@ pub(crate) fn wait_for_core1() {
     }
 }
 
+/// The flash code's own: never the global critical section, which the other
+/// core may be waiting for when it is asked to stop.
+static INTERRUPTS_OFF: esp_sync::RawMutex = esp_sync::RawMutex::new();
+
+/// Runs `operation` with this core's interrupts off and the other core held in
+/// RAM (when it runs at all).
+pub(crate) fn with_other_core_held<R>(operation: impl FnOnce() -> R) -> R {
+    INTERRUPTS_OFF.lock(|| {
+        let held = hold_other_core();
+        let result = operation();
+        if held {
+            release_other_core();
+        }
+        result
+    })
+}
+
 /// Asks the other core to stop and waits until it runs from RAM only. Returns
 /// whether there was a core to hold: a core that never started needs none.
-pub(crate) fn hold_other_core() -> bool {
+fn hold_other_core() -> bool {
     let other = 1 - index(Cpu::current());
     if !READY[other].load(Ordering::Acquire) {
         return false;
@@ -84,7 +106,7 @@ pub(crate) fn hold_other_core() -> bool {
 
 /// Lets the other core go, and waits until it has left its loop, so that a
 /// next hold cannot mistake it for already held.
-pub(crate) fn release_other_core() {
+fn release_other_core() {
     let other = 1 - index(Cpu::current());
     REQUEST[other].store(false, Ordering::SeqCst);
     while HELD[other].load(Ordering::Acquire) {

@@ -251,7 +251,10 @@ that reports itself held and spins until the write is done. A hardware stall
 would stop that core holding whatever lock it had (the global critical section,
 the scheduler's, the heap's), and the first interrupt or allocation on the
 writing core that wanted it would deadlock; an interrupt is only taken while no
-such lock is held. So never reach the flash with interrupts off. The step ISR
+such lock is held. So never reach the flash with interrupts off. The writing
+core turns its own interrupts off from the hold to the release, with a lock of
+the flash code's own (never the global critical section), so no interrupt
+handler or task switched in can wait on the held core meanwhile. The step ISR
 lives in IRAM, but it has the same priority as the handler, so it, the
 planner, supervisor, and application all stall for the erase.
 `TransactionalStore::save` therefore requires `&Motion` and `&Lifecycle` and
@@ -512,8 +515,17 @@ succeeds at once, outputs on or off. `Fault::name`,
 Because endstops are direct GPIOs the supervisor is a plain 2 ms poll with no
 I²C in the path, so none of it returns `Result`. `supervisor::endstops_triggered()`
 reads every connector's triggered state at once, polarity applied, without
-borrowing the supervisor, so an application can sample a sensor (a counter, say)
-while a move runs. `faults.rails()` reads the supply.
+borrowing the supervisor or taking a lock (the pins and their configuration are
+installed once, behind an atomic pointer), so an application can read a sensor
+while a move runs. For sampling on a fixed period during a move, use
+`motion::sample_endstops(interval_us)`: the step interrupt itself reads
+`endstops_triggered()` with the step position every `interval_us` (rounded to
+its ticks) into a lock-free queue, and the returned `EndstopSamples` takes
+them (`take`), waits for a batch (`wait`) and says whether the queue overflowed
+(`lost`). Each sample carries its tick, so gaps are exact. A task-based sampler
+on the motion core can lose the CPU for a few milliseconds while WiFi threads
+run; the step interrupt does not. Only one reader exists at a time; dropping it
+stops the sampling. `faults.rails()` reads the supply.
 
 ## Choosing the core
 
@@ -542,7 +554,9 @@ everything it does not return.
 when nothing else needs the chip.
 
 `boot_on_second_core` runs the board's executor on the second core and *returns*,
-leaving the first core to the application:
+leaving the first core to the application. That executor's thread runs at
+esp-rtos's highest priority, so unpinned threads (the radio's) go to the first
+core rather than share the second:
 
 ```rust
 omnimotion_board::boot_on_second_core(rtos, |spawner| {

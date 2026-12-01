@@ -8,11 +8,9 @@ pub(crate) mod flash;
 
 /// One host thread runs both cores, so neither ever has to be held.
 pub(crate) mod park {
-    pub(crate) fn hold_other_core() -> bool {
-        false
+    pub(crate) fn with_other_core_held<R>(operation: impl FnOnce() -> R) -> R {
+        operation()
     }
-
-    pub(crate) fn release_other_core() {}
 }
 
 /// The step the last flash operation reached before a reset, for the boot log.

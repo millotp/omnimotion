@@ -13,6 +13,9 @@ use crate::storage::park;
 /// the interrupts this core serves.
 const APP_CORE_STACK: usize = 32 * 1024;
 
+/// esp-rtos's highest thread priority.
+const BOARD_CORE_PRIORITY: usize = 31;
+
 /// The scheduler's own peripherals, so an application never has to name esp-rtos.
 /// Built by [`crate::split!`].
 pub struct Rtos {
@@ -72,6 +75,12 @@ pub fn boot_on_second_core(rtos: Rtos, init: impl FnOnce(Spawner) + Send + 'stat
         STACK.init(Stack::new()),
         move || {
             park::install_core1(hold);
+            // esp-rtos runs an unpinned thread (the radio's) on the core whose
+            // task has the lower priority, and both main tasks start at zero:
+            // a WiFi thread would preempt the board's executor for up to a
+            // time slice, and the endstop sampling with it. At the top, this
+            // core lends radio threads only the time its executor sleeps.
+            esp_rtos::CurrentThreadHandle::get().set_priority(BOARD_CORE_PRIORITY);
             static EXECUTOR: StaticCell<Executor> = StaticCell::new();
             EXECUTOR.init(Executor::new()).run(init)
         },

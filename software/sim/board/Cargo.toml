@@ -22,6 +22,7 @@ embassy-time.workspace = true
 embassy-futures.workspace = true
 embassy-sync.workspace = true
 embassy-executor.workspace = true
+atomic-waker = "1.1"
 heapless.workspace = true
 static_cell.workspace = true
 embedded-io-async.workspace = true
