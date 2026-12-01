@@ -21,6 +21,7 @@ use esp_storage::FlashStorage;
 use omnimotion::update::ota::{check_image_header, ImageError, Upload};
 use omnimotion::update::web::is_nvs_page;
 
+use crate::diag::log;
 use crate::storage;
 use crate::storage::flash::{self, Lease};
 use crate::storage::web::PARTITION_LABEL;
@@ -294,10 +295,11 @@ impl Update<'_> {
         let padded = filled.next_multiple_of(WORD);
         sector[filled..padded].fill(0xFF);
         let address = self.offset + start as u32;
-        flash::exclusive(|| {
-            flash.erase(address, address + SECTOR as u32)?;
-            flash.write(address, &sector[..padded])
-        })
-        .map_err(|_| OtaError::Flash)
+        // The log survives a reset, so after a hang its last line says which step it was in.
+        log::push_fmt(format_args!("OTA: erase {start} of {}", self.length));
+        flash::exclusive(|| flash.erase(address, address + SECTOR as u32))
+            .map_err(|_| OtaError::Flash)?;
+        log::push_fmt(format_args!("OTA: write {start}"));
+        flash::exclusive(|| flash.write(address, &sector[..padded])).map_err(|_| OtaError::Flash)
     }
 }

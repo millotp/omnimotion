@@ -210,6 +210,11 @@ exhaustion is also an error rather than wrapping. Postcard migration and
 payload validation remain application-owned: load with the old schema version,
 convert, and save with the new one. A save may replace an older stored schema,
 but never a newer one, so old firmware cannot clobber a migrated record.
+A record can be a large share of the heap, so `TransactionalStore` holds at
+most one stored copy at a time: it reads each slot, keeps only its header
+(`SlotSummary`), and reads the latest again if it was not the one read last; `save`
+serialises the value behind room for its header and seals it in place
+(`seal_record`).
 
 Web assets are packed into their own `web` partition, since they change with
 the UI rather than the firmware, and flashing an image replaces the whole
@@ -493,7 +498,8 @@ outputs are enabled: the TMC2209s run their logic off it and come back with
 their power-on defaults, so they must not see another step before `enable`
 configures them again. `faults.clear(&mut board.motion)` clears the latch, but
 only while the outputs are already disabled, the e-stop is closed, no DIAG is
-asserted and no `Limit`-role endstop is triggered. `Fault::name`,
+asserted and no `Limit`-role endstop is triggered; with nothing latched it
+succeeds at once, outputs on or off. `Fault::name`,
 `Fault::is_in(bits)` and `Fault::describe(bits)` read the latched bits.
 
 Because endstops are direct GPIOs the supervisor is a plain 2 ms poll with no
@@ -721,7 +727,11 @@ discovered, unconfigured axis runnable.
 overtemperature and its warning; `Serialize`, for a status page) and returns them
 as `DriverHealth`, with the first `DriverProblem` it found. A short, an
 overtemperature or its warning, or (with `require_response`, as while a job
-runs) a silent driver trips `Fault::Driver`. Open loads are not counted: the
+runs) a silent driver trips `Fault::Driver`. With the outputs on it also reads
+each driver's `GSTAT.reset`: a driver that reset since `enable` configured it is
+back on its power-on defaults (strapped microsteps, full current), which is
+`DriverProblem::Reset` and trips `Fault::Driver` too. With the outputs off the
+flag is left for `enable`, which reports the reset as a possible jump. Open loads are not counted: the
 driver can flag them at speed with the coils connected.
 
 ### Log

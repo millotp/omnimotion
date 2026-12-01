@@ -76,10 +76,22 @@ pub fn push_fmt(args: core::fmt::Arguments<'_>) {
     push(&line);
 }
 
-/// The kept text, oldest first, copied into `out`. Only the copy holds the
-/// lock: the step sampler on the other core takes it every 250 us during a
-/// board move, and a nail it misses is a lost nail.
+/// The kept text, oldest first, copied into `out`. RTC memory is slow to
+/// read, and a critical section held for the copy keeps the other core out of
+/// its own (the step sampler needs one every 250 us during a board move, and a
+/// nail it misses is a lost nail), so only the write position is read under
+/// the lock. A line written during the copy can tear the oldest text; the
+/// result is cut at the first broken character.
 pub fn text(out: &mut [u8; LOG_BYTES]) -> &str {
-    let filled = with(|bytes, ring| copy_into(bytes, ring[1], ring[2], out));
+    let started = Instant::now();
+    let (next, filled) = with(|_, ring| (ring[1], ring[2]));
+    // SAFETY: only the oldest bytes can change under the copy, which `text_of`
+    // tolerates.
+    let bytes = unsafe { core::slice::from_raw_parts((&raw const BYTES).cast::<u8>(), LOG_BYTES) };
+    let filled = copy_into(bytes, next, filled, out);
+    let took = started.elapsed().as_micros();
+    if took > 500 {
+        push_fmt(format_args!("log copy took {took} us"));
+    }
     LogBuffer::<LOG_BYTES>::text_of(&out[..filled])
 }

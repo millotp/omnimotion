@@ -25,9 +25,9 @@ pub use machine::control::{
 };
 pub use machine::lifecycle::{JobProgress, Lifecycle, LifecycleError, LifecycleState};
 pub use machine::persistence::{
-    decode_record, encode_record, encoded_len, prepare_write, select_latest, DecodedRecord,
-    EncodeError, LoadError, PendingWrite, RecordKind, RecordMeta, SelectedRecord, Slot, WriteGate,
-    WriteRefusal,
+    decode_record, encode_record, encoded_len, latest_slot, plan_write, prepare_write, seal_record,
+    select_latest, DecodedRecord, EncodeError, LoadError, PendingWrite, RecordKind, RecordMeta,
+    SelectedRecord, Slot, SlotSummary, WriteGate, WriteRefusal,
 };
 pub use motion::abort::{generation_is_acknowledged, AbortGenerations, AbortState, AbortTicket};
 pub use motion::engine::{EngineError, StepEngine, Tick, TICK_HZ};

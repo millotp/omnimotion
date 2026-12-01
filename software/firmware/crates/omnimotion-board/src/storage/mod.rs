@@ -12,6 +12,9 @@
 //! not already have their own.
 
 pub(crate) mod flash;
+
+/// The step the last flash operation reached before a reset, for the boot log.
+pub use flash::last_step as last_flash_step;
 pub mod persistence;
 pub mod web;
 

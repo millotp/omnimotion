@@ -236,9 +236,13 @@ impl FaultSupervisor {
         stepper::await_abort(generation).await;
     }
 
-    /// Clears faults only while disabled and healthy.
+    /// Clears faults only while disabled and healthy. With nothing latched
+    /// there is nothing to clear, whatever the outputs are doing.
     pub fn clear(&mut self, motion: &mut Motion) -> bool {
         self.watchdog.feed();
+        if latched() == 0 && !stepper::underrun() && !stepper::engine_fault() {
+            return true;
+        }
         // Refusing on a reference would strand a machine parked on its datum.
         let limits = self.bank.role_mask(EndstopRole::Limit);
         if self.drivers_enabled()

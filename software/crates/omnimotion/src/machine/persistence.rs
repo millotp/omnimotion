@@ -84,25 +84,34 @@ pub fn encode_record<'a>(
     payload: &[u8],
     output: &'a mut [u8],
 ) -> Result<&'a [u8], EncodeError> {
-    let payload_len = u32::try_from(payload.len()).map_err(|_| EncodeError::PayloadTooLarge)?;
     let total = encoded_len(payload.len()).ok_or(EncodeError::PayloadTooLarge)?;
     if output.len() < total {
         return Err(EncodeError::BufferTooSmall);
     }
-
-    output[..4].copy_from_slice(&MAGIC);
-    output[4..6].copy_from_slice(&meta.kind.0.to_le_bytes());
-    output[6..8].copy_from_slice(&meta.schema_version.to_le_bytes());
-    output[8..16].copy_from_slice(&meta.generation.to_le_bytes());
-    output[16..20].copy_from_slice(&payload_len.to_le_bytes());
-    output[CRC_OFFSET..HEADER_LEN].fill(0);
     output[HEADER_LEN..total].copy_from_slice(payload);
-
-    let mut digest = CRC32.digest();
-    digest.update(&output[..CRC_OFFSET]);
-    digest.update(payload);
-    output[CRC_OFFSET..HEADER_LEN].copy_from_slice(&digest.finalize().to_le_bytes());
+    seal_record(meta, &mut output[..total])?;
     Ok(&output[..total])
+}
+
+/// Writes the header of `record`, whose first `encoded_len(0)` bytes are left
+/// for it and whose rest is the payload, so a large payload can be serialised
+/// straight into the record instead of copied there.
+pub fn seal_record(meta: RecordMeta, record: &mut [u8]) -> Result<(), EncodeError> {
+    let payload_len = record
+        .len()
+        .checked_sub(HEADER_LEN)
+        .ok_or(EncodeError::BufferTooSmall)?;
+    let payload_len = u32::try_from(payload_len).map_err(|_| EncodeError::PayloadTooLarge)?;
+    record[..4].copy_from_slice(&MAGIC);
+    record[4..6].copy_from_slice(&meta.kind.0.to_le_bytes());
+    record[6..8].copy_from_slice(&meta.schema_version.to_le_bytes());
+    record[8..16].copy_from_slice(&meta.generation.to_le_bytes());
+    record[16..20].copy_from_slice(&payload_len.to_le_bytes());
+    let mut digest = CRC32.digest();
+    digest.update(&record[..CRC_OFFSET]);
+    digest.update(&record[HEADER_LEN..]);
+    record[CRC_OFFSET..HEADER_LEN].copy_from_slice(&digest.finalize().to_le_bytes());
+    Ok(())
 }
 
 pub fn decode_record(
@@ -150,21 +159,54 @@ pub fn prepare_write(
     expected_kind: RecordKind,
     schema_version: u16,
 ) -> Result<PendingWrite, LoadError> {
-    match select_complete(slot_a, slot_b, expected_kind) {
-        Ok(selected) if selected.record.meta.schema_version > schema_version => {
+    plan_write(
+        SlotSummary::of(slot_a),
+        SlotSummary::of(slot_b),
+        expected_kind,
+        schema_version,
+    )
+}
+
+/// What a slot holds, without its payload: enough to choose between the two
+/// slots, so a store can read and drop one large record before the next.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SlotSummary {
+    Empty,
+    Corrupt,
+    Sound(RecordMeta),
+}
+
+impl SlotSummary {
+    pub fn of(bytes: Option<&[u8]>) -> Self {
+        match bytes {
+            None => Self::Empty,
+            Some(bytes) => {
+                decode_complete(bytes).map_or(Self::Corrupt, |record| Self::Sound(record.meta))
+            }
+        }
+    }
+}
+
+/// [`prepare_write`] from the two slots' summaries.
+pub fn plan_write(
+    slot_a: SlotSummary,
+    slot_b: SlotSummary,
+    expected_kind: RecordKind,
+    schema_version: u16,
+) -> Result<PendingWrite, LoadError> {
+    match latest_slot(slot_a, slot_b, expected_kind) {
+        Ok((_, meta)) if meta.schema_version > schema_version => {
             Err(LoadError::UnsupportedSchema {
-                found: selected.record.meta.schema_version,
+                found: meta.schema_version,
                 supported: schema_version,
             })
         }
-        Ok(selected) => Ok(PendingWrite {
-            slot: match selected.slot {
+        Ok((slot, meta)) => Ok(PendingWrite {
+            slot: match slot {
                 Slot::A => Slot::B,
                 Slot::B => Slot::A,
             },
-            generation: selected
-                .record
-                .meta
+            generation: meta
                 .generation
                 .checked_add(1)
                 .ok_or(LoadError::GenerationExhausted)?,
@@ -177,41 +219,48 @@ pub fn prepare_write(
     }
 }
 
+/// The slot [`select_latest`] would read, from the two slots' summaries.
+pub fn latest_slot(
+    slot_a: SlotSummary,
+    slot_b: SlotSummary,
+    expected_kind: RecordKind,
+) -> Result<(Slot, RecordMeta), LoadError> {
+    use SlotSummary::{Corrupt, Empty, Sound};
+    let (slot, meta) = match (slot_a, slot_b) {
+        (Sound(a), Sound(b)) if b.generation > a.generation => (Slot::B, b),
+        (Sound(a), _) => (Slot::A, a),
+        (_, Sound(b)) => (Slot::B, b),
+        (Empty, Empty) => return Err(LoadError::Missing),
+        (Empty | Corrupt, Empty | Corrupt) => return Err(LoadError::Corrupt),
+    };
+    if meta.kind != expected_kind {
+        return Err(LoadError::WrongKind {
+            found: meta.kind,
+            expected: expected_kind,
+        });
+    }
+    Ok((slot, meta))
+}
+
 fn select_complete<'a>(
     slot_a: Option<&'a [u8]>,
     slot_b: Option<&'a [u8]>,
     expected_kind: RecordKind,
 ) -> Result<SelectedRecord<'a>, LoadError> {
-    let a = slot_a.and_then(|bytes| decode_complete(bytes).ok());
-    let b = slot_b.and_then(|bytes| decode_complete(bytes).ok());
-    let selected = match (a, b) {
-        (Some(a), Some(b)) if b.meta.generation > a.meta.generation => SelectedRecord {
-            slot: Slot::B,
-            record: b,
-        },
-        (Some(a), _) => SelectedRecord {
-            slot: Slot::A,
-            record: a,
-        },
-        (None, Some(b)) => SelectedRecord {
-            slot: Slot::B,
-            record: b,
-        },
-        (None, None) => {
-            return if slot_a.is_none() && slot_b.is_none() {
-                Err(LoadError::Missing)
-            } else {
-                Err(LoadError::Corrupt)
-            };
-        }
-    };
-    if selected.record.meta.kind != expected_kind {
-        return Err(LoadError::WrongKind {
-            found: selected.record.meta.kind,
-            expected: expected_kind,
-        });
+    let (slot, _) = latest_slot(
+        SlotSummary::of(slot_a),
+        SlotSummary::of(slot_b),
+        expected_kind,
+    )?;
+    let bytes = match slot {
+        Slot::A => slot_a,
+        Slot::B => slot_b,
     }
-    Ok(selected)
+    .ok_or(LoadError::Corrupt)?;
+    Ok(SelectedRecord {
+        slot,
+        record: decode_complete(bytes)?,
+    })
 }
 
 fn decode_complete(bytes: &[u8]) -> Result<DecodedRecord<'_>, LoadError> {

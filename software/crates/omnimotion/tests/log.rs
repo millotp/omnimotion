@@ -58,3 +58,10 @@ fn a_ring_kept_by_the_caller_starts_afresh_from_garbage_indices() {
     let n = copy_into(&bytes, next, filled, &mut out);
     assert_eq!(&out[..n], b"ab\n");
 }
+
+#[test]
+fn text_of_keeps_what_is_valid_before_a_broken_character() {
+    let mut bytes = b"ok\n".to_vec();
+    bytes.push(0xC3); // half of a two-byte character
+    assert_eq!(LogBuffer::<8>::text_of(&bytes), "ok\n");
+}

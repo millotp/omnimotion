@@ -1,6 +1,7 @@
 use omnimotion::{
-    decode_record, encode_record, encoded_len, prepare_write, select_latest, EncodeError,
-    LifecycleState, LoadError, RecordKind, RecordMeta, Slot, WriteGate, WriteRefusal,
+    decode_record, encode_record, encoded_len, latest_slot, plan_write, prepare_write, seal_record,
+    select_latest, EncodeError, LifecycleState, LoadError, RecordKind, RecordMeta, Slot,
+    SlotSummary, WriteGate, WriteRefusal,
 };
 use serde::{Deserialize, Serialize};
 
@@ -123,6 +124,61 @@ fn a_migrated_record_replaces_the_older_schema_in_the_other_slot() {
     let v2 = record(RecordKind::SETTINGS, 2, pending.generation, b"v2");
     let selected = select_latest(Some(&v1), Some(&v2), RecordKind::SETTINGS, 2).unwrap();
     assert_eq!(selected.record.payload, b"v2");
+}
+
+#[test]
+fn a_record_sealed_in_place_matches_an_encoded_one() {
+    let meta = RecordMeta {
+        kind: RecordKind::CHECKPOINT,
+        schema_version: 3,
+        generation: 9,
+    };
+    let mut sealed = vec![0; encoded_len(0).unwrap()];
+    sealed.extend_from_slice(b"payload");
+    seal_record(meta, &mut sealed).unwrap();
+    assert_eq!(sealed, record(RecordKind::CHECKPOINT, 3, 9, b"payload"));
+
+    let mut short = vec![0; encoded_len(0).unwrap() - 1];
+    assert_eq!(
+        seal_record(meta, &mut short),
+        Err(EncodeError::BufferTooSmall)
+    );
+}
+
+#[test]
+fn slot_summaries_plan_and_select_like_the_records() {
+    let old = record(RecordKind::CHECKPOINT, 1, 10, b"old");
+    let new = record(RecordKind::CHECKPOINT, 1, 11, b"new");
+    let torn = &new[..new.len() - 2];
+    let summary = |bytes: Option<&[u8]>| SlotSummary::of(bytes);
+
+    for (a, b) in [
+        (Some(&old[..]), Some(torn)),
+        (Some(&old[..]), Some(&new[..])),
+        (None, Some(&new[..])),
+        (None, None),
+    ] {
+        assert_eq!(
+            plan_write(summary(a), summary(b), RecordKind::CHECKPOINT, 1),
+            prepare_write(a, b, RecordKind::CHECKPOINT, 1)
+        );
+    }
+
+    let (slot, meta) = latest_slot(
+        summary(Some(&old)),
+        summary(Some(&new)),
+        RecordKind::CHECKPOINT,
+    )
+    .unwrap();
+    assert_eq!((slot, meta.generation), (Slot::B, 11));
+    assert_eq!(
+        latest_slot(summary(None), summary(None), RecordKind::CHECKPOINT),
+        Err(LoadError::Missing)
+    );
+    assert_eq!(
+        latest_slot(summary(Some(torn)), summary(None), RecordKind::CHECKPOINT),
+        Err(LoadError::Corrupt)
+    );
 }
 
 #[test]

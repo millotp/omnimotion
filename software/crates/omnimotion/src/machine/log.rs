@@ -54,7 +54,13 @@ impl<const N: usize> LogBuffer<N> {
             .iter()
             .position(|&byte| byte & 0xC0 != 0x80)
             .unwrap_or(bytes.len());
-        core::str::from_utf8(&bytes[first..]).unwrap_or("")
+        let bytes = &bytes[first..];
+        // A copy taken while a line was being written can end in a broken
+        // character; keep what is valid up to it.
+        match core::str::from_utf8(bytes) {
+            Ok(text) => text,
+            Err(error) => core::str::from_utf8(&bytes[..error.valid_up_to()]).unwrap_or(""),
+        }
     }
 }
 

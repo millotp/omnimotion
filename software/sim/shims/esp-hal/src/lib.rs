@@ -145,6 +145,38 @@ pub mod system {
     pub fn reset_reason() -> Option<SocResetReason> {
         None
     }
+
+    /// The simulated board runs its application on one core, so there is never another to park.
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    pub enum Cpu {
+        ProCpu,
+        AppCpu,
+    }
+
+    impl Cpu {
+        pub fn current() -> Self {
+            Cpu::ProCpu
+        }
+        pub fn other() -> impl Iterator<Item = Self> {
+            core::iter::empty()
+        }
+    }
+
+    pub fn is_running(_core: Cpu) -> bool {
+        false
+    }
+
+    pub struct CpuControl(());
+
+    impl CpuControl {
+        pub fn new(_cpu_ctrl: super::peripherals::CPU_CTRL<'static>) -> Self {
+            Self(())
+        }
+        /// # Safety
+        /// As in esp-hal.
+        pub unsafe fn park_core(&mut self, _core: Cpu) {}
+        pub fn unpark_core(&mut self, _core: Cpu) {}
+    }
 }
 
 pub mod time {

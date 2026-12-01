@@ -28,6 +28,9 @@ pub enum DriverProblem {
     /// The driver will shut down soon if it keeps heating.
     OvertemperatureWarning,
     ShortCircuit,
+    /// It reset with the outputs on, so it runs on its power-on defaults
+    /// (strapped microsteps, full current) and its motor may have jumped.
+    Reset,
 }
 
 impl DriverStatus {

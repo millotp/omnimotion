@@ -26,6 +26,7 @@ use heapless::String;
 use omnimotion::update::ota::{parse_upload, Upload};
 use static_cell::StaticCell;
 
+use crate::diag::log;
 use crate::net::ota::{Boot, Ota, OtaError};
 use crate::storage::flash::Lease;
 
@@ -146,7 +147,9 @@ async fn updates(stack: Stack<'static>, ota: &'static mut Ota, boot: Boot) {
         if socket.accept(OTA_PORT).await.is_err() {
             continue;
         }
+        log::push("OTA: connection accepted");
         let installed = serve(&mut socket, ota).await;
+        log::push_fmt(format_args!("OTA: finished, installed {installed}"));
         socket.close();
         let _ = socket.flush().await;
         if installed {
@@ -176,6 +179,7 @@ async fn serve(socket: &mut TcpSocket<'_>, ota: &mut Ota) -> bool {
         Ok(message) => (200, message),
         Err(failure) => failure,
     };
+    log::push_fmt(format_args!("OTA: {status} {message}"));
     let mut body = String::<128>::new();
     let _ = writeln!(body, "{message}");
     let _ = http::respond(socket, status, "text/plain", body.as_bytes()).await;
@@ -188,7 +192,9 @@ async fn receive(
     upload: Upload,
     early: &[u8],
 ) -> Result<(), OtaError> {
+    log::push_fmt(format_args!("OTA: begin, {} bytes", upload.length()));
     let mut update = ota.begin(upload)?;
+    log::push("OTA: slot claimed, receiving");
     http::read_body(
         socket,
         early,
