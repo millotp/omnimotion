@@ -6,7 +6,10 @@ use esp_hal::timer::systimer::SystemTimer;
 use esp_rtos::embassy::Executor;
 use static_cell::StaticCell;
 
-const APP_CORE_STACK: usize = 8_192;
+/// Opening or writing NVS on this core holds two 4 kB flash sectors on its
+/// stack at once (esp-nvs's page and esp-storage's sector buffer), on top of
+/// the interrupts this core serves.
+const APP_CORE_STACK: usize = 32 * 1024;
 
 /// The scheduler's own peripherals, so an application never has to name esp-rtos.
 /// Built by [`crate::split!`].
