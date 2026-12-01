@@ -46,3 +46,15 @@ fn an_overwritten_character_is_dropped_whole() {
     assert!(text.chars().all(|c| c == 'é' || c == '\n'), "{text:?}");
     assert!(text.ends_with("é\n"));
 }
+
+#[test]
+fn a_ring_kept_by_the_caller_starts_afresh_from_garbage_indices() {
+    use omnimotion::machine::log::{copy_into, push_line_into};
+    let mut bytes = [b'x'; 16];
+    let (mut next, mut filled) = (999, 999);
+    assert_eq!(copy_into(&bytes, next, filled, &mut [0; 16]), 0);
+    push_line_into(&mut bytes, &mut next, &mut filled, "ab");
+    let mut out = [0; 16];
+    let n = copy_into(&bytes, next, filled, &mut out);
+    assert_eq!(&out[..n], b"ab\n");
+}

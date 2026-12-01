@@ -41,11 +41,16 @@ const TOKEN: &str = match option_env!("OMNIMOTION_OTA_TOKEN") {
     Some(value) => value,
     None => "",
 };
+// An image without them could never be updated over WiFi; the password may be empty, for an open network.
+const _: () = assert!(
+    !SSID.is_empty() && !TOKEN.is_empty(),
+    "build with OMNIMOTION_WIFI_SSID, OMNIMOTION_WIFI_PASSWORD and OMNIMOTION_OTA_TOKEN set"
+);
 
 /// `POST /ota` with the image as the body and the token in `X-API-Key`.
 pub const OTA_PORT: u16 = 8080;
 /// One for DHCP and one for updates; the rest are the application's.
-pub const SOCKETS: usize = 6;
+pub const SOCKETS: usize = 8;
 
 /// How long a freshly installed image has to get an address before it gives
 /// its slot back.
@@ -62,7 +67,6 @@ const HEAD_LIMIT: usize = 1_024;
 pub fn start(spawner: Spawner, wifi: WIFI<'static>) -> Stack<'static> {
     static OTA: StaticCell<Ota> = StaticCell::new();
     let ota = OTA.init(Ota::new());
-    let configured = !SSID.is_empty() && !TOKEN.is_empty();
 
     let lease = loop {
         match Lease::try_brief() {
@@ -70,21 +74,13 @@ pub fn start(spawner: Spawner, wifi: WIFI<'static>) -> Stack<'static> {
             None => Delay::new().delay_millis(1),
         }
     };
-    let mut boot = ota
+    let boot = ota
         .start_trial(&lease)
         .expect("the partition table has otadata and two OTA slots");
-    if boot == Boot::Trial && !configured {
-        let _ = ota.reject(&lease);
-        boot = Boot::Failed;
-    }
     drop(lease);
     if boot == Boot::Failed {
         software_reset();
     }
-    assert!(
-        configured,
-        "build with OMNIMOTION_WIFI_SSID, OMNIMOTION_WIFI_PASSWORD and OMNIMOTION_OTA_TOKEN set"
-    );
 
     let station = WifiConfig::Station(
         StationConfig::default()

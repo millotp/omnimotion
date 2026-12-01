@@ -275,15 +275,15 @@ cargo build --release --example ota      # every time after that
 python3 tools/ota.py target/xtensa-esp32s3-none-elf/release/examples/ota 192.168.1.42
 ```
 
-`start` panics if the network name or the token is unset (the password may be
-empty, for an open network), so a build that could never be updated again is
-caught on the bench. The script's host argument is the
+The build fails if the network name or the token is unset (the password may be
+empty, for an open network), so an image that could never be updated again is
+never flashed. The script's host argument is the
 board's IP address, which the `ota` example prints when it gets one.
 
 Call `start` from the first core's executor, after `boot_on_second_core`.
 esp-radio needs the scheduler running, and the WiFi interrupts belong on the
 core that is not generating steps. It returns the `embassy_net::Stack` so the
-application can serve its own sockets on it: `net::SOCKETS` leaves four
+application can serve its own sockets on it: `net::SOCKETS` leaves six
 free.
 
 The update port also serves `POST /web` for the web partition, described
@@ -726,9 +726,13 @@ driver can flag them at speed with the coils connected.
 
 ### Log
 
-`diag::log::push(line)` keeps the newest `LOG_BYTES` (2 KB) of an application's
+`diag::log::push(line)` keeps the newest `LOG_BYTES` (4 KB) of an application's
 console lines, and `diag::log::text` copies them out, oldest first, for a log
-endpoint. The ring is `omnimotion::machine::log::LogBuffer`.
+endpoint. The ring (`omnimotion::machine::log::push_line_into`) lives in RTC
+memory that a panic, a watchdog or a software reset leaves alone, so after one
+the log still ends with what the board did before it; only a power-on clears
+it. The application calls `diag::log::init()` first thing at boot, which says
+whether the last run's text was kept.
 
 ## HTTP
 

@@ -391,10 +391,16 @@ impl Stepper {
                 generation,
             })
             .map_err(|queued| queued.segment);
-        if result.is_ok() {
-            kick_timer();
-        }
+        // The timer is not started here: a move's first slice is a single step
+        // that the engine takes on the first tick, so the ISR would finish it
+        // before the feeder could plan the next segment and report an underrun.
+        // The feeder starts it with `run` once it has filled the queue.
         result
+    }
+
+    /// Starts the ISR on what is queued; harmless while it is already running.
+    pub(crate) fn run(&self) {
+        kick_timer();
     }
 
     /// `None` unless the queue is drained and no abort is pending, so the ISR

@@ -28,29 +28,69 @@ impl<const N: usize> LogBuffer<N> {
     }
 
     pub fn push_line(&mut self, line: &str) {
-        let line = truncate(line, MAX_LINE);
-        for &byte in line.as_bytes().iter().chain(core::iter::once(&b'\n')) {
-            self.bytes[self.next] = byte;
-            self.next = (self.next + 1) % N;
-            self.filled = (self.filled + 1).min(N);
-        }
+        push_line_into(&mut self.bytes, &mut self.next, &mut self.filled, line);
     }
 
     /// The stored text, oldest first, copied into `out`. The oldest line can
     /// begin cut off where its first bytes were overwritten, but never inside
     /// a character.
     pub fn text<'a>(&self, out: &'a mut [u8; N]) -> &'a str {
-        let start = (self.next + N - self.filled) % N;
-        for (offset, byte) in out.iter_mut().take(self.filled).enumerate() {
-            *byte = self.bytes[(start + offset) % N];
-        }
-        let text = &out[..self.filled];
-        let first = text
+        let filled = self.copy_to(out);
+        Self::text_of(&out[..filled])
+    }
+
+    /// Copies the stored bytes, oldest first, into `out` with two block
+    /// copies, and returns how many. Short enough to do while holding a lock
+    /// the step sampler also needs; `text_of` makes the text of the bytes
+    /// afterwards.
+    pub fn copy_to(&self, out: &mut [u8; N]) -> usize {
+        copy_into(&self.bytes, self.next, self.filled, out)
+    }
+
+    /// The text in bytes from `copy_to`, without the oldest line's cut-off
+    /// start.
+    pub fn text_of(bytes: &[u8]) -> &str {
+        let first = bytes
             .iter()
             .position(|&byte| byte & 0xC0 != 0x80)
-            .unwrap_or(text.len());
-        core::str::from_utf8(&text[first..]).unwrap_or("")
+            .unwrap_or(bytes.len());
+        core::str::from_utf8(&bytes[first..]).unwrap_or("")
     }
+}
+
+/// Appends `line` and a newline to the ring in `bytes`, whose write position
+/// and fill count are `next` and `filled`. For a ring the caller keeps itself,
+/// such as memory that survives a reset: an index outside the ring (memory
+/// that was never written) starts it afresh.
+pub fn push_line_into(bytes: &mut [u8], next: &mut usize, filled: &mut usize, line: &str) {
+    let size = bytes.len();
+    if size == 0 {
+        return;
+    }
+    if *next >= size || *filled > size {
+        *next = 0;
+        *filled = 0;
+    }
+    let line = truncate(line, MAX_LINE);
+    for &byte in line.as_bytes().iter().chain(core::iter::once(&b'\n')) {
+        bytes[*next] = byte;
+        *next = (*next + 1) % size;
+        *filled = (*filled + 1).min(size);
+    }
+}
+
+/// Copies the ring's bytes, oldest first, into `out` (at least as long as the
+/// ring) and returns how many; none for an index outside the ring.
+pub fn copy_into(bytes: &[u8], next: usize, filled: usize, out: &mut [u8]) -> usize {
+    let size = bytes.len();
+    if next >= size || filled > size || out.len() < size {
+        return 0;
+    }
+    let start = (next + size - filled) % size;
+    let first = filled.min(size - start);
+    out[..first].copy_from_slice(&bytes[start..start + first]);
+    out[first..filled].copy_from_slice(&bytes[..filled - first]);
+    filled
 }
 
 fn truncate(line: &str, max: usize) -> &str {

@@ -97,6 +97,7 @@ peripherals!(
     TIMG0,
     FLASH,
     WIFI,
+    LPWR,
     SYSTIMER,
     SW_INTERRUPT,
     CPU_CTRL,
@@ -169,6 +170,44 @@ pub mod time {
         pub const fn as_micros(&self) -> u64 {
             self.0
         }
+    }
+}
+
+/// The simulated chip never hangs the way the watchdog guards against, so its watchdog does nothing.
+pub mod rtc_cntl {
+    use super::{peripherals::LPWR, time::Duration};
+
+    pub struct Rtc<'d> {
+        _lpwr: LPWR<'d>,
+        pub rwdt: Rwdt,
+    }
+
+    impl<'d> Rtc<'d> {
+        pub fn new(lpwr: LPWR<'d>) -> Self {
+            Self {
+                _lpwr: lpwr,
+                rwdt: Rwdt(()),
+            }
+        }
+    }
+
+    pub struct Rwdt(());
+
+    #[derive(Clone, Copy)]
+    pub enum RwdtStage {
+        Stage0,
+    }
+
+    #[derive(Clone, Copy)]
+    pub enum RwdtStageAction {
+        ResetSystem,
+    }
+
+    impl Rwdt {
+        pub fn set_timeout(&mut self, _stage: RwdtStage, _timeout: Duration) {}
+        pub fn set_stage_action(&mut self, _stage: RwdtStage, _action: RwdtStageAction) {}
+        pub fn enable(&mut self) {}
+        pub fn feed(&mut self) {}
     }
 }
 

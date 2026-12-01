@@ -13,6 +13,7 @@ use omnimotion::devices::power::{PowerSource, Rails};
 use omnimotion::AXES;
 
 use crate::diag::inventory::Vmon;
+use crate::diag::log;
 use crate::motion::stepper;
 use crate::motion::Motion;
 
@@ -67,12 +68,12 @@ impl Fault {
         bits & self as u32 != 0
     }
 
-    /// The names of the latched `bits`: one fault's name, or "multiple faults".
-    pub fn describe(bits: u32) -> &'static str {
+    /// The names of the faults latched in `bits`, as `latched` returns them.
+    pub fn names(bits: u32) -> impl Iterator<Item = &'static str> {
         Self::ALL
             .into_iter()
-            .find(|fault| *fault as u32 == bits)
-            .map_or("multiple faults", Self::name)
+            .filter(move |fault| fault.is_in(bits))
+            .map(Self::name)
     }
 }
 
@@ -87,8 +88,11 @@ pub fn latched() -> u32 {
     LATCHED.load(Ordering::Acquire)
 }
 
+/// Latches `fault`, logging it the first time.
 pub(crate) fn latch(fault: Fault) {
-    LATCHED.fetch_or(fault as u32, Ordering::AcqRel);
+    if !fault.is_in(LATCHED.fetch_or(fault as u32, Ordering::AcqRel)) {
+        log::push_fmt(format_args!("fault latched: {}", fault.name()));
+    }
 }
 
 pub(crate) fn clear_latch() {
@@ -297,9 +301,13 @@ impl FaultSupervisor {
                 self.trip(Fault::EStop).await;
                 return Some(Fault::EStop);
             }
-            if self.drivers_enabled() && self.vmon.read().source() != PowerSource::Bulk {
-                self.trip(Fault::Supply).await;
-                return Some(Fault::Supply);
+            if self.drivers_enabled() {
+                let rails = self.vmon.read();
+                if rails.source() != PowerSource::Bulk {
+                    log::push_fmt(format_args!("motor supply read {} mV", rails.motor_mv));
+                    self.trip(Fault::Supply).await;
+                    return Some(Fault::Supply);
+                }
             }
 
             for axis in 0..AXES {
@@ -310,6 +318,7 @@ impl FaultSupervisor {
                     if ignored_diag == Some(axis) {
                         continue;
                     }
+                    log::push_fmt(format_args!("M{axis} DIAG asserted"));
                     self.trip(Fault::Diag).await;
                     return Some(Fault::Diag);
                 }
@@ -322,7 +331,9 @@ impl FaultSupervisor {
                 }
             }
             // References are deliberately driven into, so only limits trip.
-            if triggered & self.bank.role_mask(EndstopRole::Limit) != 0 {
+            let limits = triggered & self.bank.role_mask(EndstopRole::Limit);
+            if limits != 0 {
+                log::push_fmt(format_args!("limit E{} triggered", limits.trailing_zeros()));
                 self.trip(Fault::Endstop).await;
                 return Some(Fault::Endstop);
             }

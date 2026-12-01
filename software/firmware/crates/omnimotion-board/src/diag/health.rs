@@ -3,6 +3,7 @@
 use omnimotion::devices::tmc2209::{DriverProblem, DriverStatus};
 use omnimotion::AXES;
 
+use crate::diag::log;
 use crate::motion::supervisor::Fault;
 use crate::Board;
 
@@ -44,7 +45,8 @@ impl Board {
                     .filter(|problem| require_response || *problem != DriverProblem::Silent)
                     .map(|problem| (axis, problem))
             });
-        if problem.is_some() {
+        if let Some((axis, problem)) = problem {
+            log::push_fmt(format_args!("M{axis} driver: {problem:?}"));
             self.faults.trip(Fault::Driver).await;
         }
         DriverHealth { status, problem }

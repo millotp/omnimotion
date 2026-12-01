@@ -343,6 +343,9 @@ impl Motion {
                 }
             }
 
+            // Only now: the queue is full or holds the whole move.
+            self.stepper.run();
+
             if pending.is_some() {
                 let _ = with_timeout(REFILL_BACKSTOP, self.stepper.room()).await;
             } else if self.stepper.drained() {
