@@ -19,6 +19,7 @@ import os
 import pathlib
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.request
 
@@ -27,6 +28,9 @@ PORT = 8080
 
 # Every 4 kB sector erase stalls the board for tens of milliseconds.
 TIMEOUT_S = 120
+
+# The board serves one connection at a time, and drops a stalled one after 30 s.
+REFUSED_WAIT_S = 60
 
 
 def main():
@@ -66,16 +70,26 @@ def main():
         "X-API-Key": token,
         "Content-Type": "application/octet-stream",
     })
-    try:
-        with urllib.request.urlopen(request, timeout=TIMEOUT_S) as response:
-            print(response.read().decode().strip())
-    except urllib.error.HTTPError as error:
-        sys.exit(f"{error.code}: {error.read().decode().strip()}")
-    except urllib.error.URLError as error:
-        sys.exit(f"could not reach {url}: {error.reason}")
-    except ConnectionError as error:
-        # The board answers and hangs up as soon as it refuses an upload.
-        sys.exit(f"board closed the connection mid-upload: {error}")
+    deadline = time.monotonic() + REFUSED_WAIT_S
+    while True:
+        try:
+            with urllib.request.urlopen(request, timeout=TIMEOUT_S) as response:
+                print(response.read().decode().strip())
+            break
+        except urllib.error.HTTPError as error:
+            sys.exit(f"{error.code}: {error.read().decode().strip()}")
+        except urllib.error.URLError as error:
+            # The board has one update socket: it refuses new connections while
+            # it serves another (a stalled one lasts until its 30 s timeout) and
+            # while it reboots or rejoins the network after an install.
+            if isinstance(error.reason, ConnectionRefusedError) and time.monotonic() < deadline:
+                print("update port busy, retrying...")
+                time.sleep(2)
+                continue
+            sys.exit(f"could not reach {url}: {error.reason}")
+        except ConnectionError as error:
+            # The board answers and hangs up as soon as it refuses an upload.
+            sys.exit(f"board closed the connection mid-upload: {error}")
 
 
 if __name__ == "__main__":

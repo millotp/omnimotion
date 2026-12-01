@@ -275,8 +275,9 @@ cargo build --release --example ota      # every time after that
 python3 tools/ota.py target/xtensa-esp32s3-none-elf/release/examples/ota 192.168.1.42
 ```
 
-`start` panics if any of the three is unset, so a build that could never be
-updated again is caught on the bench. The script's host argument is the
+`start` panics if the network name or the token is unset (the password may be
+empty, for an open network), so a build that could never be updated again is
+caught on the bench. The script's host argument is the
 board's IP address, which the `ota` example prints when it gets one.
 
 Call `start` from the first core's executor, after `boot_on_second_core`.
@@ -294,6 +295,11 @@ The endpoint is `POST /ota` with the app image as the body, its exact
 board refuses a body that is not an ESP32-S3 app image before erasing anything,
 writes the rest to the inactive slot one sector at a time, selects it, answers
 `200`, and reboots.
+
+The update port has one socket: while it serves a connection (a stalled one
+lasts until its 30 s timeout), and while the board reboots or rejoins the
+network, other connections are refused. `ota.py` retries a refused connection
+for a minute.
 
 ### A bad update rolls back by itself
 
