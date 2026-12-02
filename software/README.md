@@ -446,11 +446,16 @@ overruns its field and loses steps. `request_stop` instead drops the queued
 lookahead segments (advancing the segment generation) and plans the deceleration
 ramp from the rate and position actually reached; the move returns
 `Outcome::Aborted` with exact counters. It only affects a move already running
-when it is called. `motion::step_timing()` (and `Motion::step_timing`) reports
-the worst timer-to-ISR entry lateness in microseconds, how many ticks entered
-more than one tick period (`25 us`) late, and how many ticks were still running
-when the next alarm fired (`overruns`); the next tick then enters late by the
-rest of that run.
+when it is called. The tick ISR keeps to real time: entering late (WiFi on the
+other core can hold it off), it puts the timer back on its 25 us grid and runs
+the ticks it missed at once, up to 8 (200 us), so the steps they owed come out
+together and the move keeps its timing; the rotor, which coasted on meanwhile,
+finds its field where it is. A longer stall shifts the rest of the move later.
+`motion::step_timing()` (and `Motion::step_timing`) reports the worst
+timer-to-ISR entry lateness in microseconds, how many ticks entered more than
+one tick period late (`late_ticks`), the missed ticks beyond the catch-up
+(`lost_ticks`), and how many ticks were still running when the next alarm fired
+(`overruns`); the next tick then enters late by the rest of that run.
 
 `ControlPlane` provides a fixed-capacity command queue, the completions kept by
 request ID, and a coherent copied `StatusSnapshot` (which includes each axis's

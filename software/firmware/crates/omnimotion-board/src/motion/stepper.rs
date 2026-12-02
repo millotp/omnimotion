@@ -37,6 +37,18 @@ const _: () = assert!(
 /// ramp after flushing queued lookahead on `request_stop`.
 const STOP_REFILL_TICKS: u32 = 400;
 
+/// The most missed ticks one late entry runs at once (200 us). While the ISR is
+/// held off the rotor coasts on at the move's speed, so the catch-up brings its
+/// field back to it; the steps come out together, at most this many per axis.
+/// A longer stall, which the rotor does not coast through, shifts the rest of
+/// the move later instead (`StepTiming::lost_ticks`).
+const CATCH_UP_TICKS: u32 = 8;
+
+/// STEP's low and high time between two pulses of one axis in one ISR run, in
+/// CPU cycles at 240 MHz (200 ns; the TMC2209 needs 100 ns). A slower CPU clock
+/// only waits longer.
+const PULSE_HOLD_CYCLES: u32 = 48;
+
 #[derive(Clone, Copy)]
 struct QueuedSegment {
     segment: Segment,
@@ -98,6 +110,7 @@ static STOP_SEG_GEN: AtomicU32 = AtomicU32::new(0);
 static PERIOD_TICKS: AtomicU32 = AtomicU32::new(PERIOD_US);
 static MAX_LATENESS_TICKS: AtomicU32 = AtomicU32::new(0);
 static LATE_TICKS: AtomicU32 = AtomicU32::new(0);
+static LOST_TICKS: AtomicU32 = AtomicU32::new(0);
 static OVERRUNS: AtomicU32 = AtomicU32::new(0);
 static SAMPLED_OVERRUNS: AtomicU32 = AtomicU32::new(0);
 static UNDERRUN: AtomicBool = AtomicBool::new(false);
@@ -291,6 +304,88 @@ impl Interrupt {
         }
     }
 
+    /// One tick of the move: loads the next segment when the engine is idle,
+    /// steps, and samples. `None` once this ISR run has nothing more to do
+    /// (idle, faulted, or waiting for the stop ramp); otherwise whether it took
+    /// an endstop sample.
+    #[inline(always)]
+    fn advance(&mut self) -> Option<bool> {
+        while self.engine.idle() {
+            let expected_seg_gen = SEGMENT_GEN.load(Ordering::Acquire);
+            match self.segments.dequeue() {
+                Some(queued)
+                    if queued.abort_gen != ABORTS.requested()
+                        || queued.seg_gen != expected_seg_gen =>
+                {
+                    FEEDER.wake();
+                    continue;
+                }
+                Some(queued) => {
+                    let segment = queued.segment;
+                    IDLE.store(false, Ordering::Release);
+                    if segment.start.is_some() {
+                        self.active_move = true;
+                    }
+                    self.awaiting_stop_ramp = false;
+                    self.move_ending = segment.last;
+                    if self.engine.load(segment).is_err() {
+                        self.fault();
+                        return None;
+                    }
+                    if self.segments.len() <= REFILL_AT {
+                        FEEDER.wake();
+                    }
+                    break;
+                }
+                None => {
+                    if self.awaiting_stop_ramp {
+                        self.stop_wait_ticks += 1;
+                        if self.stop_wait_ticks <= STOP_REFILL_TICKS {
+                            FEEDER.wake();
+                            return None;
+                        }
+                    }
+                    if self.active_move && !self.move_ending {
+                        UNDERRUN.store(true, Ordering::Release);
+                        self.engine.abort();
+                    }
+                    self.go_idle();
+                    return None;
+                }
+            }
+        }
+
+        let Ok(tick) = self.engine.tick() else {
+            self.fault();
+            return None;
+        };
+
+        // Direction changes only at the start of a move, so this stays off the hot path.
+        if tick.dir != self.dir {
+            let forward = Bits::mask(&self.bits.dir, tick.dir);
+            set(forward);
+            clear(self.bits.dir_all & !forward);
+            self.dir = tick.dir;
+        }
+
+        // Most ticks step nothing, so the mask computation stays off that path.
+        if tick.step != 0 {
+            let pulse = Bits::mask(&self.bits.step, tick.step);
+            set(pulse);
+            self.pulsed = pulse;
+
+            publish_position(self.engine.position());
+        }
+
+        self.ticks += 1;
+        let every = SAMPLE_TICKS.load(Ordering::Relaxed);
+        let sampled = every != 0 && self.ticks % u64::from(every) == 0;
+        if sampled {
+            self.sample();
+        }
+        Some(sampled)
+    }
+
     #[inline(always)]
     fn rearm(&self) {
         let regs = TIMG0::regs();
@@ -433,6 +528,7 @@ pub(crate) fn start(
     PERIOD_TICKS.store(period_ticks, Ordering::Release);
     MAX_LATENESS_TICKS.store(0, Ordering::Release);
     LATE_TICKS.store(0, Ordering::Release);
+    LOST_TICKS.store(0, Ordering::Release);
     OVERRUNS.store(0, Ordering::Release);
     SAMPLED_OVERRUNS.store(0, Ordering::Release);
 
@@ -509,6 +605,7 @@ pub fn step_timing() -> StepTiming {
     StepTiming {
         max_lateness_us: us(MAX_LATENESS_TICKS.load(Ordering::Relaxed)),
         late_ticks: LATE_TICKS.load(Ordering::Relaxed),
+        lost_ticks: LOST_TICKS.load(Ordering::Relaxed),
         overruns: OVERRUNS.load(Ordering::Relaxed),
         sampled_overruns: SAMPLED_OVERRUNS.load(Ordering::Relaxed),
     }
@@ -523,6 +620,23 @@ fn since_alarm() -> u32 {
     (((u64::from(timer.hi().read().bits() & 0x3F_FFFF)) << 32)
         | u64::from(timer.lo().read().bits()))
     .min(u64::from(u32::MAX)) as u32
+}
+
+/// Moves the running counter to `value`. LOADLO is also what auto-reload puts
+/// back at each alarm, so it returns to zero afterwards.
+#[inline(always)]
+fn set_counter(value: u32) {
+    let timer = TIMG0::regs().t(0);
+    timer.loadlo().write(|w| unsafe { w.load_lo().bits(value) });
+    timer.load().write(|w| unsafe { w.load().bits(1) });
+    timer.loadlo().write(|w| unsafe { w.load_lo().bits(0) });
+}
+
+#[inline(always)]
+fn hold_pulse() {
+    use esp_hal::xtensa_lx::timer::get_cycle_count;
+    let start = get_cycle_count();
+    while get_cycle_count().wrapping_sub(start) < PULSE_HOLD_CYCLES {}
 }
 
 pub(crate) fn aborting() -> bool {
@@ -699,6 +813,19 @@ fn on_tick() {
         MAX_LATENESS_TICKS.fetch_max(lateness, Ordering::Relaxed);
     }
 
+    // With the alarm off since it fired, the counter ran on past every later
+    // period without reloading: each whole period is a tick that never ran.
+    // Putting the counter back on the tick grid keeps the next alarm on time,
+    // and the missed ticks run below, so the steps keep to real time.
+    let missed = lateness / state.period_ticks;
+    if missed > 0 {
+        set_counter(lateness % state.period_ticks);
+    }
+    let catch_up = missed.min(CATCH_UP_TICKS);
+    if missed > catch_up {
+        LOST_TICKS.fetch_add(missed - catch_up, Ordering::Relaxed);
+    }
+
     state.rearm();
 
     // The TMC2209 needs at least 100 ns of STEP high and sets no upper bound, so
@@ -743,78 +870,17 @@ fn on_tick() {
         }
     }
 
-    while state.engine.idle() {
-        let expected_seg_gen = SEGMENT_GEN.load(Ordering::Acquire);
-        match state.segments.dequeue() {
-            Some(queued)
-                if queued.abort_gen != ABORTS.requested()
-                    || queued.seg_gen != expected_seg_gen =>
-            {
-                FEEDER.wake();
-                continue;
-            }
-            Some(queued) => {
-                let segment = queued.segment;
-                IDLE.store(false, Ordering::Release);
-                if segment.start.is_some() {
-                    state.active_move = true;
-                }
-                state.awaiting_stop_ramp = false;
-                state.move_ending = segment.last;
-                if state.engine.load(segment).is_err() {
-                    state.fault();
-                    return;
-                }
-                if state.segments.len() <= REFILL_AT {
-                    FEEDER.wake();
-                }
-                break;
-            }
-            None => {
-                if state.awaiting_stop_ramp {
-                    state.stop_wait_ticks += 1;
-                    if state.stop_wait_ticks <= STOP_REFILL_TICKS {
-                        FEEDER.wake();
-                        return;
-                    }
-                }
-                if state.active_move && !state.move_ending {
-                    UNDERRUN.store(true, Ordering::Release);
-                    state.engine.abort();
-                }
-                state.go_idle();
-                return;
-            }
+    let mut sampled = false;
+    for run in 0..=catch_up {
+        if run > 0 && state.pulsed != 0 {
+            hold_pulse();
+            clear(core::mem::take(&mut state.pulsed));
+            hold_pulse();
         }
-    }
-
-    let Ok(tick) = state.engine.tick() else {
-        state.fault();
-        return;
-    };
-
-    // Direction changes only at the start of a move, so this stays off the hot path.
-    if tick.dir != state.dir {
-        let forward = Bits::mask(&state.bits.dir, tick.dir);
-        set(forward);
-        clear(state.bits.dir_all & !forward);
-        state.dir = tick.dir;
-    }
-
-    // Most ticks step nothing, so the mask computation stays off that path.
-    if tick.step != 0 {
-        let pulse = Bits::mask(&state.bits.step, tick.step);
-        set(pulse);
-        state.pulsed = pulse;
-
-        publish_position(state.engine.position());
-    }
-
-    state.ticks += 1;
-    let every = SAMPLE_TICKS.load(Ordering::Relaxed);
-    let sampled = every != 0 && state.ticks % u64::from(every) == 0;
-    if sampled {
-        state.sample();
+        match state.advance() {
+            Some(took_sample) => sampled |= took_sample,
+            None => return,
+        }
     }
 
     // The alarm disables itself when it fires, and the entry above enabled it

@@ -151,6 +151,20 @@ pub mod system {
     }
 }
 
+/// The CPU's cycle counter. Virtual time stands still while firmware code runs, so each read moves it on
+/// by a microsecond at 240 MHz, and a busy-wait on it ends.
+pub mod xtensa_lx {
+    pub mod timer {
+        use core::sync::atomic::{AtomicU32, Ordering};
+
+        static CYCLES: AtomicU32 = AtomicU32::new(0);
+
+        pub fn get_cycle_count() -> u32 {
+            CYCLES.fetch_add(240, Ordering::Relaxed)
+        }
+    }
+}
+
 pub mod time {
     #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
     pub struct Rate(u32);
