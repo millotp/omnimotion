@@ -2080,6 +2080,20 @@
 	)
 	(wire
 		(pts
+			(xy 118.11 297.18)
+			(xy 114.3 297.18)
+		)
+		(uuid "a1b3b11f-c2f0-4014-a5d4-4c88a6d05ec2")
+	)
+	(wire
+		(pts
+			(xy 125.73 297.18)
+			(xy 129.54 297.18)
+		)
+		(uuid "dbb13dbd-f442-4745-b8f5-03c245c32ab8")
+	)
+	(wire
+		(pts
 			(xy 147.32 267.97)
 			(xy 147.32 271.78)
 		)
@@ -2305,9 +2319,29 @@
 		)
 		(uuid "71546d88-396d-47ee-bf8f-1e514373a3b1")
 	)
+	(label "J3_A2"
+		(at 96.52 276.86 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "46ad6d12-74bb-4277-a4c8-f0a6cff9ea0b")
+	)
+	(label "J3_A2"
+		(at 114.3 297.18 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "8c5db14d-c24c-4db6-80be-8ed9a7cd3f76")
+	)
 	(global_label "ESTOP_SENSE"
 		(shape input)
-		(at 96.52 276.86 0)
+		(at 129.54 297.18 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -2801,6 +2835,66 @@
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/6d25850d-b85f-453c-acbe-10501ca8b258"
 					(reference "R1")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 121.92 297.18 90)
+		(unit 1)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "bbca46c6-81af-4930-babd-1bac0451c45a")
+		(property "Reference" "R65"
+			(at 121.92 293.37 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "1 k"
+			(at 121.92 300.99 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
+			(at 121.92 297.18 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 121.92 297.18 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Resistor"
+			(at 121.92 297.18 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(instances
+			(project "omnimotion"
+				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/6d25850d-b85f-453c-acbe-10501ca8b258"
+					(reference "R65")
 					(unit 1)
 				)
 			)

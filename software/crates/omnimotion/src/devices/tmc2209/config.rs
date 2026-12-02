@@ -131,6 +131,7 @@ impl<'a, S: Read + Write, D: DelayNs> Driver<'a, S, D> {
         self.write_currents(run, hold).await?;
 
         let mut chopconf = reg::CHOPCONF::default();
+        chopconf.set_tbl(2);
         chopconf.set_mres(config.microsteps);
         chopconf.set_intpol(config.interpolate);
         chopconf.set_vsense(vsense);

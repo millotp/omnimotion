@@ -43,6 +43,38 @@ impl Rails {
     }
 }
 
+/// Consecutive out-of-window VMOTOR readings required before latching a supply
+/// fault, so a single noisy ADC conversion does not drop a running job.
+pub const SUPPLY_FAULT_SAMPLES: u8 = 3;
+
+/// Debounces VMOTOR readings against [`PowerSource::Bulk`].
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct SupplyMonitor {
+    bad_samples: u8,
+}
+
+impl SupplyMonitor {
+    pub const fn new() -> Self {
+        Self { bad_samples: 0 }
+    }
+
+    pub fn reset(&mut self) {
+        self.bad_samples = 0;
+    }
+
+    /// Records `rails` and reports whether the supply has read outside the bulk
+    /// window for [`SUPPLY_FAULT_SAMPLES`] consecutive samples.
+    pub fn sample(&mut self, rails: Rails) -> bool {
+        if rails.source() == PowerSource::Bulk {
+            self.bad_samples = 0;
+            false
+        } else {
+            self.bad_samples = self.bad_samples.saturating_add(1);
+            self.bad_samples >= SUPPLY_FAULT_SAMPLES
+        }
+    }
+}
+
 pub struct Volts(pub i32);
 
 impl fmt::Display for Volts {

@@ -69,6 +69,7 @@ macro_rules! pins {
 // Only the pins the board code and the firmware take.
 peripherals!(
     GPIO1,
+    GPIO2,
     GPIO4,
     GPIO5,
     GPIO6,
@@ -89,6 +90,7 @@ peripherals!(
     GPIO39,
     GPIO40,
     GPIO41,
+    GPIO42,
     GPIO47,
     GPIO,
     I2C0,
@@ -104,6 +106,7 @@ peripherals!(
 );
 
 pins!(
+    GPIO2 = 2,
     GPIO4 = 4,
     GPIO5 = 5,
     GPIO6 = 6,
@@ -124,6 +127,7 @@ pins!(
     GPIO39 = 39,
     GPIO40 = 40,
     GPIO41 = 41,
+    GPIO42 = 42,
     GPIO47 = 47,
 );
 

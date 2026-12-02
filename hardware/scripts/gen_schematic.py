@@ -46,7 +46,7 @@ def sheet_overview():
          ("Direct GPIO in",
           ["6 endstops 38-41 / 13-14",
            "ESTOP 15 \u00b7 VMON 1 \u00b7 AIN 3"], "blk"),
-         ("1 k + 10 k + clamp per input", ["Sheet 8"], "blk"),
+         ("1 k + 10 k + C per input", ["Sheets 2, 8"], "blk"),
          ("J11-J16  \u00b7  J17  \u00b7  J3", "blky")),
         (830, 230,
          ("Direct GPIO out",
@@ -315,7 +315,9 @@ def sheet_input():
     s.line(*j3["A1"], 270, j3["A1"][1])
     s.gnd(270, j3["A1"][1])
     sense = j3["A2"][1]
-    s.line(*j3["A2"], 640, sense)
+    s.line(*j3["A2"], 320, sense)
+    s.res_h(320, sense, "R65", "1 k", 70)
+    s.line(390, sense, 640, sense)
     s.rail(420, sense - 64, "+3V3")
     s.res_v(420, sense - 64, "R1", "10 k")
     s.dot(420, sense)
@@ -323,6 +325,8 @@ def sheet_input():
     s.dot(510, sense)
     s.gnd(510, c5["2"][1])
     s.netlabel(640, sense, "ESTOP_SENSE", "r")
+    s.text(300, 1178, "R65 + C5 filter the line like an endstop: closed "
+                      "reads 0.30 V through the 1 k : 10 k divider.", "ts")
     s.text(300, 1195, "closed \u2192 low = running   \u00b7   pressed or "
                       "cable cut \u2192 high = stopped", "ts")
 
@@ -1172,13 +1176,13 @@ def sheet_io():
     # ===================================================== zone A: endstops
     s.zone(46, 84, 780, 660, "ENDSTOP INPUTS \u2014 6 \u00d7 filtered, pulled "
                              "up, no clamp diodes, straight onto GPIO")
-    cells = [(60, 140, "J11", "E0", "38", "R40", "R46", "C55"),
-             (60, 330, "J12", "E1", "39", "R41", "R47", "C56"),
-             (60, 520, "J13", "E2", "40", "R42", "R48", "C57"),
-             (440, 140, "J14", "E3", "41", "R43", "R49", "C58"),
-             (440, 330, "J15", "E4", "13", "R44", "R50", "C59"),
-             (440, 520, "J16", "E5", "14", "R45", "R51", "C60")]
-    for x0, y0, jref, net, gpio, rpu, rs, cref in cells:
+    cells = [(60, 140, "J11", "E0", "38", "R40", "R46", "C55", "10 nF"),
+             (60, 330, "J12", "E1", "39", "R41", "R47", "C56", "10 nF"),
+             (60, 520, "J13", "E2", "40", "R42", "R48", "C57", "100 nF"),
+             (440, 140, "J14", "E3", "41", "R43", "R49", "C58", "100 nF"),
+             (440, 330, "J15", "E4", "13", "R44", "R50", "C59", "100 nF"),
+             (440, 520, "J16", "E5", "14", "R45", "R51", "C60", "100 nF")]
+    for x0, y0, jref, net, gpio, rpu, rs, cref, cval in cells:
         s.conn(x0, y0, jref, "3P 2.54", ["3V3", "GND", "SIG"], 100,
                "right", 30)
         s.line(x0 + 120, y0 + 24, x0 + 150, y0 + 24)
@@ -1191,21 +1195,22 @@ def sheet_io():
         s.dot(x0 + 250, y0 + 84)
         s.res_v(x0 + 250, y0 + 20, rpu, "10 k", 64, side="l")
         s.netlabel(x0 + 250, y0 + 20, "+3V3", "r", "flagp")
-        c = s.cap_v(x0 + 250, y0 + 100, cref, "100 nF", 52)
+        c = s.cap_v(x0 + 250, y0 + 100, cref, cval, 52)
         s.line(x0 + 250, y0 + 84, x0 + 250, y0 + 100)
         s.gnd(x0 + 250, c["2"][1])
         s.line(x0 + 250, y0 + 84, x0 + 290, y0 + 84)
         s.netlabel(x0 + 290, y0 + 84, net, "r")
         s.text(x0 + 292, y0 + 64, "GPIO" + gpio, "ts")
-    s.text(56, 706, "Either a dry contact from SIG to GND, or a 3.3 V "
-                    "open-drain hall sensor fed from pin 1. Both idle high "
-                    "and pull low, so firmware selects the type", "ts")
-    s.text(56, 720, "per input. 1 k + 100 nF = 100 \u00b5s assert, 10 k gives "
-                    "1 ms release. The 1 k : 10 k divider adds 0.30 V, so "
-                    "sensor V_OL must stay under 0.55 V to", "ts")
-    s.text(56, 734, "clear the ESP32-S3's 0.825 V V_IL. No clamp diodes: the "
-                    "1 k and 100 nF are the only protection. Never feed 5 V, "
-                    "24 V or PNP into SIG.", "ts")
+    s.text(56, 706, "Dry contact SIG to GND, or a 3.3 V open-drain sensor fed "
+                    "from pin 1: both idle high and pull low, so firmware "
+                    "picks the type. E2-E5 debounce", "ts")
+    s.text(56, 720, "switches with 1 k + 100 nF (100 \u00b5s assert, 1 ms "
+                    "release on the 10 k). E0/E1 take 10 nF (10 \u00b5s / "
+                    "100 \u00b5s) so a fork sensor's ~1 ms pulse survives.",
+           "ts")
+    s.text(56, 734, "The 1 k : 10 k divider adds 0.30 V, so V_OL must stay "
+                    "under 0.55 V for the 0.825 V V_IL. No clamp diodes. "
+                    "Never feed 5 V, 24 V or PNP into SIG.", "ts")
 
     # ================================================= zone B: analogue in
     s.zone(846, 84, 470, 400, "ANALOGUE INPUT \u2192 GPIO3 / ADC1_CH2")

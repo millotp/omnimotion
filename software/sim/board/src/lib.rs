@@ -26,10 +26,12 @@ pub mod pins;
 pub mod storage;
 
 // `motion::homing` and `diag::inventory` name the bus types through the crate root.
+pub use atomic_waker::AtomicWaker;
 pub use board::{Board, Config, StartError, TmcBus, TmcDriver, TmcError};
 pub use boot::{boot_on_second_core, Rtos};
 pub use omnimotion::devices::endstop::{EndstopConfig, EndstopKind, EndstopRole, ENDSTOPS};
 pub use omnimotion::devices::tmc2209;
 pub use omnimotion::devices::tmc2209::{DriverConfig, MicroStepResolution};
-pub use omnimotion::{AxisConfig, AXES};
+pub use omnimotion::{AxisConfig, StepTiming, AXES};
 pub use pins::BoardPins;
+pub use storage::set_update_block;

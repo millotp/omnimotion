@@ -7,7 +7,7 @@
 //! could hold the other in the middle of its own. And an OTA write must never
 //! land while a move is feeding the step ISR, or the queue underruns.
 
-use core::sync::atomic::{AtomicBool, AtomicU8, Ordering};
+use core::sync::atomic::{AtomicBool, AtomicPtr, AtomicU8, Ordering};
 
 use embassy_time::Timer;
 
@@ -20,6 +20,24 @@ const UPLOAD: u8 = 2;
 static IN_USE: AtomicBool = AtomicBool::new(false);
 static MOVING: AtomicBool = AtomicBool::new(false);
 static LEASE: AtomicU8 = AtomicU8::new(FREE);
+static UPDATE_BLOCK: AtomicPtr<&'static str> = AtomicPtr::new(core::ptr::null_mut());
+
+/// Closes (`Some(&reason)`) or opens (`None`) the application gate for OTA and
+/// web partition uploads. While closed, `POST /ota` and `POST /web` answer 409
+/// with `*reason`. Boot-trial `otadata` marks are unaffected.
+pub fn set_update_block(reason: Option<&'static &'static str>) {
+    let ptr = match reason {
+        Some(reason) => core::ptr::from_ref(reason).cast_mut(),
+        None => core::ptr::null_mut(),
+    };
+    UPDATE_BLOCK.store(ptr, Ordering::Release);
+}
+
+fn update_block() -> Option<&'static str> {
+    let ptr = UPDATE_BLOCK.load(Ordering::Acquire);
+    // SAFETY: `set_update_block` only ever stores null or `'static` references.
+    unsafe { ptr.as_ref().copied() }
+}
 
 /// Runs one flash operation with the chip to itself. `operation` must not
 /// await: the other core spins until it returns. The other core is held in RAM
@@ -96,9 +114,28 @@ impl Lease {
         Self::try_acquire(BRIEF)
     }
 
-    /// For a whole image. Moves fail with `Busy` until it is dropped.
-    pub(crate) fn try_upload() -> Option<Self> {
-        Self::try_acquire(UPLOAD)
+    /// For a whole image. Moves fail with `Busy` until it is dropped. Returns
+    /// the 409 reason when updates are blocked by the application, a running
+    /// move or another upload.
+    pub(crate) fn try_upload() -> Result<Self, &'static str> {
+        if let Some(reason) = update_block() {
+            return Err(reason);
+        }
+        if LEASE
+            .compare_exchange(FREE, UPLOAD, Ordering::SeqCst, Ordering::SeqCst)
+            .is_err()
+        {
+            return Err("another update is already writing flash");
+        }
+        if let Some(reason) = update_block() {
+            LEASE.store(FREE, Ordering::SeqCst);
+            return Err(reason);
+        }
+        if MOVING.load(Ordering::SeqCst) {
+            LEASE.store(FREE, Ordering::SeqCst);
+            return Err("a move is running; stop it first");
+        }
+        Ok(Self(()))
     }
 
     /// `None` while a move is running or another lease is held.

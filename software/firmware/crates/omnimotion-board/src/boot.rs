@@ -55,7 +55,11 @@ fn start_scheduler(rtos: Rtos) -> SecondCore {
 pub fn boot(rtos: Rtos, init: impl FnOnce(Spawner)) -> ! {
     let _ = start_scheduler(rtos);
     static EXECUTOR: StaticCell<Executor> = StaticCell::new();
-    EXECUTOR.init(Executor::new()).run(init)
+    EXECUTOR.init(Executor::new()).run(|spawner| {
+        spawner
+            .spawn(crate::motion::supervisor::supervise().expect("fault supervisor spawned once"));
+        init(spawner);
+    })
 }
 
 /// Runs the board's executor on the second core and returns with the calling
@@ -82,7 +86,12 @@ pub fn boot_on_second_core(rtos: Rtos, init: impl FnOnce(Spawner) + Send + 'stat
             // core lends radio threads only the time its executor sleeps.
             esp_rtos::CurrentThreadHandle::get().set_priority(BOARD_CORE_PRIORITY);
             static EXECUTOR: StaticCell<Executor> = StaticCell::new();
-            EXECUTOR.init(Executor::new()).run(init)
+            EXECUTOR.init(Executor::new()).run(|spawner| {
+                spawner.spawn(
+                    crate::motion::supervisor::supervise().expect("fault supervisor spawned once"),
+                );
+                init(spawner);
+            })
         },
     );
     // Until its handler is in, a flash operation here could not hold it.

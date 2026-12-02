@@ -5,9 +5,8 @@
 //! with what the board did before it. Call [`init`] first thing at boot.
 
 use core::fmt::Write;
+use core::sync::atomic::{AtomicBool, Ordering};
 
-use embassy_sync::blocking_mutex::raw::CriticalSectionRawMutex;
-use embassy_sync::blocking_mutex::Mutex;
 use embassy_time::Instant;
 use omnimotion::machine::log::{copy_into, push_line_into, LogBuffer};
 
@@ -23,12 +22,50 @@ static mut BYTES: [u8; LOG_BYTES] = [0; LOG_BYTES];
 #[esp_hal::ram(unstable(rtc_fast, persistent))]
 static mut RING: [usize; 3] = [0; 3];
 
-/// Both cores log; the critical section keeps them out of each other's way.
-static GUARD: Mutex<CriticalSectionRawMutex, ()> = Mutex::new(());
+/// Task-level spinlock across the two cores, without entering the global
+/// critical section (which masks interrupts on the calling core and contends
+/// with the radio stack while writing slow RTC memory). No ISR calls into this
+/// module; the spin bound prevents a panic while logging from wedging reset.
+static LOCKED: AtomicBool = AtomicBool::new(false);
+const LOCK_SPIN_LIMIT: u32 = 200_000;
+
+struct Guard {
+    acquired: bool,
+}
+
+impl Guard {
+    fn acquire() -> Self {
+        for _ in 0..LOCK_SPIN_LIMIT {
+            if LOCKED
+                .compare_exchange_weak(false, true, Ordering::Acquire, Ordering::Relaxed)
+                .is_ok()
+            {
+                return Self { acquired: true };
+            }
+            core::hint::spin_loop();
+        }
+        Self { acquired: false }
+    }
+}
+
+impl Drop for Guard {
+    fn drop(&mut self) {
+        if self.acquired {
+            LOCKED.store(false, Ordering::Release);
+        }
+    }
+}
 
 fn with<R>(f: impl FnOnce(&mut [u8], &mut [usize; 3]) -> R) -> R {
-    // SAFETY: the statics are reached only through here, under `GUARD`.
-    GUARD.lock(|_| unsafe { f(&mut *(&raw mut BYTES), &mut *(&raw mut RING)) })
+    let _guard = Guard::acquire();
+    // SAFETY: task-level callers are serialised by `LOCKED` (each core runs one
+    // executor and `with` never awaits); only a wedged panic breaks the spin.
+    unsafe {
+        f(
+            &mut *core::ptr::addr_of_mut!(BYTES),
+            &mut *core::ptr::addr_of_mut!(RING),
+        )
+    }
 }
 
 /// Checks what the last run left. Returns whether its log is still there (the

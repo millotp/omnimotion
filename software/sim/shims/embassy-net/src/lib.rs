@@ -47,6 +47,17 @@ impl Ipv4Cidr {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum IpAddress {
+    Ipv4(core::net::Ipv4Addr),
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct IpEndpoint {
+    pub addr: IpAddress,
+    pub port: u16,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct IpListenEndpoint {
     pub port: u16,
 }
@@ -64,7 +75,7 @@ pub mod tcp {
 
     use embassy_time::Duration;
 
-    use super::{IpListenEndpoint, Stack};
+    use super::{IpAddress, IpEndpoint, IpListenEndpoint, Stack};
 
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum Error {
@@ -132,6 +143,17 @@ pub mod tcp {
             self.conn = Some(id);
             self.last_activity = omnimotion_sim::clock::now();
             Ok(())
+        }
+
+        pub fn remote_endpoint(&self) -> Option<IpEndpoint> {
+            self.conn.map(|_| IpEndpoint {
+                addr: IpAddress::Ipv4(core::net::Ipv4Addr::new(192, 168, 4, 1)),
+                port: 50_000,
+            })
+        }
+
+        pub fn abort(&mut self) {
+            self.close();
         }
 
         pub fn close(&mut self) {

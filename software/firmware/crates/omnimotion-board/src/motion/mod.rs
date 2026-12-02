@@ -5,15 +5,15 @@ pub mod supervisor;
 use embassy_time::{with_timeout, Duration};
 use omnimotion::{
     group_limits, AxisConfig, Lifecycle, Limits, PlanError, Planner, RotaryError, RotaryPeriod,
-    Trapezoid, UnitError, WriteGate, AXES, TICK_HZ,
+    StepTiming, Trapezoid, UnitError, WriteGate, AXES, TICK_HZ,
 };
 
 use crate::storage::flash;
-use stepper::Stepper;
+use stepper::{Stepper, StopFlush};
 use supervisor::Fault;
 
 pub use omnimotion::{AbortState, AbortTicket};
-pub use stepper::{sample_endstops, EndstopSample, EndstopSamples};
+pub use stepper::{sample_endstops, step_timing, EndstopSample, EndstopSamples};
 
 /// Stays below the queue's roughly 15 ms motion reserve.
 const REFILL_BACKSTOP: Duration = Duration::from_millis(5);
@@ -60,9 +60,9 @@ impl AbortHandle {
         stepper::abort()
     }
 
-    /// Ends the running move early along its own deceleration ramp, so a
-    /// heavy load stops without losing steps. Segments already queued (about
-    /// 15 ms) still run first. Moves started afterwards are not affected.
+    /// Drops queued lookahead and ends the running move along its deceleration
+    /// ramp from the rate and position actually reached, so a heavy load stops
+    /// promptly without losing steps. Moves started afterwards are not affected.
     pub fn request_stop(&self) {
         stepper::request_stop()
     }
@@ -154,6 +154,10 @@ impl Motion {
     /// Physical counters maintained by the ISR, unaffected by logical zeroing.
     pub fn raw_position(&self) -> [i64; AXES] {
         stepper::position()
+    }
+
+    pub fn step_timing(&self) -> StepTiming {
+        stepper::step_timing()
     }
 
     pub fn persistence_gate(&self, lifecycle: &Lifecycle) -> WriteGate {
@@ -305,25 +309,64 @@ impl Motion {
                 .ok_or(MotionError::CoordinateOverflow)?;
         }
 
-        let stop_generation = stepper::stop_generation();
+        let (stop_base, mut seg_gen) = stepper::begin_move();
         let mut stopping = false;
         let mut planner = Planner::new(delta, limits, TICK_HZ, Trapezoid)?;
         let mut pending = planner.next().transpose()?;
 
         loop {
-            if !stopping && stepper::stop_generation() != stop_generation {
-                planner.stop();
-                stopping = true;
-            }
             if aborted_since(abort_generation).await {
                 return Ok(Outcome::Aborted);
             }
             if stepper::underrun() || stepper::engine_fault() {
                 break;
             }
+            if !stopping && stepper::stop_generation() != stop_base {
+                if self.stepper.drained() && pending.is_none() {
+                    break;
+                }
+                stopping = true;
+                self.stepper.run();
+                match self.stepper.wait_stop_flush(abort_generation).await {
+                    None => {
+                        let _ = aborted_since(abort_generation).await;
+                        return Ok(Outcome::Aborted);
+                    }
+                    Some(StopFlush::NotStarted) => {
+                        return Ok(Outcome::Aborted);
+                    }
+                    Some(StopFlush::At {
+                        move_steps_left: 0, ..
+                    }) => {
+                        pending = None;
+                        if self.stepper.drained() {
+                            break;
+                        }
+                    }
+                    Some(StopFlush::At {
+                        move_steps_left,
+                        rate,
+                        seg_gen: flushed_gen,
+                    }) => {
+                        seg_gen = flushed_gen;
+                        planner.stop_from_remaining(move_steps_left, rate);
+                        pending = match planner.next().transpose() {
+                            Ok(segment) => segment,
+                            Err(error) => {
+                                let drain = stepper::abort();
+                                stepper::await_abort(drain).await;
+                                return Err(error.into());
+                            }
+                        };
+                    }
+                }
+            }
 
             while let Some(segment) = pending {
-                match self.stepper.enqueue(segment, abort_generation) {
+                if !stopping && stepper::stop_generation() != stop_base {
+                    break;
+                }
+                match self.stepper.enqueue(segment, abort_generation, seg_gen) {
                     Ok(()) => {
                         if aborted_since(abort_generation).await {
                             return Ok(Outcome::Aborted);
@@ -346,6 +389,9 @@ impl Motion {
 
             // Only now: the queue is full or holds the whole move.
             self.stepper.run();
+            if !stopping && stepper::stop_generation() != stop_base {
+                continue;
+            }
 
             if pending.is_some() {
                 let _ = with_timeout(REFILL_BACKSTOP, self.stepper.room()).await;

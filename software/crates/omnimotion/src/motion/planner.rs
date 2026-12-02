@@ -36,6 +36,7 @@ pub struct Planner<P> {
     profile: P,
     limits: Limits,
     tick_hz: u32,
+    original_total: u64,
     total: u64,
     travelled: u64,
     start: Option<MoveStart>,
@@ -74,6 +75,7 @@ impl<P: Profile> Planner<P> {
             profile,
             limits,
             tick_hz,
+            original_total: total,
             total,
             travelled: 0,
             start: Some(MoveStart { delta: steps, dir }),
@@ -84,16 +86,39 @@ impl<P: Profile> Planner<P> {
         self.total
     }
 
-    /// Ends the move as soon as the ramp allows: what is left becomes the
-    /// shortest stop from the current rate, so the profile decelerates to
-    /// `min_rate` from here. The final segment then ends the move short of its
-    /// target.
+    /// Ends the move as soon as the ramp allows from the planner's current
+    /// cursor.
     pub fn stop(&mut self) {
         let rate = self.profile.rate(self.travelled, self.total, &self.limits);
+        self.plan_deceleration(self.travelled, rate);
+    }
+
+    /// Discards lookahead beyond the master steps the engine has actually
+    /// completed (`original_total - move_steps_left`) and plans the shortest
+    /// deceleration ramp from the engine's `nco_rate` down to `min_rate`.
+    pub fn stop_from_remaining(&mut self, move_steps_left: u64, nco_rate: u32) {
+        let remaining = move_steps_left.min(self.original_total);
+        let travelled = self.original_total - remaining;
+        self.start = None;
+        if remaining == 0 {
+            self.travelled = self.original_total;
+            self.total = self.original_total;
+            return;
+        }
+        let rate = nco_rate_hz(nco_rate, self.tick_hz);
+        self.plan_deceleration(travelled, rate);
+    }
+
+    fn plan_deceleration(&mut self, travelled: u64, rate_hz: f32) {
         let floor = self.limits.min_rate;
-        let stopping = (rate * rate - floor * floor).max(0.0) / (2.0 * self.limits.accel);
+        let current = rate_hz.clamp(floor, self.limits.max_rate);
+        // Cap the ceiling at the rate actually reached so ceiling rounding of
+        // `stopping` never steps faster than the interrupted slice.
+        self.limits.max_rate = current;
+        let stopping = (current * current - floor * floor).max(0.0) / (2.0 * self.limits.accel);
         let stopping = (libm::ceilf(stopping) as u64).max(1);
-        self.total = self.total.min(self.travelled + stopping);
+        self.travelled = travelled;
+        self.total = self.original_total.min(travelled.saturating_add(stopping));
     }
 }
 
@@ -158,4 +183,8 @@ pub fn nco_increment(rate_hz: f32, tick_hz: u32) -> Result<u32, PlanError> {
 
     let increment = rate_hz as f64 / tick_hz as f64 * 4_294_967_296.0;
     Ok(increment.clamp(1.0, u32::MAX as f64) as u32)
+}
+
+pub fn nco_rate_hz(increment: u32, tick_hz: u32) -> f32 {
+    (increment as f64 / 4_294_967_296.0 * tick_hz as f64) as f32
 }

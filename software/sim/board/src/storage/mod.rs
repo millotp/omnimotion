@@ -14,7 +14,7 @@ pub(crate) mod park {
 }
 
 /// The step the last flash operation reached before a reset, for the boot log.
-pub use flash::last_step as last_flash_step;
+pub use flash::{last_step as last_flash_step, set_update_block};
 #[path = "../../../../firmware/crates/omnimotion-board/src/storage/persistence.rs"]
 pub mod persistence;
 

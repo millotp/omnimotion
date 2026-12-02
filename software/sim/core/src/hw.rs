@@ -102,13 +102,14 @@ impl Hw {
     /// auto-reload, reloads the counter) and returns the handler to run if the interrupt is pending.
     pub fn alarm(&mut self, now: u64) -> Option<fn()> {
         let t = &mut self.timer;
-        let fired = t.alarm_at().is_some_and(|at| at <= now);
-        if fired {
+        let due = t.alarm_at().filter(|&at| at <= now);
+        let fired = due.is_some();
+        if let Some(at) = due {
             t.alarm_en = false;
             t.int_raw = true;
             if t.auto_reload {
                 let reload = t.reload;
-                t.set_counter(reload, now);
+                t.set_counter(reload + (now - at), now);
             }
         }
         if !(t.int_raw && t.int_en) {

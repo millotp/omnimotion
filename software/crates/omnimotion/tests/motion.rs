@@ -668,3 +668,139 @@ fn engine_reports_coordinate_overflow_without_wrapping() {
     assert_eq!(engine.tick(), Err(EngineError::CoordinateOverflow));
     assert_eq!(engine.position()[0], i64::MAX);
 }
+
+/// Runs a 16-segment lookahead queue into `engine`, flushes the queued segments
+/// once `engine` has actually emitted `stop_at_emitted` master steps, replans
+/// deceleration from the rate and position actually reached, and asserts every
+/// axis stays within one Bresenham step throughout.
+fn run_with_flushed_stop(
+    delta: [i64; AXES],
+    limits: Limits,
+    stop_at_emitted: u64,
+) -> (StepEngine, u32, Vec<f32>) {
+    const QUEUE_DEPTH: usize = 16;
+    let mut planner = Planner::new(delta, limits, TICK_HZ, Trapezoid).unwrap();
+    let total = planner.total_steps() as i64;
+    let dominant = delta
+        .iter()
+        .position(|axis| axis.unsigned_abs() as i64 == total)
+        .unwrap();
+
+    let mut generation = 1u32;
+    let mut queue: VecDeque<(u32, Segment)> = VecDeque::new();
+    let mut engine = StepEngine::new();
+    let mut post_stop_rates = Vec::new();
+    let mut stopped = false;
+    let mut rate_at_stop = 0u32;
+
+    loop {
+        while queue.len() < QUEUE_DEPTH {
+            let Some(segment) = planner.next() else {
+                break;
+            };
+            queue.push_back((generation, segment.unwrap()));
+        }
+        if engine.idle() {
+            let mut next = None;
+            while let Some((seg_gen, segment)) = queue.pop_front() {
+                if seg_gen == generation {
+                    next = Some(segment);
+                    break;
+                }
+            }
+            let Some(segment) = next else {
+                break;
+            };
+            if stopped {
+                post_stop_rates.push(rate_hz(segment.rate));
+            }
+            engine.load(segment).unwrap();
+        }
+
+        engine.tick().unwrap();
+        let position = engine.position();
+        let master = position[dominant].unsigned_abs();
+        for axis in 0..AXES {
+            let expected = (master as i64) * delta[axis];
+            let actual = position[axis] * total;
+            assert!(
+                (expected - actual).abs() <= total,
+                "axis {axis} drifted: {position:?} at master {master}"
+            );
+        }
+
+        if !stopped && master >= stop_at_emitted {
+            stopped = true;
+            // Simulate a stale lookahead segment raced in with the old generation,
+            // plus dropping all 16 queued lookahead segments.
+            let stale = queue.front().copied();
+            generation += 1;
+            queue.clear();
+            if let Some(stale) = stale {
+                queue.push_back(stale);
+            }
+            let (steps_left, rate) = engine.flush_for_stop();
+            rate_at_stop = rate;
+            planner.stop_from_remaining(steps_left, rate);
+        }
+    }
+
+    (engine, rate_at_stop, post_stop_rates)
+}
+
+#[test]
+fn flushing_lookahead_on_stop_discards_queued_cruise_and_keeps_bresenham() {
+    let limits = limits();
+    let delta = [40_000, -15_000, 7_500];
+    let stop_at = 5_000u64;
+
+    // Without flushing, 16 queued cruise segments (~128 steps at 8 kHz) run first.
+    let (unflushed, _, planned_at_stop) = run_with_stop(delta, stop_at + 128);
+    let (flushed, rate_at_stop, post_rates) = run_with_flushed_stop(delta, limits, stop_at);
+
+    let ramp = (limits.max_rate.powi(2) - limits.min_rate.powi(2)) / (2.0 * limits.accel);
+    let flushed_end = flushed.position()[0] as u64;
+    let unflushed_end = unflushed.position()[0] as u64;
+
+    assert!(
+        flushed_end + 100 < unflushed_end,
+        "flushed stop at {flushed_end} did not beat unflushed {unflushed_end} (planned {planned_at_stop})"
+    );
+    assert!(
+        (flushed_end - stop_at) as f32 <= ramp + 1.0,
+        "took {} steps from actual stop position, ramp is {ramp}",
+        flushed_end - stop_at
+    );
+    let reached_hz = rate_hz(rate_at_stop);
+    assert!(
+        post_rates.iter().all(|&r| r <= reached_hz + 0.05),
+        "post-stop ramp {post_rates:?} exceeded rate at stop {reached_hz}"
+    );
+    assert!(post_rates.windows(2).all(|w| w[1] <= w[0]));
+}
+
+#[test]
+fn flushing_stop_mid_acceleration_ramps_down_from_actual_rate_not_lookahead() {
+    let limits = limits();
+    // Stop after just 50 master steps: the engine is still near the bottom of
+    // the acceleration ramp (~1 400 Hz), while a 16-segment lookahead has
+    // already planned segments much faster.
+    let (engine, rate_at_stop, post_rates) = run_with_flushed_stop([20_000, 0, 0], limits, 50);
+    let reached_hz = rate_hz(rate_at_stop);
+    assert!(reached_hz < 2_000.0, "unexpectedly fast at 50 steps: {reached_hz}");
+
+    let expected_ramp =
+        ((reached_hz.powi(2) - limits.min_rate.powi(2)) / (2.0 * limits.accel)).ceil() as i64;
+    assert_eq!(engine.position()[0], 50 + expected_ramp);
+    assert!(
+        post_rates.iter().all(|&r| r <= reached_hz + 0.05),
+        "deceleration {post_rates:?} jumped above reached rate {reached_hz}"
+    );
+}
+
+#[test]
+fn flushing_stop_inside_final_deceleration_reaches_target_cleanly() {
+    let limits = limits();
+    let (engine, _, _) = run_with_flushed_stop([4_000, -2_000, 0], limits, 3_980);
+    assert_eq!(engine.position(), [4_000, -2_000, 0]);
+}

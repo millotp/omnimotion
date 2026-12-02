@@ -346,11 +346,13 @@ masked on the core doing the erase, and the other core is held in its handler. A
 the middle of a move underruns the step queue. So for as long as an upload
 runs, it holds a lease that makes `Motion::move_by_with` (and every move built
 on it, homing included) fail with `MotionError::Busy`. An upload that arrives
-while a move is running gets `409` and nothing is erased. The single-sector
-otadata updates of the trial take a brief lease instead: a move that starts
-meanwhile waits a few milliseconds rather than failing. The drivers keep their
-state throughout, so a machine holding position stays held. The e-stop's ENN
-pole works in copper and is unaffected.
+while a move is running, or while the application has closed the update gate
+with `set_update_block(Some(&reason))`, gets `409` with the refusal reason and
+nothing is erased. The single-sector otadata updates of the trial take a brief
+lease instead: a move that starts meanwhile waits a few milliseconds rather than
+failing, and `set_update_block` leaves them alone. The drivers keep their state
+throughout, so a machine holding position stays held. The e-stop's ENN pole
+works in copper and is unaffected.
 
 `Store` and the update path share the chip through one lock, so an NVS write
 and an image write never overlap.
@@ -440,10 +442,13 @@ request is acknowledged. Wrap-aware ticket comparisons are valid while a
 ticket is less than half the `u32` generation space old.
 
 An abort stops the step train dead, which a heavy load cannot follow: the rotor
-overruns its field and loses steps. `request_stop` instead ends the running
-move along its own deceleration ramp, after the segments already queued (about
-15 ms); the move returns `Outcome::Aborted` with exact counters. It only affects
-a move already running when it is called.
+overruns its field and loses steps. `request_stop` instead drops the queued
+lookahead segments (advancing the segment generation) and plans the deceleration
+ramp from the rate and position actually reached; the move returns
+`Outcome::Aborted` with exact counters. It only affects a move already running
+when it is called. `motion::step_timing()` (and `Motion::step_timing`) reports
+the worst timer-to-ISR entry lateness in microseconds and how many ticks entered
+more than one tick period (`25 us`) late.
 
 `ControlPlane` provides a fixed-capacity command queue, the completions kept by
 request ID, and a coherent copied `StatusSnapshot` (which includes each axis's
@@ -493,20 +498,19 @@ match select(run(&mut board.motion), board.faults.wait_for_fault()).await {
 board.faults.disable_drivers();
 ```
 
-This is also the only normal watchdog feed path. The watchdog is armed while the
-outputs are enabled and disarmed with them, so whenever `DRV_EN` is high
-something must keep polling the supervisor, or the MCU resets after five
-seconds; the hardware `DRV_EN` pull-down keeps the drivers disabled through that
-reset. With the outputs disabled nothing can move, so a board that is idle,
-failed to start, or is waiting for commands with its drivers off does not need
-the supervisor running.
+`boot` and `boot_on_second_core` spawn a background supervisor task on the
+board's core that runs this 2 ms poll (and feeds the five-second hardware
+watchdog) automatically whenever `DRV_EN` is high, whether a move is running or
+not; the hardware `DRV_EN` pull-down keeps the drivers disabled through a
+watchdog reset. With the outputs disabled and nobody awaiting `wait_for_fault`,
+the supervisor sleeps.
 
 `Fault` is `EStop`, `Endstop`, `Diag`, `Underrun`, `MotionEngine`, `Driver` or
 `Supply`. Tripping any of them latches the fault, aborts the queue and drops
-`DRV_EN`. `Supply` trips when VMOTOR leaves the motor-ready window while the
-outputs are enabled: the TMC2209s run their logic off it and come back with
-their power-on defaults, so they must not see another step before `enable`
-configures them again. `faults.clear(&mut board.motion)` clears the latch, but
+`DRV_EN`. `Supply` trips when VMOTOR reads outside the motor-ready window for
+three consecutive 2 ms samples while the outputs are enabled: the TMC2209s run
+their logic off it and come back with their power-on defaults, so they must not
+see another step before `enable` configures them again. `faults.clear(&mut board.motion)` clears the latch, but
 only while the outputs are already disabled, the e-stop is closed, no DIAG is
 asserted and no `Limit`-role endstop is triggered; with nothing latched it
 succeeds at once, outputs on or off. `Fault::name`,
@@ -539,7 +543,7 @@ fn main() -> ! {
     let peripherals = esp_hal::init(config);
     let (rtos, pins) = omnimotion_board::split!(peripherals);
     // Everything the board does not claim is still in `peripherals`: FLASH,
-    // WIFI, the OUT1/OUT2 gates on GPIO42/GPIO2, AIN on GPIO3, RGB on GPIO48.
+    // WIFI, AIN on GPIO3, RGB on GPIO48 (`Board` owns `out1`/`out2` on GPIO42/GPIO2).
     omnimotion_board::boot(rtos, |spawner| {
         spawner.spawn(board_task(pins).expect("board task spawned once"))
     });

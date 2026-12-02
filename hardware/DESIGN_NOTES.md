@@ -18,7 +18,7 @@ honest accounting of what that constraint costs.
 | File | Contents |
 | --- | --- |
 | `generated/omnimotion_schematic.svg` | 9-sheet schematic, 1840 × 1400 px per sheet |
-| `generated/omnimotion_BOM.csv` | 48 BOM lines (one table), 174 placed parts plus 15 bare test pads, 0603 minimum, home-fab kit |
+| `generated/omnimotion_BOM.csv` | 49 BOM lines (one table), 175 placed parts plus 15 bare test pads, 0603 minimum, home-fab kit |
 | `scripts/gen_schematic.py` | Generator for the schematic (source of truth) |
 | `scripts/gen_bom.py` | Harvests the BOM from the generator, so the two cannot drift apart |
 | `scripts/schlib.py` | Minimal SVG schematic-symbol library |
@@ -128,12 +128,16 @@ so the SMCJ26A has to be opened in a browser.
 10. **The AMS1117 output capacitor is deliberately tantalum.** The loop wants
     some ESR and can ring on a pure MLCC.
 11. **External inputs have no clamp diodes, and that is deliberate.** Every
-    endstop and the J17 analogue input already carries a 1 kΩ series resistor
-    and a 100 nF cap, which is a strong ESD network in its own right: an 8 kV
-    human-body strike carries only 100 pF × 8 kV = 0.8 µC, which lifts a
-    100 nF node by 8 V, and the 1 kΩ holds peak current to a few amps for
-    roughly 150 ns. The ESP32-S3's own pin clamps absorb that comfortably.
-    Dedicated SOD-323 TVS clamps on these seven lines would cost about 1 EUR
+    endstop, the e-stop sense line (R65, C5) and the J17 analogue input
+    carries a 1 kΩ series resistor and a cap to ground, which is a strong ESD
+    network in its own right: an 8 kV human-body strike carries only
+    100 pF × 8 kV = 0.8 µC, which lifts a 100 nF node by 8 V, and the 1 kΩ
+    holds peak current to a few amps for roughly 150 ns. The ESP32-S3's own
+    pin clamps absorb that comfortably. E0 and E1 carry 10 nF instead (C55,
+    C56, for fork sensors), which that charge would lift by 80 V, so there
+    the pin clamp takes most of the strike through the 1 kΩ: the pin's own
+    2 kV HBM rating (about 1.3 A through 1.5 kΩ) is reached at roughly 3 kV.
+    Dedicated SOD-323 TVS clamps on these eight lines would cost about 1 EUR
     each, a disproportionate share of the BOM for protection the RC network
     largely already provides. What they would add is miswiring tolerance,
     which is covered in the known-risks section.
@@ -144,15 +148,27 @@ so the SMCJ26A has to be opened in a browser.
     pinched sensor cable cannot collapse the rail under the ESP32. Never feed
     a sensor from 5 V or 24 V, and do not wire a PNP output in.
 
-### Endstops: switch or hall sensor
+### Endstops: switch, hall or fork sensor
 
 The six inputs are `3V3 / GND / SIG` connectors with a 1 kΩ series resistor, a
-100 nF cap and a 10 kΩ pull-up to 3.3 V, landing directly on an ESP32 GPIO.
+cap to ground and a 10 kΩ pull-up to 3.3 V, landing directly on an ESP32 GPIO.
 That is the standard interface for either a dry contact or a 3-wire open-drain
 sensor.
 
+The cap sets how fast the input follows its sensor. A sensor pulls the node
+low through the 1 kΩ, and only the 10 kΩ pulls it back up:
+
+| Inputs | Cap | Assert (τ) | Release (τ) | For |
+| --- | --- | --- | --- | --- |
+| E2–E5 (J13–J16) | 100 nF (C57–C60) | 90 µs | 1 ms, 1.3 ms to V_IH | Switches: the slow release debounces them |
+| E0, E1 (J11, J12) | 10 nF (C55, C56) | 9 µs | 0.1 ms, 0.13 ms to V_IH | Fork optical sensors and other fast pulses: a 1.4 ms pulse keeps 90 % of its length |
+
 - **Switch.** Contact between pin 3 (SIG) and pin 2 (GND); pin 1 unused.
+  Any input, but E2–E5 debounce it in copper.
 - **Hall sensor.** VCC on pin 1, GND on pin 2, open-drain OUT on pin 3.
+- **Fork optical sensor** (slotted interrupter module). VCC on pin 1, GND on
+  pin 2, open-collector OUT on pin 3, on E0 or E1. On a 100 nF input the
+  release lags the beam by over a millisecond, which swallows a short pulse.
 
 Two constraints decide whether a given sensor works:
 
@@ -209,7 +225,7 @@ J3 is a 4-pin screw terminal for a 2-pole normally-closed button:
 
 | Pole | Wiring | Effect |
 | --- | --- | --- |
-| A | pins A1–A2, pulls `ESTOP_SENSE` (GPIO15) low when closed | Firmware sees the button and latches `Fault::EStop` |
+| A | pins A1–A2, pulls `ESTOP_SENSE` (GPIO15) low through R65 (1 kΩ, with C5 and the R1 pull-up the same filter as an E2–E5 endstop) when closed | Firmware sees the button and latches `Fault::EStop` |
 | B | pins B1–B2, in series with `ENN_RTN` | Breaks Q1's source return, so the shared TMC2209 ENN cannot be pulled low |
 
 ENN is pulled up to 3V3 by R15, and a TMC2209 with ENN high floats its outputs.
@@ -325,7 +341,7 @@ Resistor vocabulary, all 0603 except the 2512 sense parts:
 | Value | Used for |
 | --- | --- |
 | 470 Ω | 3V3 rail LED (R61) and WS2812 data series (R58) |
-| 1 kΩ | Endstop RC series, UART TX, FET gate series, 5 V rail LED, PGOOD LED |
+| 1 kΩ | Endstop and e-stop sense RC series, UART TX, FET gate series, 5 V rail LED, PGOOD LED |
 | 4.7 kΩ | I²C pull-ups |
 | 5.1 kΩ | USB-C CC (spec, do not substitute) |
 | 10 kΩ | Most pull-ups/downs, VREF lower, ENN pull-up (R15), MS1/MS2 straps, VMOTOR monitor lower (R3), VMOTOR rail LED |
@@ -339,8 +355,9 @@ Capacitor vocabulary:
 
 | Value | Package | Used for |
 | --- | --- | --- |
+| 10 nF 100 V | 0603 | E0/E1 endstop RC only (C55, C56) |
 | 22 nF 50 V | 0603 | TMC charge pump only |
-| 100 nF 50 V | 0603 | Decoupling, endstop RC, C_BOOT |
+| 100 nF 50 V | 0603 | Decoupling, E2–E5 endstop and e-stop sense RC, C_BOOT |
 | 220 nF 50 V | 0603 | LMR33630 high-frequency input bypass |
 | 1 µF 16 V | 0603 | LMR33630 VCC bypass |
 | 4.7 µF 16 V | 0603 | TMC2209 5VOUT bypass |
@@ -424,7 +441,8 @@ connections for the motor-cable EMI return.
 **LMR33630 (copy the TI layout)**
 
 - C_IN on the same side as the IC. VIN–PGND loop < 4 mm².
-- SW node kept small. No copper under the inductor keepout.
+- SW node kept small. No top-layer copper under L1: its keepout covers F.Cu
+  only, so the L2 ground plane stays solid under the inductor.
 - C9 (220 nF) is the VIN high-frequency bypass, right at the VIN pins.
   C11 (100 nF) is C_BOOT, from BOOT to SW. Same 100 nF as everywhere else.
 - Exposed pad to L2 with ≥ 9 thermal vias. EP is AGND and the heatsink.
@@ -463,7 +481,9 @@ connections for the motor-cable EMI return.
 - Put R46–R51 and R52 hard against their connectors rather than near the MCU.
   With no clamp diodes fitted, the series resistor is the only thing between
   an external wire and a GPIO, so the unprotected trace ahead of it should be
-  as short as the layout allows.
+  as short as the layout allows. R65 (e-stop sense) sits on the first free
+  stretch of J3 pin A2's trace, which runs under the terminal block body, and
+  just ahead of C5 and R1.
 - Endstop pin 1 is the F3 branch, not the raw rail. Silk must say
   `3V3 / GND / SIG` so nobody wires a PNP or 24 V sensor into it.
 - Keep F3 and C63 next to the endstop connector block, not back at the LDO.
@@ -555,9 +575,11 @@ each driver. Power vias: several 0.3 mm rather than one heroic via.
 - **Output flybacks are the only clamp.** The AO3400A is a 30 V part driving a
   24 V rail, so D2/D3 are load-bearing, not optional. Do not fit an inductive
   load without one.
-- **No clamp diodes on the external inputs.** The 1 kΩ and 100 nF on each
-  endstop and on J17 handle ESD well, but nothing clamps a sustained wrong
-  voltage. 5 V into SIG is harmless, because the 1 kΩ holds injection into the
+- **No clamp diodes on the external inputs.** The 1 kΩ and 100 nF on E2–E5,
+  the e-stop sense line and J17 handle ESD well; E0 and E1, with 10 nF for
+  fast sensors, rely mostly on the 1 kΩ and the pin's own clamp and are good
+  for about 3 kV rather than 8 kV, so keep their sensors on short cables
+  inside the machine. Nothing clamps a sustained wrong voltage. 5 V into SIG is harmless, because the 1 kΩ holds injection into the
   ESP32's pin diode to about 1 mA. 24 V pushes roughly 20 mA into that same
   diode, which is at the absolute-maximum per-pin injection and will take the
   GPIO with it — and the module is soldered down, so that means replacing the
@@ -568,6 +590,9 @@ each driver. Power vias: several 0.3 mm rather than one heroic via.
 - **Hall-sensor matrix stays off this board.** It talks to J21 and the I²C
   header. That is a separate thing from a hall sensor used as a single endstop,
   which J11–J16 support directly.
-- **Nothing here has been fabricated.** Before ordering: confirm the buck
-  inductor footprint against the part you bought, and check the Gerbers in
-  the fab's own DFM viewer.
+- **No board has been assembled yet.** The first PCB order was made from an
+  earlier layout (100 nF on C55/C56 in its BOM, no R65, the RGB and AUX POWER
+  labels swapped, the L1 keepout on every layer); `README.md` says how to
+  assemble those. Before ordering again: confirm the buck inductor footprint
+  against the part you bought, and check the Gerbers in the fab's own DFM
+  viewer.

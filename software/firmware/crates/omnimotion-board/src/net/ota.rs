@@ -34,8 +34,8 @@ const OTA_SLOTS: usize = 2;
 
 #[derive(Debug)]
 pub(crate) enum OtaError {
-    /// A move is running, or another update holds the flash.
-    Busy,
+    /// Updates are blocked by the application, a running move, or another upload.
+    Blocked(&'static str),
     /// An app image larger than its slot.
     TooLarge,
     Image(ImageError),
@@ -55,7 +55,7 @@ pub(crate) enum OtaError {
 impl OtaError {
     pub(crate) fn response(&self) -> (u16, &'static str) {
         match self {
-            Self::Busy => (409, "a move is running; stop it first"),
+            Self::Blocked(reason) => (409, reason),
             Self::TooLarge => (413, "image larger than its slot"),
             Self::Image(ImageError::WrongChip(_)) => (422, "image built for another chip"),
             Self::Image(_) => (422, "not an app image; send espflash save-image output"),
@@ -144,7 +144,7 @@ impl Ota {
     /// exactly its size. Moves fail with `Busy` until the returned `Update` is
     /// dropped.
     pub(crate) fn begin(&mut self, upload: Upload) -> Result<Update<'_>, OtaError> {
-        let lease = Lease::try_upload().ok_or(OtaError::Busy)?;
+        let lease = Lease::try_upload().map_err(OtaError::Blocked)?;
         let Self { flash, table, .. } = self;
         let length = upload.length();
         let (target, offset) = match upload {

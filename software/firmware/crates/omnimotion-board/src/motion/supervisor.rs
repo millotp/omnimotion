@@ -1,13 +1,17 @@
 extern crate alloc;
 
 use alloc::boxed::Box;
-use core::sync::atomic::{AtomicPtr, AtomicU32, Ordering};
+use core::future::poll_fn;
+use core::marker::PhantomData;
+use core::sync::atomic::{AtomicBool, AtomicPtr, AtomicU32, Ordering};
+use core::task::Poll;
 
+use atomic_waker::AtomicWaker;
 use embassy_time::{Duration, Timer};
 use esp_hal::gpio::{Input, Output};
 use esp_hal::timer::timg::MwdtStage;
 use omnimotion::devices::endstop::{self, EndstopBank, EndstopConfig, EndstopRole, ENDSTOPS};
-use omnimotion::devices::power::{PowerSource, Rails};
+use omnimotion::devices::power::{Rails, SupplyMonitor};
 use omnimotion::AXES;
 
 use crate::diag::inventory::Vmon;
@@ -21,6 +25,11 @@ const POLL_INTERVAL: Duration = Duration::from_millis(2);
 const RESET_PULSE: Duration = Duration::from_millis(10);
 
 static LATCHED: AtomicU32 = AtomicU32::new(0);
+static DRIVERS_ENABLED: AtomicBool = AtomicBool::new(false);
+static HOMING_FIRED: AtomicBool = AtomicBool::new(false);
+static TRIPPING: AtomicBool = AtomicBool::new(false);
+static SUPERVISOR_WAKER: AtomicWaker = AtomicWaker::new();
+static EVENT_WAKER: AtomicWaker = AtomicWaker::new();
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(u32)]
@@ -31,10 +40,10 @@ pub enum Fault {
     Underrun = 1 << 3,
     MotionEngine = 1 << 4,
     Driver = 1 << 5,
-    /// VMOTOR left the motor-ready window with the outputs on. The TMC2209s
-    /// run their logic off it, so they come back with power-on defaults
-    /// (strapped microsteps, full current) and must be configured again before
-    /// another step; `Board::enable` does that.
+    /// VMOTOR left the motor-ready window for three consecutive readings with
+    /// the outputs on. The TMC2209s run their logic off it, so they come back
+    /// with power-on defaults (strapped microsteps, full current) and must be
+    /// configured again before another step; `Board::enable` does that.
     Supply = 1 << 6,
 }
 
@@ -86,11 +95,17 @@ pub fn latched() -> u32 {
     LATCHED.load(Ordering::Acquire)
 }
 
+fn first_latched() -> Option<Fault> {
+    let bits = latched();
+    Fault::ALL.into_iter().find(|fault| fault.is_in(bits))
+}
+
 /// Latches `fault`, logging it the first time.
 pub(crate) fn latch(fault: Fault) {
     if !fault.is_in(LATCHED.fetch_or(fault as u32, Ordering::AcqRel)) {
         log::push_fmt(format_args!("fault latched: {}", fault.name()));
     }
+    EVENT_WAKER.wake();
 }
 
 pub(crate) fn clear_latch() {
@@ -153,7 +168,7 @@ pub fn endstops_triggered() -> u8 {
     })
 }
 
-pub struct FaultSupervisor {
+struct Hardware {
     watchdog: stepper::Watchdog,
     #[cfg_attr(feature = "virtual-hardware", allow(dead_code))]
     estop: Input<'static>,
@@ -161,6 +176,165 @@ pub struct FaultSupervisor {
     diag: [Input<'static>; AXES],
     bank: EndstopBank,
     vmon: Vmon,
+    supply: SupplyMonitor,
+    trigger: Option<HomingTrigger>,
+    ignored_diag: Option<usize>,
+    watchers: usize,
+}
+
+impl Hardware {
+    #[cfg(not(feature = "virtual-hardware"))]
+    fn estop_closed(&self) -> bool {
+        self.estop.is_low()
+    }
+
+    #[cfg(feature = "virtual-hardware")]
+    fn estop_closed(&self) -> bool {
+        true
+    }
+
+    fn disable(&mut self) {
+        self.drv_en.set_low();
+        DRIVERS_ENABLED.store(false, Ordering::Release);
+        self.supply.reset();
+        self.watchdog.disable();
+    }
+}
+
+/// Core-1 supervisor state, reached only from the board executor's tasks
+/// (`FaultSupervisor` is `!Send` and `supervise` is spawned on the same core)
+/// through synchronous `with_hw` closures that never await.
+static mut HARDWARE: Option<Hardware> = None;
+static HW_BORROWED: AtomicBool = AtomicBool::new(false);
+
+fn with_hw<R>(f: impl FnOnce(&mut Hardware) -> R) -> Option<R> {
+    assert!(
+        !HW_BORROWED.swap(true, Ordering::Acquire),
+        "re-entered FaultSupervisor hardware state"
+    );
+    // SAFETY: single-core task-only access, guarded against re-entrancy by
+    // `HW_BORROWED` and never held across an await point.
+    let result = unsafe { (*core::ptr::addr_of_mut!(HARDWARE)).as_mut().map(f) };
+    HW_BORROWED.store(false, Ordering::Release);
+    result
+}
+
+#[derive(Clone, Copy)]
+enum PollOutcome {
+    Ok,
+    Triggered,
+    Tripped(Fault),
+}
+
+fn poll_once() -> PollOutcome {
+    let Some(outcome) = with_hw(|hw| {
+        hw.watchdog.feed();
+        if stepper::underrun() {
+            return PollOutcome::Tripped(Fault::Underrun);
+        }
+        if stepper::engine_fault() {
+            return PollOutcome::Tripped(Fault::MotionEngine);
+        }
+        if !hw.estop_closed() {
+            return PollOutcome::Tripped(Fault::EStop);
+        }
+        if hw.drv_en.is_set_high() {
+            let rails = hw.vmon.read();
+            if hw.supply.sample(rails) {
+                log::push_fmt(format_args!("motor supply read {} mV", rails.motor_mv));
+                return PollOutcome::Tripped(Fault::Supply);
+            }
+        }
+
+        for axis in 0..AXES {
+            if hw.diag[axis].is_high() {
+                if hw.trigger == Some(HomingTrigger::Diag(axis)) {
+                    HOMING_FIRED.store(true, Ordering::Release);
+                    EVENT_WAKER.wake();
+                    return PollOutcome::Triggered;
+                }
+                if hw.ignored_diag == Some(axis) {
+                    continue;
+                }
+                log::push_fmt(format_args!("M{axis} DIAG asserted"));
+                return PollOutcome::Tripped(Fault::Diag);
+            }
+        }
+
+        let triggered = hw.bank.sample(endstop_levels());
+        if let Some(HomingTrigger::Endstop(endstop)) = hw.trigger {
+            if triggered & (1 << endstop) != 0 {
+                HOMING_FIRED.store(true, Ordering::Release);
+                EVENT_WAKER.wake();
+                return PollOutcome::Triggered;
+            }
+        }
+        // References are deliberately driven into, so only limits trip.
+        let limits = triggered & hw.bank.role_mask(EndstopRole::Limit);
+        if limits != 0 {
+            log::push_fmt(format_args!("limit E{} triggered", limits.trailing_zeros()));
+            return PollOutcome::Tripped(Fault::Endstop);
+        }
+        PollOutcome::Ok
+    }) else {
+        return PollOutcome::Ok;
+    };
+    outcome
+}
+
+async fn trip_fault(fault: Fault) {
+    TRIPPING.store(true, Ordering::Release);
+    let ticket = stepper::abort();
+    with_hw(|hw| {
+        hw.watchdog.feed();
+        hw.disable();
+    });
+    latch(fault);
+    stepper::await_abort(ticket).await;
+    TRIPPING.store(false, Ordering::Release);
+    EVENT_WAKER.wake();
+}
+
+/// Continuously supervises the motor supply, e-stop, DIAG, limit switches and
+/// hardware watchdog on the board's core whenever the outputs are enabled or a
+/// caller is waiting on [`FaultSupervisor`].
+#[embassy_executor::task]
+pub(crate) async fn supervise() {
+    loop {
+        poll_fn(|cx| {
+            SUPERVISOR_WAKER.register(cx.waker());
+            let active = DRIVERS_ENABLED.load(Ordering::Acquire)
+                || with_hw(|hw| hw.watchers > 0).unwrap_or(false);
+            if active {
+                Poll::Ready(())
+            } else {
+                Poll::Pending
+            }
+        })
+        .await;
+
+        if let PollOutcome::Tripped(fault) = poll_once() {
+            trip_fault(fault).await;
+        }
+        Timer::after(POLL_INTERVAL).await;
+    }
+}
+
+struct EventWatch;
+
+impl Drop for EventWatch {
+    fn drop(&mut self) {
+        with_hw(|hw| {
+            hw.watchers = hw.watchers.saturating_sub(1);
+            hw.trigger = None;
+            hw.ignored_diag = None;
+        });
+    }
+}
+
+pub struct FaultSupervisor {
+    /// Ties `FaultSupervisor` (and `Board`) to the core that built it.
+    _core: PhantomData<*const ()>,
 }
 
 impl FaultSupervisor {
@@ -181,50 +355,62 @@ impl FaultSupervisor {
             pins: endstops,
             config,
         }));
+        LATCHED.store(0, Ordering::Release);
+        DRIVERS_ENABLED.store(false, Ordering::Release);
+        HOMING_FIRED.store(false, Ordering::Release);
+        TRIPPING.store(false, Ordering::Release);
         ENDSTOPS_INSTALLED.store(installed, Ordering::Release);
-        Self {
-            watchdog,
-            estop,
-            drv_en,
-            diag,
-            bank: EndstopBank::new(config),
-            vmon,
+        with_hw(|_| {});
+        // SAFETY: initialized on the board's core before `enable_drivers` wakes `supervise`.
+        unsafe {
+            HARDWARE = Some(Hardware {
+                watchdog,
+                estop,
+                drv_en,
+                diag,
+                bank: EndstopBank::new(config),
+                vmon,
+                supply: SupplyMonitor::new(),
+                trigger: None,
+                ignored_diag: None,
+                watchers: 0,
+            });
         }
+        Self { _core: PhantomData }
     }
 
     /// E-stop pole A idles low through the closed contact and rises when the
     /// button opens or the cable breaks.
-    #[cfg(not(feature = "virtual-hardware"))]
     pub fn estop_closed(&self) -> bool {
-        self.estop.is_low()
-    }
-
-    /// There is no button on a board running virtual hardware.
-    #[cfg(feature = "virtual-hardware")]
-    pub fn estop_closed(&self) -> bool {
-        true
+        with_hw(|hw| hw.estop_closed()).unwrap_or(false)
     }
 
     /// The rails as VMOTOR reads now.
     pub fn rails(&mut self) -> Rails {
-        self.vmon.read()
+        with_hw(|hw| hw.vmon.read()).unwrap_or(Rails { motor_mv: 0 })
     }
 
     pub fn drivers_enabled(&self) -> bool {
-        self.drv_en.is_set_high()
+        DRIVERS_ENABLED.load(Ordering::Acquire)
     }
 
-    /// Arms the watchdog too: from here until `disable_drivers`, something must
-    /// keep polling this supervisor or the MCU resets with ENN pulled inactive.
+    /// Arms the watchdog and wakes the background supervisor task: from here
+    /// until `disable_drivers`, hardware faults and VMOTOR are polled every 2 ms
+    /// whether a move is running or not.
     pub fn enable_drivers(&mut self) {
-        self.watchdog.enable();
-        self.watchdog.feed();
-        self.drv_en.set_high();
+        with_hw(|hw| {
+            hw.supply.reset();
+            hw.bank.reset();
+            hw.watchdog.enable();
+            hw.watchdog.feed();
+            hw.drv_en.set_high();
+            DRIVERS_ENABLED.store(true, Ordering::Release);
+        });
+        SUPERVISOR_WAKER.wake();
     }
 
     pub fn disable_drivers(&mut self) {
-        self.drv_en.set_low();
-        self.watchdog.disable();
+        with_hw(|hw| hw.disable());
     }
 
     /// Clears latched driver protection while the outputs stay disabled.
@@ -234,11 +420,11 @@ impl FaultSupervisor {
     }
 
     pub fn diag_asserted(&self, axis: usize) -> bool {
-        self.diag[axis].is_high()
+        with_hw(|hw| hw.diag[axis].is_high()).unwrap_or(false)
     }
 
     pub fn endstop_config(&self, endstop: usize) -> Option<EndstopConfig> {
-        self.bank.config(endstop)
+        with_hw(|hw| hw.bank.config(endstop)).flatten()
     }
 
     /// Whether a connector reads triggered right now, undebounced.
@@ -247,37 +433,38 @@ impl FaultSupervisor {
     }
 
     pub async fn trip(&mut self, fault: Fault) {
-        self.watchdog.feed();
-        latch(fault);
-        let generation = stepper::abort();
-        self.disable_drivers();
-        stepper::await_abort(generation).await;
+        trip_fault(fault).await;
     }
 
     /// Clears faults only while disabled and healthy. With nothing latched
     /// there is nothing to clear, whatever the outputs are doing.
     pub fn clear(&mut self, motion: &mut Motion) -> bool {
-        self.watchdog.feed();
-        if latched() == 0 && !stepper::underrun() && !stepper::engine_fault() {
-            return true;
-        }
-        // Refusing on a reference would strand a machine parked on its datum.
-        let limits = self.bank.role_mask(EndstopRole::Limit);
-        if self.drivers_enabled()
-            || !self.estop_closed()
-            || self.diag.iter().any(Input::is_high)
-            || endstops_triggered() & limits != 0
-            || !motion.clear_fault()
-        {
-            return false;
-        }
-        clear_latch();
-        true
+        with_hw(|hw| {
+            hw.watchdog.feed();
+            if latched() == 0 && !stepper::underrun() && !stepper::engine_fault() {
+                return true;
+            }
+            // Refusing on a reference would strand a machine parked on its datum.
+            let limits = hw.bank.role_mask(EndstopRole::Limit);
+            if hw.drv_en.is_set_high()
+                || !hw.estop_closed()
+                || hw.diag.iter().any(Input::is_high)
+                || endstops_triggered() & limits != 0
+                || !motion.clear_fault()
+            {
+                return false;
+            }
+            hw.supply.reset();
+            hw.bank.reset();
+            clear_latch();
+            true
+        })
+        .unwrap_or(false)
     }
 
-    /// Limits debounce against their configured type; DIAG, the e-stop and
-    /// the motor supply trip immediately. References are ignored: a job is
-    /// expected to drive into them.
+    /// Limits debounce against their configured type; the motor supply debounces
+    /// over three samples; DIAG and the e-stop trip immediately. References are
+    /// ignored: a job is expected to drive into them.
     pub async fn wait_for_fault(&mut self) -> Fault {
         self.wait_for_event(None, None)
             .await
@@ -306,61 +493,46 @@ impl FaultSupervisor {
         trigger: Option<HomingTrigger>,
         ignored_diag: Option<usize>,
     ) -> Option<Fault> {
-        self.watchdog.feed();
-        self.bank.reset();
+        with_hw(|hw| {
+            hw.watchdog.feed();
+            if trigger.is_some() {
+                hw.bank.reset();
+            }
+            hw.trigger = trigger;
+            hw.ignored_diag = ignored_diag;
+            hw.watchers += 1;
+        });
+        HOMING_FIRED.store(false, Ordering::Release);
+        let _watch = EventWatch;
+        SUPERVISOR_WAKER.wake();
 
-        loop {
-            self.watchdog.feed();
-            if stepper::underrun() {
-                self.trip(Fault::Underrun).await;
-                return Some(Fault::Underrun);
-            }
-            if stepper::engine_fault() {
-                self.trip(Fault::MotionEngine).await;
-                return Some(Fault::MotionEngine);
-            }
-            if !self.estop_closed() {
-                self.trip(Fault::EStop).await;
-                return Some(Fault::EStop);
-            }
-            if self.drivers_enabled() {
-                let rails = self.vmon.read();
-                if rails.source() != PowerSource::Bulk {
-                    log::push_fmt(format_args!("motor supply read {} mV", rails.motor_mv));
-                    self.trip(Fault::Supply).await;
-                    return Some(Fault::Supply);
-                }
-            }
-
-            for axis in 0..AXES {
-                if self.diag[axis].is_high() {
-                    if trigger == Some(HomingTrigger::Diag(axis)) {
-                        return None;
-                    }
-                    if ignored_diag == Some(axis) {
-                        continue;
-                    }
-                    log::push_fmt(format_args!("M{axis} DIAG asserted"));
-                    self.trip(Fault::Diag).await;
-                    return Some(Fault::Diag);
-                }
-            }
-
-            let triggered = self.bank.sample(endstop_levels());
-            if let Some(HomingTrigger::Endstop(endstop)) = trigger {
-                if triggered & (1 << endstop) != 0 {
-                    return None;
-                }
-            }
-            // References are deliberately driven into, so only limits trip.
-            let limits = triggered & self.bank.role_mask(EndstopRole::Limit);
-            if limits != 0 {
-                log::push_fmt(format_args!("limit E{} triggered", limits.trailing_zeros()));
-                self.trip(Fault::Endstop).await;
-                return Some(Fault::Endstop);
-            }
-
-            Timer::after(POLL_INTERVAL).await;
+        while TRIPPING.load(Ordering::Acquire) {
+            Timer::after(Duration::from_millis(1)).await;
         }
+        if let Some(fault) = first_latched() {
+            return Some(fault);
+        }
+        match poll_once() {
+            PollOutcome::Tripped(fault) => {
+                trip_fault(fault).await;
+                return Some(fault);
+            }
+            PollOutcome::Triggered => return None,
+            PollOutcome::Ok => {}
+        }
+
+        poll_fn(|cx| {
+            EVENT_WAKER.register(cx.waker());
+            if !TRIPPING.load(Ordering::Acquire) {
+                if let Some(fault) = first_latched() {
+                    return Poll::Ready(Some(fault));
+                }
+            }
+            if trigger.is_some() && HOMING_FIRED.load(Ordering::Acquire) {
+                return Poll::Ready(None);
+            }
+            Poll::Pending
+        })
+        .await
     }
 }

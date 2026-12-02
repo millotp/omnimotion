@@ -1,4 +1,4 @@
-use omnimotion::{PowerSource, Rails, Volts};
+use omnimotion::{PowerSource, Rails, SupplyMonitor, Volts};
 
 /// What the ADC pin sees for a given VMOTOR: divided by 11.
 fn pin_mv(volts: f32) -> i32 {
@@ -68,4 +68,26 @@ fn millivolts_read_out_as_volts_without_losing_the_leading_zero() {
     assert_eq!(Volts(12_000).to_string(), "12.00 V");
     assert_eq!(Volts(480).to_string(), "0.48 V");
     assert_eq!(Volts(0).to_string(), "0.00 V");
+}
+
+#[test]
+fn supply_monitor_requires_three_consecutive_bad_readings() {
+    let mut monitor = SupplyMonitor::new();
+
+    // One or two transient glitches followed by a good reading do not trip.
+    assert!(!monitor.sample(rails(0.0)));
+    assert!(!monitor.sample(rails(24.0)));
+    assert!(!monitor.sample(rails(9.0)));
+    assert!(!monitor.sample(rails(30.0)));
+    assert!(!monitor.sample(rails(24.0)));
+
+    // Three bad readings in a row trip the supply fault.
+    assert!(!monitor.sample(rails(0.0)));
+    assert!(!monitor.sample(rails(0.0)));
+    assert!(monitor.sample(rails(0.0)));
+
+    monitor.reset();
+    assert!(!monitor.sample(rails(0.0)));
+    assert!(!monitor.sample(rails(0.0)));
+    assert!(monitor.sample(rails(5.0)));
 }

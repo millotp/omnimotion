@@ -104,6 +104,10 @@ pub struct Board {
     pub motion: Motion,
     pub tmc: TmcBus,
     pub faults: FaultSupervisor,
+    /// J18 (`OUT1`, GPIO42): 5 V low-side switch Q2 with flyback D2, active high.
+    pub out1: Output<'static>,
+    /// J19 (`OUT2`, GPIO2): VMOTOR low-side switch Q3 with flyback D3, active high.
+    pub out2: Output<'static>,
     /// Free for the application: the only thing on it is the OLED header.
     pub i2c: I2c<'static, Async>,
     pub inventory: Inventory,
@@ -280,6 +284,8 @@ impl Board {
         let estop = Input::new(peripherals.estop, pulled_up);
         let estop_closed = estop.is_low();
         let drv_en = Output::new(peripherals.drv_en, Level::Low, OutputConfig::default());
+        let out1 = Output::new(peripherals.out1, Level::Low, OutputConfig::default());
+        let out2 = Output::new(peripherals.out2, Level::Low, OutputConfig::default());
 
         let (stepper, watchdog) =
             stepper::start(peripherals.timg0, peripherals.step, peripherals.dir);
@@ -305,6 +311,8 @@ impl Board {
                 config.endstops,
                 vmon,
             ),
+            out1,
+            out2,
             i2c,
             inventory,
             drivers: config.drivers,

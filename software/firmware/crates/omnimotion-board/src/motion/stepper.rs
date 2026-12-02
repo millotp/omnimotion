@@ -13,7 +13,8 @@ use esp_hal::timer::Timer as _;
 use esp_hal::{handler, ram};
 use heapless::spsc::{Consumer, Producer, Queue};
 use omnimotion::{
-    AbortGenerations, AbortState, AbortTicket, AxisMask, Segment, StepEngine, AXES, TICK_HZ,
+    AbortGenerations, AbortState, AbortTicket, AxisMask, Segment, StepEngine, StepTiming, AXES,
+    TICK_HZ,
 };
 use static_cell::StaticCell;
 
@@ -26,10 +27,34 @@ const QUEUE_DEPTH: usize = 16;
 /// Half the queue, so the feeder refills in batches rather than once per segment.
 const REFILL_AT: usize = QUEUE_DEPTH / 2;
 
+const PERIOD_US: u32 = 1_000_000 / TICK_HZ;
+const _: () = assert!(
+    PERIOD_US * TICK_HZ == 1_000_000,
+    "TIMG0 ticks whole microseconds"
+);
+
+/// How long `on_tick` waits (10 ms) for the feeder to enqueue the deceleration
+/// ramp after flushing queued lookahead on `request_stop`.
+const STOP_REFILL_TICKS: u32 = 400;
+
 #[derive(Clone, Copy)]
 struct QueuedSegment {
     segment: Segment,
-    generation: AbortTicket,
+    abort_gen: AbortTicket,
+    seg_gen: u32,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum StopFlush {
+    /// Stop arrived before the ISR loaded the move's first segment.
+    NotStarted,
+    /// Queued lookahead was dropped; decelerate from `(move_steps_left, rate)`
+    /// under `seg_gen`.
+    At {
+        move_steps_left: u64,
+        rate: u32,
+        seg_gen: u32,
+    },
 }
 
 struct AtomicPosition {
@@ -62,6 +87,17 @@ static POSITION_SEQUENCE: AtomicU32 = AtomicU32::new(0);
 static IDLE: AtomicBool = AtomicBool::new(true);
 static ABORTS: AbortGenerations = AbortGenerations::new();
 static STOPS: AtomicU32 = AtomicU32::new(0);
+static MOVE_STOP_BASE: AtomicU32 = AtomicU32::new(0);
+static SEGMENT_GEN: AtomicU32 = AtomicU32::new(0);
+static STOP_FLUSHED: AtomicBool = AtomicBool::new(false);
+static STOP_STARTED: AtomicBool = AtomicBool::new(false);
+static STOP_LEFT_LO: AtomicU32 = AtomicU32::new(0);
+static STOP_LEFT_HI: AtomicU32 = AtomicU32::new(0);
+static STOP_RATE: AtomicU32 = AtomicU32::new(0);
+static STOP_SEG_GEN: AtomicU32 = AtomicU32::new(0);
+static PERIOD_TICKS: AtomicU32 = AtomicU32::new(PERIOD_US);
+static MAX_LATENESS_TICKS: AtomicU32 = AtomicU32::new(0);
+static LATE_TICKS: AtomicU32 = AtomicU32::new(0);
 static UNDERRUN: AtomicBool = AtomicBool::new(false);
 static ENGINE_FAULT: AtomicBool = AtomicBool::new(false);
 static STARTED: AtomicBool = AtomicBool::new(false);
@@ -236,6 +272,10 @@ struct Interrupt {
     dir: AxisMask,
     active_move: bool,
     move_ending: bool,
+    stopping: bool,
+    awaiting_stop_ramp: bool,
+    stop_wait_ticks: u32,
+    period_ticks: u32,
     samples: Producer<'static, EndstopSample>,
     /// Ticks that ran a move, since boot.
     ticks: u64,
@@ -283,6 +323,9 @@ impl Interrupt {
     fn go_idle(&mut self) {
         self.active_move = false;
         self.move_ending = false;
+        self.stopping = false;
+        self.awaiting_stop_ramp = false;
+        self.stop_wait_ticks = 0;
         IDLE.store(true, Ordering::Release);
         FEEDER.wake();
         park_timer();
@@ -380,12 +423,6 @@ pub(crate) fn start(
     static SAMPLES: StaticCell<Queue<EndstopSample, SAMPLE_DEPTH>> = StaticCell::new();
     let (samples, sample_consumer) = SAMPLES.init(Queue::new()).split();
 
-    const PERIOD_US: u32 = 1_000_000 / TICK_HZ;
-    const _: () = assert!(
-        PERIOD_US * TICK_HZ == 1_000_000,
-        "TIMG0 ticks whole microseconds"
-    );
-
     let timers = TimerGroup::new(timg0);
     let timer = timers.timer0;
     let watchdog = timers.wdt;
@@ -394,6 +431,14 @@ pub(crate) fn start(
         .load_value(Duration::from_micros(PERIOD_US as u64))
         .expect("tick rate out of range for TIMG0");
     timer.enable_auto_reload(true);
+
+    let t0 = TIMG0::regs().t(0);
+    let period_ticks = (((u64::from(t0.alarmhi().read().bits() & 0x3F_FFFF)) << 32)
+        | u64::from(t0.alarmlo().read().bits()))
+    .clamp(1, u64::from(u32::MAX)) as u32;
+    PERIOD_TICKS.store(period_ticks, Ordering::Release);
+    MAX_LATENESS_TICKS.store(0, Ordering::Release);
+    LATE_TICKS.store(0, Ordering::Release);
 
     let bits = Bits::new(step, dir);
     let (step_bits, dir_bits) = (bits.step, bits.dir);
@@ -408,6 +453,10 @@ pub(crate) fn start(
             dir: AxisMask::MAX,
             active_move: false,
             move_ending: false,
+            stopping: false,
+            awaiting_stop_ramp: false,
+            stop_wait_ticks: 0,
+            period_ticks,
             samples,
             ticks: 0,
         });
@@ -436,11 +485,34 @@ pub(crate) fn abort() -> AbortTicket {
 /// Asks the running move to decelerate to a stop; see `AbortHandle::request_stop`.
 pub(crate) fn request_stop() {
     STOPS.fetch_add(1, Ordering::AcqRel);
+    if !IDLE.load(Ordering::Acquire) {
+        kick_timer();
+    }
     FEEDER.wake();
 }
 
 pub(crate) fn stop_generation() -> u32 {
     STOPS.load(Ordering::Acquire)
+}
+
+/// Resets per-move stop tracking and returns `(stop_base, seg_gen)` for the new
+/// move.
+pub(crate) fn begin_move() -> (u32, u32) {
+    let stop_base = STOPS.load(Ordering::Acquire);
+    MOVE_STOP_BASE.store(stop_base, Ordering::Release);
+    STOP_FLUSHED.store(false, Ordering::Release);
+    let seg_gen = SEGMENT_GEN.fetch_add(1, Ordering::AcqRel).wrapping_add(1);
+    (stop_base, seg_gen)
+}
+
+/// Step-timer entry jitter measured since boot. Lock-free and safe from any core.
+pub fn step_timing() -> StepTiming {
+    let period = PERIOD_TICKS.load(Ordering::Relaxed).max(1);
+    let max_ticks = MAX_LATENESS_TICKS.load(Ordering::Relaxed);
+    StepTiming {
+        max_lateness_us: (u64::from(max_ticks) * u64::from(PERIOD_US) / u64::from(period)) as u32,
+        late_ticks: LATE_TICKS.load(Ordering::Relaxed),
+    }
 }
 
 pub(crate) fn aborting() -> bool {
@@ -497,13 +569,15 @@ impl Stepper {
     pub(crate) fn enqueue(
         &mut self,
         segment: Segment,
-        generation: AbortTicket,
+        abort_gen: AbortTicket,
+        seg_gen: u32,
     ) -> Result<(), Segment> {
         let result = self
             .segments
             .enqueue(QueuedSegment {
                 segment,
-                generation,
+                abort_gen,
+                seg_gen,
             })
             .map_err(|queued| queued.segment);
         // The timer is not started here: a move's first slice is a single step
@@ -557,11 +631,41 @@ impl Stepper {
         poll_fn(|context| {
             FEEDER.register(context.waker());
 
-            if (room && self.segments.ready()) || self.drained() || aborting() {
+            if (room && self.segments.ready())
+                || self.drained()
+                || aborting()
+                || (!STOP_FLUSHED.load(Ordering::Acquire)
+                    && STOPS.load(Ordering::Acquire) != MOVE_STOP_BASE.load(Ordering::Acquire))
+            {
                 Poll::Ready(())
             } else {
                 Poll::Pending
             }
+        })
+        .await
+    }
+
+    /// Waits until the ISR has dropped queued lookahead for the requested stop,
+    /// or returns `None` if a hard abort superseded it.
+    pub(crate) async fn wait_stop_flush(&self, abort_gen: AbortTicket) -> Option<StopFlush> {
+        poll_fn(|context| {
+            FEEDER.register(context.waker());
+            if ABORTS.requested() != abort_gen || aborting() {
+                return Poll::Ready(None);
+            }
+            if STOP_FLUSHED.load(Ordering::Acquire) {
+                if !STOP_STARTED.load(Ordering::Relaxed) {
+                    return Poll::Ready(Some(StopFlush::NotStarted));
+                }
+                let move_steps_left = (u64::from(STOP_LEFT_HI.load(Ordering::Relaxed)) << 32)
+                    | u64::from(STOP_LEFT_LO.load(Ordering::Relaxed));
+                return Poll::Ready(Some(StopFlush::At {
+                    move_steps_left,
+                    rate: STOP_RATE.load(Ordering::Relaxed),
+                    seg_gen: STOP_SEG_GEN.load(Ordering::Relaxed),
+                }));
+            }
+            Poll::Pending
         })
         .await
     }
@@ -574,6 +678,22 @@ fn on_tick() {
     let Some(state) = (unsafe { (*core::ptr::addr_of_mut!(INTERRUPT)).as_mut() }) else {
         return;
     };
+
+    // Auto-reload reset the counter to zero when the alarm fired, so what it
+    // has counted since then is the ISR's entry lateness.
+    let timer = TIMG0::regs().t(0);
+    timer.update().write(|w| w.update().set_bit());
+    while timer.update().read().update().bit_is_set() {}
+    let lateness = (((u64::from(timer.hi().read().bits() & 0x3F_FFFF)) << 32)
+        | u64::from(timer.lo().read().bits()))
+    .min(u64::from(u32::MAX)) as u32;
+    if lateness > state.period_ticks {
+        LATE_TICKS.fetch_add(1, Ordering::Relaxed);
+    }
+    if lateness > MAX_LATENESS_TICKS.load(Ordering::Relaxed) {
+        MAX_LATENESS_TICKS.fetch_max(lateness, Ordering::Relaxed);
+    }
+
     state.rearm();
 
     // The TMC2209 needs at least 100 ns of STEP high and sets no upper bound, so
@@ -588,9 +708,43 @@ fn on_tick() {
         return;
     }
 
+    if !state.stopping
+        && !STOP_FLUSHED.load(Ordering::Relaxed)
+        && STOPS.load(Ordering::Acquire) != MOVE_STOP_BASE.load(Ordering::Acquire)
+    {
+        state.stopping = true;
+        let new_seg_gen = SEGMENT_GEN.fetch_add(1, Ordering::AcqRel).wrapping_add(1);
+        while state.segments.dequeue().is_some() {}
+        if state.active_move {
+            let (left, rate) = state.engine.flush_for_stop();
+            STOP_STARTED.store(true, Ordering::Relaxed);
+            STOP_LEFT_LO.store(left as u32, Ordering::Relaxed);
+            STOP_LEFT_HI.store((left >> 32) as u32, Ordering::Relaxed);
+            STOP_RATE.store(rate, Ordering::Relaxed);
+            STOP_SEG_GEN.store(new_seg_gen, Ordering::Relaxed);
+            STOP_FLUSHED.store(true, Ordering::Release);
+            FEEDER.wake();
+            if left == 0 {
+                state.go_idle();
+                return;
+            }
+            state.awaiting_stop_ramp = true;
+            state.stop_wait_ticks = 0;
+        } else {
+            STOP_STARTED.store(false, Ordering::Relaxed);
+            STOP_FLUSHED.store(true, Ordering::Release);
+            state.go_idle();
+            return;
+        }
+    }
+
     while state.engine.idle() {
+        let expected_seg_gen = SEGMENT_GEN.load(Ordering::Acquire);
         match state.segments.dequeue() {
-            Some(queued) if queued.generation != ABORTS.requested() => {
+            Some(queued)
+                if queued.abort_gen != ABORTS.requested()
+                    || queued.seg_gen != expected_seg_gen =>
+            {
                 FEEDER.wake();
                 continue;
             }
@@ -600,6 +754,7 @@ fn on_tick() {
                 if segment.start.is_some() {
                     state.active_move = true;
                 }
+                state.awaiting_stop_ramp = false;
                 state.move_ending = segment.last;
                 if state.engine.load(segment).is_err() {
                     state.fault();
@@ -611,6 +766,13 @@ fn on_tick() {
                 break;
             }
             None => {
+                if state.awaiting_stop_ramp {
+                    state.stop_wait_ticks += 1;
+                    if state.stop_wait_ticks <= STOP_REFILL_TICKS {
+                        FEEDER.wake();
+                        return;
+                    }
+                }
                 if state.active_move && !state.move_ending {
                     UNDERRUN.store(true, Ordering::Release);
                     state.engine.abort();

@@ -81,6 +81,11 @@ pub struct TimgRegs;
 pub struct IntClr;
 pub struct T;
 pub struct TConfig;
+pub struct AlarmLo;
+pub struct AlarmHi;
+pub struct CounterLo;
+pub struct CounterHi;
+pub struct Update;
 pub struct LoadLo;
 pub struct LoadHi;
 pub struct Load;
@@ -130,6 +135,21 @@ impl IntClr {
 impl T {
     pub fn config(&self) -> &TConfig {
         &TConfig
+    }
+    pub fn alarmlo(&self) -> &AlarmLo {
+        &AlarmLo
+    }
+    pub fn alarmhi(&self) -> &AlarmHi {
+        &AlarmHi
+    }
+    pub fn lo(&self) -> &CounterLo {
+        &CounterLo
+    }
+    pub fn hi(&self) -> &CounterHi {
+        &CounterHi
+    }
+    pub fn update(&self) -> &Update {
+        &Update
     }
     pub fn loadlo(&self) -> &LoadLo {
         &LoadLo
@@ -190,6 +210,9 @@ pub struct BitR(bool);
 impl BitR {
     pub fn bit_is_clear(&self) -> bool {
         !self.0
+    }
+    pub fn bit_is_set(&self) -> bool {
+        self.0
     }
 }
 
@@ -254,5 +277,61 @@ impl Load {
             let value = t.reload;
             t.set_counter(value, now);
         });
+    }
+}
+
+impl AlarmLo {
+    pub fn read(&self) -> Read {
+        Read(omnimotion_sim::hal::timer(|t, _| t.alarm as u32))
+    }
+}
+
+impl AlarmHi {
+    pub fn read(&self) -> Read {
+        Read(omnimotion_sim::hal::timer(|t, _| (t.alarm >> 32) as u32))
+    }
+}
+
+impl CounterLo {
+    pub fn read(&self) -> Read {
+        Read(omnimotion_sim::hal::timer(|t, now| t.counter(now) as u32))
+    }
+}
+
+impl CounterHi {
+    pub fn read(&self) -> Read {
+        Read(omnimotion_sim::hal::timer(|t, now| (t.counter(now) >> 32) as u32))
+    }
+}
+
+pub struct UpdateW;
+pub struct UpdateFlag<'a>(&'a mut UpdateW);
+pub struct UpdateR;
+
+impl<'a> UpdateFlag<'a> {
+    pub fn set_bit(self) -> &'a mut UpdateW {
+        self.0
+    }
+}
+
+impl UpdateW {
+    pub fn update(&mut self) -> UpdateFlag<'_> {
+        UpdateFlag(self)
+    }
+}
+
+impl UpdateR {
+    pub fn update(&self) -> BitR {
+        BitR(false)
+    }
+}
+
+impl Update {
+    pub fn write(&self, f: impl FnOnce(&mut UpdateW) -> &mut UpdateW) {
+        let mut w = UpdateW;
+        f(&mut w);
+    }
+    pub fn read(&self) -> UpdateR {
+        UpdateR
     }
 }

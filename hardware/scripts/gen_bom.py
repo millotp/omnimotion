@@ -47,7 +47,8 @@ LIB = {
     "R_470R": r("470 \u03a9", "RC0603FR-07470RL",
                 note="3V3 LED ballast and WS2812 series termination."),
     "R_1K": r("1 k\u03a9", "RC0603FR-071KL",
-              note="Endstop/analogue RC series, TMC UART TX series, output-FET "
+              note="Endstop, e-stop sense (R65) and analogue RC series, TMC "
+                   "UART TX series, output-FET "
                    "gate series, PGOOD LED and 5 V rail LED ballast."),
     "R_4K7": r("4.7 k\u03a9", "RC0603FR-074K7L",
                note="I\u00b2C bus pull-ups (R38/R39) only."),
@@ -77,12 +78,19 @@ LIB = {
     "C_22N": c("22 nF", "GRM188R71H223KA01D", "0603", "50 V",
                note="TMC2209 charge pump CPO-CPI. Datasheet-fixed value, do "
                     "not substitute."),
+    "C_10N": c("10 nF", "GRM188R72A103KA01D", "0603", "100 V",
+               note="E0/E1 endstop filters (C55/C56), for fork optical "
+                    "sensors: with the 10 k pull-up the release edge is "
+                    "0.1 ms instead of 1 ms, so a ~1 ms pulse still reads. "
+                    "The 100 V part is Murata's active 10 nF X7R 0603; the "
+                    "50 V GRM188R71H103KA01D is obsolete."),
     "C_220N": c("220 nF", "GRM188R71H224KAC4D", "0603", "50 V",
                 note="LMR33630 high-frequency input bypass. Datasheet-fixed "
                      "value; place directly across VIN and PGND."),
     "C_100N": c("100 nF", "GRM188R71H104KA93D", "0603", "50 V",
-                note="Universal decoupling, endstop and analogue-input RC "
-                     "filters and C_BOOT. 50 V rating covers VMOTOR-side use."),
+                note="Universal decoupling, the E2-E5 endstop, e-stop sense "
+                     "and analogue-input RC filters, and C_BOOT. 50 V rating "
+                     "covers VMOTOR-side use."),
     "C_1U16": c("1 \u00b5F", "GRM188R71C105KA12D", "0603", "16 V",
                 note="LMR33630 VCC bypass. Use the datasheet value and place "
                      "directly between VCC and AGND."),
@@ -377,7 +385,7 @@ VALUE_MAP = {
           "1 k": "R_1K", "4.7 k": "R_4K7", "5.1 k 1%": "R_5K1",
           "10 k": "R_10K", "24.9 k": "R_24K9",
           "33 k": "R_33K", "100 k": "R_100K", "750 k": "R_750K"},
-    "C": {"22 nF 50 V": "C_22N", "100 nF": "C_100N",
+    "C": {"22 nF 50 V": "C_22N", "10 nF": "C_10N", "100 nF": "C_100N",
           "220 nF 50 V": "C_220N", "100 nF 50 V": "C_100N",
           "1 \u00b5F 16 V": "C_1U16", "4.7 \u00b5F 16 V": "C_4U7",
           "10 \u00b5F": "C_10U16", "10 \u00b5F 16 V": "C_10U16",
@@ -445,6 +453,9 @@ DK = {
     "R_100K": ("311-100KHRCT-ND", _dk_url("311-100KHRCT-ND")),
     "R_750K": ("311-750KHRCT-ND", _dk_url("311-750KHRCT-ND")),
     "C_22N": ("", _dk_url("GRM188R71H223KA01D")),
+    "C_10N": ("490-GRM188R72A103KA01DCT-ND",
+              "https://www.digikey.com/en/products/detail/"
+              "murata-electronics/GRM188R72A103KA01D/2612560"),
     "C_220N": ("", _dk_url("GRM188R71H224KAC4D")),
     "C_100N": ("", _dk_url("GRM188R71H104KA93D")),
     "C_1U16": ("", _dk_url("GRM188R71C105KA12D")),
@@ -482,7 +493,7 @@ FOOTPRINT = {
     "R_470R": R0603, "R_1K": R0603, "R_4K7": R0603, "R_5K1": R0603,
     "R_10K": R0603, "R_24K9": R0603, "R_33K": R0603, "R_100K": R0603,
     "R_750K": R0603, "JMP": R0603,
-    "C_22N": C0603, "C_220N": C0603, "C_100N": C0603, "C_1U16": C0603,
+    "C_22N": C0603, "C_10N": C0603, "C_220N": C0603, "C_100N": C0603, "C_1U16": C0603,
     "C_4U7": C0603,
     "C_10U16": "Capacitor_SMD:C_0805_2012Metric",
     "C_10U50": "Capacitor_SMD:C_1210_3225Metric",

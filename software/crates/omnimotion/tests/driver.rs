@@ -283,6 +283,7 @@ fn microstepping_and_current_reach_the_chopper() {
     let registers = configured(&config);
 
     let chopconf = reg::CHOPCONF(registers[&(reg::Address::CHOPCONF as u8)]);
+    assert_eq!(chopconf.tbl(), 2);
     assert_eq!(chopconf.mres().number_of_microsteps(), 32);
     assert!(chopconf.intpol());
 

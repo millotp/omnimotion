@@ -147,6 +147,22 @@ impl StepEngine {
         self.position = position;
     }
 
+    pub fn move_steps_left(&self) -> u64 {
+        self.move_steps_left
+    }
+
+    pub fn rate(&self) -> u32 {
+        self.rate
+    }
+
+    /// Ends the running segment so a stop ramp can replace queued lookahead
+    /// while keeping the move's Bresenham state, NCO phase and remaining master
+    /// steps intact. Returns `(move_steps_left, rate)`.
+    pub fn flush_for_stop(&mut self) -> (u64, u32) {
+        self.steps_left = 0;
+        (self.move_steps_left, self.rate)
+    }
+
     pub fn abort(&mut self) {
         self.steps_left = 0;
         self.move_steps_left = 0;

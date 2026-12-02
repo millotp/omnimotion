@@ -26,12 +26,12 @@ constraint costs.
 | Input | 12–24 V DC via barrel jack or screw terminal, behind a 6.3 A replaceable fuse and a TVS clamp |
 | 5 V rail | 3 A buck off the motor rail, multiplexed against USB with the buck as priority; 2.5 A usable |
 | 3.3 V rail | Linear regulator, ~0.5 A usable |
-| Endstops | 6 direct-GPIO inputs, dry contact or 3.3 V hall sensor, with polarity and role set per connector |
+| Endstops | 6 direct-GPIO inputs, dry contact or 3.3 V hall sensor, with polarity and role set per connector; E0 and E1 have a fast filter for fork optical sensors |
 | Emergency stop | 2-pole normally-closed: one pole reports to firmware, the other sits in the driver-enable return |
 | Outputs | 2 discrete low-side switches, 1 A each — one on 5 V, one on the 12–24 V rail |
 | Other I/O | Analogue input, I²C OLED header, I²C expansion header, addressable RGB pixel, aux power take-off |
 | PCB | 4 layers, 1.6 mm FR-4, ENIG |
-| Assembly | 0603 minimum, 48 BOM lines covering 174 placed parts and 15 bare test pads, sized for one stencil and a hot plate |
+| Assembly | 0603 minimum, 49 BOM lines covering 175 placed parts and 15 bare test pads, sized for one stencil and a hot plate |
 
 Fifteen test points cover every rail and every bus worth scoping. Two GPIOs are
 spare, and both are strapping pins, so in practice the module is full.
@@ -175,13 +175,43 @@ or size in `VIEWS` at the top of the script.
 4. **Before ordering the PCB**, confirm the buck inductor footprint against the
    part you actually bought, and run DRC with your fab's real constraints.
 
+### Boards from the first PCB order
+
+The first batch of PCBs was made from an earlier layout. You can tell one by
+the empty space between C5 and J3, where this layout has R65. Four things
+differ on those boards; check each one while you assemble:
+
+1. **C55 and C56 are 10 nF, not 100 nF.** The board doesn't print values, and
+   the footprints are the same 0603, so fit the 10 nF part (GRM188R72A103KA01D,
+   its own BOM line) on the E0 and E1 filters. A board already built with
+   100 nF there needs both swapped. Left at 100 nF, the release lags the beam
+   by over a millisecond, and a fork optical sensor's short pulses go missing.
+2. **R65 has no pads.** Fit the 1 kΩ in the e-stop cable instead: any 1/4 W
+   through-hole 1 kΩ in series with the wire into J3 pin 2 (`A SENSE`), as
+   close to the terminal as it goes, sleeved in heat shrink. With it, the
+   closed button reads 0.30 V, like a closed endstop. Leave the trace uncut:
+   between the terminal and C5 it runs under the terminal block body. Without
+   the resistor the board still works, but the sense line has no series
+   protection.
+3. **The RGB and AUX POWER labels are on the wrong terminals.** "RGB" sits
+   beside J21 and "AUX POWER" above J20. Ignore the words and count the pins:
+   the 3-pin terminal (J20) is the RGB strip (`+5V / DATA / GND`), and the
+   4-pin one (J21) is the aux power take-off (`VMOTOR / 5V_SYS / 3V3 / GND`).
+   An RGB strip wired to J21 by its label gets 12–24 V on its supply pin.
+4. **In1 has a void under L1.** The inductor's keepout covered all four
+   layers, so the ground plane under the buck inductor is missing. There is
+   nothing to rework. When the buck first comes up (step 2 of the bring-up on
+   sheet 9), check `5V_BUCK` at TP2 on a scope for ripple and ringing on the
+   switching edges before fitting the drivers.
+
 ## Limits worth knowing before you build
 
 The full list is in [`DESIGN_NOTES.md`](DESIGN_NOTES.md); these are the ones that
 change what you can safely do with the board.
 
-- **Nothing here has been fabricated.** No claim in this folder has been checked
-  against a physical board.
+- **No board has been assembled yet.** Bare PCBs exist from the first order
+  (see above), but no claim in this folder has been checked against a working
+  board.
 - **No overvoltage protection on the motor rail.** This is the headline risk.
   The TVS does not contain a large enough transient before the drivers' absolute
   maximum is exceeded; regeneration can do the same. Supply choice is the
@@ -202,7 +232,8 @@ change what you can safely do with the board.
 - **USB-only power is a 500 mA budget** enforced by a thermal PTC, not a precise
   limiter. No motors, no output loads.
 - **The external inputs have no clamp diodes.** A 1 kΩ series resistor and a
-  100 nF cap on each endstop and on J17 cover ESD, but nothing clamps a
+  cap on each endstop, on the e-stop sense line and on J17 cover ESD (E0 and
+  E1, with 10 nF for fast sensors, the least of them), but nothing clamps a
   sustained wrong voltage. 24 V into a SIG pin will cost you a GPIO on a
   soldered-down module.
 

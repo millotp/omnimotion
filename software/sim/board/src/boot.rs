@@ -14,5 +14,7 @@ pub struct Rtos {
 /// Starts the second core's executor and returns with the calling core free for the application.
 pub fn boot_on_second_core(rtos: Rtos, init: impl FnOnce(Spawner) + Send + 'static) {
     let _ = rtos;
-    init(omnimotion_sim::exec::new_core());
+    let spawner = omnimotion_sim::exec::new_core();
+    spawner.spawn(crate::motion::supervisor::supervise().expect("fault supervisor spawned once"));
+    init(spawner);
 }

@@ -63,13 +63,17 @@ pub struct BoardPins {
     pub estop: AnyPin<'static>,
     #[doc(hidden)]
     pub drv_en: AnyPin<'static>,
+    #[doc(hidden)]
+    pub out1: AnyPin<'static>,
+    #[doc(hidden)]
+    pub out2: AnyPin<'static>,
 }
 
 /// Moves the scheduler's and the board's peripherals out of a local
 /// `Peripherals` binding, returning `(Rtos, BoardPins)`. Everything else stays
-/// in the binding for the application: FLASH, WIFI, the OUT1/OUT2 gates on
-/// GPIO42/GPIO2, AIN on GPIO3 and RGB_DATA on GPIO48. It is a macro because
-/// only a local binding can be partially moved out of.
+/// in the binding for the application: FLASH, WIFI, AIN on GPIO3 and RGB_DATA
+/// on GPIO48. It is a macro because only a local binding can be partially moved
+/// out of.
 ///
 /// Splitting here rather than inside `Board::new` is what lets the board be
 /// built on a core other than the one that ran `esp_hal::init`.
@@ -117,6 +121,8 @@ macro_rules! split {
                 ],
                 estop: $peripherals.GPIO15.into(),
                 drv_en: $peripherals.GPIO21.into(),
+                out1: $peripherals.GPIO42.into(),
+                out2: $peripherals.GPIO2.into(),
             },
         )
     };

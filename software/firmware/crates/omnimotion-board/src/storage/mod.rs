@@ -16,7 +16,7 @@ mod heap;
 pub(crate) mod park;
 
 /// The step the last flash operation reached before a reset, for the boot log.
-pub use flash::last_step as last_flash_step;
+pub use flash::{last_step as last_flash_step, set_update_block};
 pub use heap::{DEFAULT_HEAP, RECLAIMED_HEAP};
 pub mod persistence;
 pub mod web;
