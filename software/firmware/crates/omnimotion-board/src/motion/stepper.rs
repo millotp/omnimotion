@@ -98,6 +98,8 @@ static STOP_SEG_GEN: AtomicU32 = AtomicU32::new(0);
 static PERIOD_TICKS: AtomicU32 = AtomicU32::new(PERIOD_US);
 static MAX_LATENESS_TICKS: AtomicU32 = AtomicU32::new(0);
 static LATE_TICKS: AtomicU32 = AtomicU32::new(0);
+static OVERRUNS: AtomicU32 = AtomicU32::new(0);
+static SAMPLED_OVERRUNS: AtomicU32 = AtomicU32::new(0);
 static UNDERRUN: AtomicBool = AtomicBool::new(false);
 static ENGINE_FAULT: AtomicBool = AtomicBool::new(false);
 static STARTED: AtomicBool = AtomicBool::new(false);
@@ -109,8 +111,8 @@ static FEEDER: AtomicWaker = AtomicWaker::new();
 /// About 16 ms of samples at 250 us: far longer than the board's executor is
 /// ever held up.
 const SAMPLE_DEPTH: usize = 64;
-/// Samples queued before the reader is woken.
-const SAMPLE_BATCH: usize = 4;
+/// How often the reader drains the samples, in milliseconds.
+const SAMPLE_POLL_MS: u64 = 4;
 
 /// One reading of the endstops by the step ISR, during a move.
 #[derive(Clone, Copy, Debug)]
@@ -129,7 +131,6 @@ pub struct EndstopSample {
 static SAMPLE_TICKS: AtomicU32 = AtomicU32::new(0);
 static SAMPLES_LOST: AtomicBool = AtomicBool::new(false);
 static SAMPLES_TAKEN: AtomicBool = AtomicBool::new(false);
-static SAMPLE_READER: AtomicWaker = AtomicWaker::new();
 /// Written once by `start`, before the timer interrupt is enabled; reached
 /// afterwards only through the one `EndstopSamples` that `SAMPLES_TAKEN` admits.
 static mut SAMPLE_CONSUMER: Option<Consumer<'static, EndstopSample>> = None;
@@ -171,18 +172,14 @@ impl EndstopSamples {
         SAMPLES_LOST.swap(false, Ordering::AcqRel)
     }
 
-    /// Waits until a few samples are queued. The last of a move may stay
-    /// queued when it ends: read them with `next` afterwards.
+    /// Waits for the next poll: a few samples are queued, or the poll interval
+    /// has passed. The step ISR does not wake the reader. A wake takes the
+    /// scheduler's lock, which the radio can hold for long enough to make the
+    /// tick overrun. The queue holds [`SAMPLE_DEPTH`] samples, far more than a
+    /// poll's worth. The last of a move may stay queued when it ends: read them
+    /// with `take` afterwards.
     pub async fn wait(&mut self) {
-        poll_fn(|context| {
-            SAMPLE_READER.register(context.waker());
-            if self.consumer.len() >= SAMPLE_BATCH {
-                Poll::Ready(())
-            } else {
-                Poll::Pending
-            }
-        })
-        .await
+        Timer::after(EmbassyDuration::from_millis(SAMPLE_POLL_MS)).await;
     }
 }
 
@@ -291,9 +288,6 @@ impl Interrupt {
         };
         if self.samples.enqueue(sample).is_err() {
             SAMPLES_LOST.store(true, Ordering::Release);
-        }
-        if self.samples.len() >= SAMPLE_BATCH {
-            SAMPLE_READER.wake();
         }
     }
 
@@ -439,6 +433,8 @@ pub(crate) fn start(
     PERIOD_TICKS.store(period_ticks, Ordering::Release);
     MAX_LATENESS_TICKS.store(0, Ordering::Release);
     LATE_TICKS.store(0, Ordering::Release);
+    OVERRUNS.store(0, Ordering::Release);
+    SAMPLED_OVERRUNS.store(0, Ordering::Release);
 
     let bits = Bits::new(step, dir);
     let (step_bits, dir_bits) = (bits.step, bits.dir);
@@ -505,14 +501,28 @@ pub(crate) fn begin_move() -> (u32, u32) {
     (stop_base, seg_gen)
 }
 
-/// Step-timer entry jitter measured since boot. Lock-free and safe from any core.
+/// Step-timer entry jitter and ISR run time measured since boot. Lock-free and
+/// safe from any core.
 pub fn step_timing() -> StepTiming {
     let period = PERIOD_TICKS.load(Ordering::Relaxed).max(1);
-    let max_ticks = MAX_LATENESS_TICKS.load(Ordering::Relaxed);
+    let us = |ticks: u32| (u64::from(ticks) * u64::from(PERIOD_US) / u64::from(period)) as u32;
     StepTiming {
-        max_lateness_us: (u64::from(max_ticks) * u64::from(PERIOD_US) / u64::from(period)) as u32,
+        max_lateness_us: us(MAX_LATENESS_TICKS.load(Ordering::Relaxed)),
         late_ticks: LATE_TICKS.load(Ordering::Relaxed),
+        overruns: OVERRUNS.load(Ordering::Relaxed),
+        sampled_overruns: SAMPLED_OVERRUNS.load(Ordering::Relaxed),
     }
+}
+
+/// The timer's count since its last alarm (auto-reload restarts it at zero).
+#[inline(always)]
+fn since_alarm() -> u32 {
+    let timer = TIMG0::regs().t(0);
+    timer.update().write(|w| w.update().set_bit());
+    while timer.update().read().update().bit_is_set() {}
+    (((u64::from(timer.hi().read().bits() & 0x3F_FFFF)) << 32)
+        | u64::from(timer.lo().read().bits()))
+    .min(u64::from(u32::MAX)) as u32
 }
 
 pub(crate) fn aborting() -> bool {
@@ -681,12 +691,7 @@ fn on_tick() {
 
     // Auto-reload reset the counter to zero when the alarm fired, so what it
     // has counted since then is the ISR's entry lateness.
-    let timer = TIMG0::regs().t(0);
-    timer.update().write(|w| w.update().set_bit());
-    while timer.update().read().update().bit_is_set() {}
-    let lateness = (((u64::from(timer.hi().read().bits() & 0x3F_FFFF)) << 32)
-        | u64::from(timer.lo().read().bits()))
-    .min(u64::from(u32::MAX)) as u32;
+    let lateness = since_alarm();
     if lateness > state.period_ticks {
         LATE_TICKS.fetch_add(1, Ordering::Relaxed);
     }
@@ -807,7 +812,18 @@ fn on_tick() {
 
     state.ticks += 1;
     let every = SAMPLE_TICKS.load(Ordering::Relaxed);
-    if every != 0 && state.ticks % u64::from(every) == 0 {
+    let sampled = every != 0 && state.ticks % u64::from(every) == 0;
+    if sampled {
         state.sample();
+    }
+
+    // The alarm disables itself when it fires, and the entry above enabled it
+    // again. Still disabled, the alarm fired during this run, so the next tick
+    // enters late by the rest of it.
+    if !TIMG0::regs().t(0).config().read().alarm_en().bit_is_set() {
+        OVERRUNS.fetch_add(1, Ordering::Relaxed);
+        if sampled {
+            SAMPLED_OVERRUNS.fetch_add(1, Ordering::Relaxed);
+        }
     }
 }

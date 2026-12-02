@@ -222,6 +222,9 @@ impl ConfigR {
     pub fn en(&self) -> BitR {
         BitR(self.0.en)
     }
+    pub fn alarm_en(&self) -> BitR {
+        BitR(self.0.alarm_en)
+    }
 }
 
 impl TConfig {

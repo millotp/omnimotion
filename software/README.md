@@ -447,8 +447,10 @@ lookahead segments (advancing the segment generation) and plans the deceleration
 ramp from the rate and position actually reached; the move returns
 `Outcome::Aborted` with exact counters. It only affects a move already running
 when it is called. `motion::step_timing()` (and `Motion::step_timing`) reports
-the worst timer-to-ISR entry lateness in microseconds and how many ticks entered
-more than one tick period (`25 us`) late.
+the worst timer-to-ISR entry lateness in microseconds, how many ticks entered
+more than one tick period (`25 us`) late, and how many ticks were still running
+when the next alarm fired (`overruns`); the next tick then enters late by the
+rest of that run.
 
 `ControlPlane` provides a fixed-capacity command queue, the completions kept by
 request ID, and a coherent copied `StatusSnapshot` (which includes each axis's
@@ -525,11 +527,13 @@ while a move runs. For sampling on a fixed period during a move, use
 `motion::sample_endstops(interval_us)`: the step interrupt itself reads
 `endstops_triggered()` with the step position every `interval_us` (rounded to
 its ticks) into a lock-free queue, and the returned `EndstopSamples` takes
-them (`take`), waits for a batch (`wait`) and says whether the queue overflowed
-(`lost`). Each sample carries its tick, so gaps are exact. A task-based sampler
-on the motion core can lose the CPU for a few milliseconds while WiFi threads
-run; the step interrupt does not. Only one reader exists at a time; dropping it
-stops the sampling. `faults.rails()` reads the supply.
+them (`take`), waits a poll interval (`wait`, 4 ms, while the queue holds 16 ms)
+and says whether the queue overflowed (`lost`). The interrupt does not wake the
+reader: a wake takes the scheduler's lock, which WiFi can hold for long enough
+to make a tick overrun. Each sample carries its tick, so gaps are exact. The
+sample itself costs time inside its tick: a sampling tick that runs past the
+next alarm delays the tick after it (see `StepTiming::overruns`). Only one
+reader exists at a time; dropping it stops the sampling. `faults.rails()` reads the supply.
 
 ## Choosing the core
 
