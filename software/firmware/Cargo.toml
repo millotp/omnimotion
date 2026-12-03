@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/omnimotion-board"]
+members = ["crates/omnimotion-board", "crates/usb-serial-bridge"]
 
 [workspace.package]
 version = "0.1.0"
