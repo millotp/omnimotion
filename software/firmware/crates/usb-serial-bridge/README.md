@@ -34,39 +34,42 @@ GPIO44, the chip's console. Use the pin labelled GND on the right side.
 
 ## Setup
 
-These steps need the ESP toolchain, installed as described in
-[`software/README.md`](../../../README.md). From `software/firmware`:
+These steps are for Linux and need the ESP toolchain, installed as described
+in [`software/README.md`](../../../README.md). espflash builds against libudev:
 
 ```bash
+sudo apt install pkg-config libudev-dev
 source ~/export-esp.sh
 cargo install espflash --locked
 ```
 
+Serial ports belong to the `dialout` group (`uucp` on Arch). Add yourself once,
+then log out and back in:
+
+```bash
+sudo usermod -aG dialout "$USER"
+```
+
 ## Flash the bridge
 
-Build the bridge:
+Connect the Super Mini to the computer with a data-capable USB-C cable. It
+appears as `/dev/ttyACM0` (check with `ls /dev/ttyACM*`). If no port appears,
+unplug the cable, hold the BOOT button, plug the cable back in, then release
+BOOT.
+
+Build and flash the bridge from its own folder:
 
 ```bash
-cd software/firmware
+cd software/firmware/crates/usb-serial-bridge
 source ~/export-esp.sh
-cargo build --release -p usb-serial-bridge
+cargo run --release
 ```
 
-Connect the Super Mini to the computer with a data-capable USB-C cable. Find
-its port:
-
-```bash
-ls /dev/cu.usb*
-```
-
-If no port appears, unplug the cable, hold the BOOT button, plug the cable
-back in, then release BOOT. Flash the bridge, replacing `XXXX` with the port
-name you found:
-
-```bash
-espflash flash --port /dev/cu.usbmodemXXXX \
-  target/xtensa-esp32s3-none-elf/release/usb-serial-bridge
-```
+Run it from this folder: its `.cargo/config.toml` flashes with espflash's
+default partition table. Run from `software/firmware`, cargo would use the
+Omnimotion board's 16 MB partition table, which doesn't fit the Super Mini's
+4 MB of flash. If several serial ports are present, espflash asks which one to
+use.
 
 The bridge stays on this board. You only need to reflash it when you change
 `src/main.rs`.
@@ -76,7 +79,8 @@ The bridge stays on this board. You only need to reflash it when you change
 ### 1. Build the firmware
 
 The firmware build requires the WiFi variables. Use your network name and
-password, and choose an update token:
+password, and choose an update token. Point espflash at the bridge's port and
+at the speed the bridge runs at:
 
 ```bash
 cd software/firmware
@@ -84,11 +88,12 @@ source ~/export-esp.sh
 export OMNIMOTION_WIFI_SSID='your-network'
 export OMNIMOTION_WIFI_PASSWORD='your-password'
 export OMNIMOTION_OTA_TOKEN='change-me'
-cargo build --release --example jog
+export ESPFLASH_PORT=/dev/ttyACM0
+export ESPFLASH_BAUD=115200
 ```
 
 The `jog` example is the first program to run on a new board. To flash a
-different example, change `jog` in the command above and the path in step 4.
+different example, change `jog` in step 4.
 
 ### 2. Power the board
 
@@ -107,19 +112,21 @@ Repeat this before every flash. The bridge cannot reset the board.
 
 ### 4. Flash
 
-Flash through the bridge at 115 200 baud. The bridge runs at that speed only,
-so `--baud 115200` is required. `--before no-reset` and `--after no-reset`
-stop espflash from toggling the bridge's reset lines, and leave the board in
-download mode until you reset it yourself:
+From `software/firmware`, in the shell from step 1:
 
 ```bash
-espflash flash --port /dev/cu.usbmodemXXXX --baud 115200 \
-  --before no-reset --after no-reset \
-  --partition-table partitions.csv --target-app-partition ota_0 --erase-parts otadata \
-  target/xtensa-esp32s3-none-elf/release/examples/jog
+cargo run --release --example jog -- --before no-reset --after no-reset
 ```
 
-Flashing takes a few minutes at this speed.
+The workspace runner adds the board's partition table (`partitions.csv`, which
+is why this must run from `software/firmware`) and boots `ota_0`.
+`--before no-reset` and `--after no-reset` stop espflash from toggling the
+bridge's reset lines, and leave the board in download mode until you reset it
+yourself.
+
+Flashing takes a few minutes at 115 200 baud. When espflash reports that
+flashing is complete, it opens a monitor that stays empty, because the board
+logs to USB-C only (see Limitations). Quit it with Ctrl+C.
 
 ### 5. Start the board
 
@@ -131,17 +138,23 @@ With the board in download mode (step 3), this prints its chip information
 through the bridge:
 
 ```bash
-espflash board-info --port /dev/cu.usbmodemXXXX --baud 115200 \
+espflash board-info --port /dev/ttyACM0 --baud 115200 \
   --before no-reset --after no-reset
 ```
 
 ## Troubleshooting
 
-- **No port in `ls /dev/cu.usb*`:** use a data cable, not a charge-only
+- **No port in `ls /dev/ttyACM*`:** use a data cable, not a charge-only
   cable. Hold BOOT while plugging in, as described above.
+- **Permission denied on `/dev/ttyACM0`:** you are not in the `dialout` group
+  yet, or have not logged out and back in since joining it.
+- **`partitions.csv` not found:** run the board's `cargo run` from
+  `software/firmware`, and the bridge's from its own folder.
 - **espflash cannot connect or times out:** check the wiring. Pin 1 must go to
   J5 pin 3 and pin 2 to J5 pin 2, and GND must be shared. Check that the board
-  is in download mode (step 3), and that the command includes `--baud 115200`.
+  is in download mode (step 3), and that `ESPFLASH_BAUD` is 115200. If it still
+  fails, ModemManager may be probing the port: `sudo systemctl stop
+  ModemManager`.
 - **Flash errors partway through:** repeat step 3 and flash again.
 - **Board does not start after flashing:** tap SW1.
 - **The bridge restarts when the port opens:** this can happen with some
@@ -157,4 +170,4 @@ espflash board-info --port /dev/cu.usbmodemXXXX --baud 115200 \
 - **Resets are manual.** J5 does not carry EN or GPIO0, so the bridge can't
   enter download mode or reset the board.
 - **Speed is fixed at 115 200 baud.** Changing it requires changing `BAUD` in
-  `src/main.rs` and passing the same value to espflash.
+  `src/main.rs` and setting `ESPFLASH_BAUD` to the same value.
