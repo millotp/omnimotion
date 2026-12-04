@@ -27,10 +27,11 @@ Do not connect anything else:
 Power each board from its own supply: the Omnimotion board from J2 (12–24 V
 DC), the Super Mini from its USB-C port.
 
-The Super Mini header only brings out GPIO1 to GPIO13. With the USB-C port at
-the top, pin 1 and pin 2 are the third and fourth pins down the left side,
-under the pins labelled TX and RX. Leave TX and RX alone: those are GPIO43 and
-GPIO44, the chip's console. Use the pin labelled GND on the right side.
+Use the pins printed `1` and `2` on the Super Mini, whatever their position:
+the pin order differs between Super Mini clones. Leave the pins printed TX and
+RX alone: those are GPIO43 and GPIO44, the chip's console. To confirm the pin,
+measure it against GND while the bridge runs: GPIO1 sits at 3.3 V, because a
+UART's TX line idles high.
 
 ## Setup
 
@@ -83,10 +84,12 @@ port:
 picocom -b 115200 --lower-rts --lower-dtr /dev/ttyACM0
 ```
 
-The bridge prints `usb-serial-bridge ready` once a second until you type. If
+Until espflash connects, the bridge prints a status line once a second: the
+bytes it sent to the UART, the bytes it received, and the receive errors. If
 nothing appears, the bridge isn't running: flash it again. To test the bridge
 on its own, disconnect J5, connect pin 1 to pin 2 with a wire, and type: each
-key comes back. Quit picocom with Ctrl+A then Ctrl+X.
+key comes back, and `sent` and `received` go up together. Quit picocom with
+Ctrl+A then Ctrl+X.
 
 ## Flash the Omnimotion board
 
