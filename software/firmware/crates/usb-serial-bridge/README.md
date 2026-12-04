@@ -74,13 +74,26 @@ use.
 The bridge stays on this board. You only need to reflash it when you change
 `src/main.rs`.
 
+### Check the bridge
+
+Unplug the Super Mini and plug it back in without holding BOOT, then open its
+port:
+
+```bash
+picocom -b 115200 --lower-rts --lower-dtr /dev/ttyACM0
+```
+
+The bridge prints `usb-serial-bridge ready` once a second until you type. If
+nothing appears, the bridge isn't running: flash it again. To test the bridge
+on its own, disconnect J5, connect pin 1 to pin 2 with a wire, and type: each
+key comes back. Quit picocom with Ctrl+A then Ctrl+X.
+
 ## Flash the Omnimotion board
 
-### 1. Build the firmware
+### 1. Set the build variables
 
 The firmware build requires the WiFi variables. Use your network name and
-password, and choose an update token. Point espflash at the bridge's port and
-at the speed the bridge runs at:
+password, and choose an update token:
 
 ```bash
 cd software/firmware
@@ -88,8 +101,6 @@ source ~/export-esp.sh
 export OMNIMOTION_WIFI_SSID='your-network'
 export OMNIMOTION_WIFI_PASSWORD='your-password'
 export OMNIMOTION_OTA_TOKEN='change-me'
-export ESPFLASH_PORT=/dev/ttyACM0
-export ESPFLASH_BAUD=115200
 ```
 
 The `jog` example is the first program to run on a new board. To flash a
@@ -112,9 +123,11 @@ Repeat this before every flash. The bridge cannot reset the board.
 
 ### 4. Flash
 
-From `software/firmware`, in the shell from step 1:
+From `software/firmware`, in the shell from step 1, point espflash at the
+bridge's port and at the only speed the bridge runs at, then flash:
 
 ```bash
+export ESPFLASH_PORT=/dev/ttyACM0 ESPFLASH_BAUD=115200
 cargo run --release --example jog -- --before no-reset --after no-reset
 ```
 

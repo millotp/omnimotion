@@ -276,7 +276,7 @@ SECTIONS = [
             "Resistance from TP4 (3V3) to TP5 (GND) is not near <b>0 Ω</b>.",
             "USB-C cable only, to the computer (no barrel). TP4 reads 3.3 V.",
             "In a terminal: <code>espflash board-info --port "
-            "/dev/cu.usbmodemXXXX</code>. Expect ESP32-S3, 16 MB flash, 8 MB "
+            "/dev/ttyACM0</code>. Expect ESP32-S3, 16 MB flash, 8 MB "
             "PSRAM. This tests the module, the USB data lines and the boot "
             "strap together.",
             "Hold SW2 (BOOT), tap SW1 (RESET), release SW2. board-info still "

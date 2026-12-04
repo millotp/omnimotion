@@ -3320,7 +3320,7 @@
 				)
 			)
 		)
-		(property "Value" "10 k"
+		(property "Value" "100 k"
 			(at 270.51 175.26 90)
 			(effects
 				(font
@@ -3380,7 +3380,7 @@
 				)
 			)
 		)
-		(property "Value" "1 k"
+		(property "Value" "10 k"
 			(at 270.51 195.58 90)
 			(effects
 				(font
@@ -3440,7 +3440,7 @@
 				)
 			)
 		)
-		(property "Value" "470 R"
+		(property "Value" "4.7 k"
 			(at 270.51 214.63 90)
 			(effects
 				(font

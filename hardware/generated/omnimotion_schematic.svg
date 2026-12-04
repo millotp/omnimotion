@@ -3898,7 +3898,7 @@
 <rect x="830" y="592.5" width="34" height="15" rx="0" class="sym"/>
 <line x1="864" y1="600" x2="879" y2="600" class="w"/>
 <text x="847.0" y="587" class="ref" text-anchor="middle">R59</text>
-<text x="847.0" y="622" class="val" text-anchor="middle">10 k</text>
+<text x="847.0" y="622" class="val" text-anchor="middle">100 k</text>
 <polyline points="879,600 900,600" class="w"/>
 <path d="M915.0,586 L915.0,614 L931.0,600 z" class="sym"/>
 <line x1="931.0" y1="586" x2="931.0" y2="614" class="w"/>
@@ -3921,7 +3921,7 @@
 <rect x="830" y="672.5" width="34" height="15" rx="0" class="sym"/>
 <line x1="864" y1="680" x2="879" y2="680" class="w"/>
 <text x="847.0" y="667" class="ref" text-anchor="middle">R60</text>
-<text x="847.0" y="702" class="val" text-anchor="middle">1 k</text>
+<text x="847.0" y="702" class="val" text-anchor="middle">10 k</text>
 <polyline points="879,680 900,680" class="w"/>
 <path d="M915.0,666 L915.0,694 L931.0,680 z" class="sym"/>
 <line x1="931.0" y1="666" x2="931.0" y2="694" class="w"/>
@@ -3944,7 +3944,7 @@
 <rect x="830" y="752.5" width="34" height="15" rx="0" class="sym"/>
 <line x1="864" y1="760" x2="879" y2="760" class="w"/>
 <text x="847.0" y="747" class="ref" text-anchor="middle">R61</text>
-<text x="847.0" y="782" class="val" text-anchor="middle">470 R</text>
+<text x="847.0" y="782" class="val" text-anchor="middle">4.7 k</text>
 <polyline points="879,760 900,760" class="w"/>
 <path d="M915.0,746 L915.0,774 L931.0,760 z" class="sym"/>
 <line x1="931.0" y1="746" x2="931.0" y2="774" class="w"/>
@@ -3961,7 +3961,7 @@
 <line x1="977" y1="782" x2="983" y2="782" class="w"/>
 <text x="700" y="820" class="ts" text-anchor="start">Three always-on rail indicators, and they double as a first-look diagnostic: VMOTOR lit but</text>
 <text x="700" y="836" class="ts" text-anchor="start">5 V dark isolates the buck, 5 V lit but 3V3 dark isolates the LDO.</text>
-<text x="700" y="856" class="ts" text-anchor="start">R59 is the same 10 k as the rest of the board: 2.1 mA at 24 V, 45 mW in a 0603.</text>
+<text x="700" y="856" class="ts" text-anchor="start">Indicator level, about 0.2 mA each: R59 gives 0.21 mA at 24 V, 0.09 mA at 12 V.</text>
 <text x="700" y="876" class="ts" text-anchor="start">There is no discrete STATUS or ERROR LED. Firmware state is the first pixel on J20.</text>
 <rect x="1326" y="84" width="470" height="260" rx="6" class="boxz"/>
 <text x="1336" y="100" class="tb" text-anchor="start">AUX POWER TAKE-OFF</text>

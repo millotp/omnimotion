@@ -340,14 +340,14 @@ Resistor vocabulary, all 0603 except the 2512 sense parts:
 
 | Value | Used for |
 | --- | --- |
-| 470 Ω | 3V3 rail LED (R61) and WS2812 data series (R58) |
-| 1 kΩ | Endstop and e-stop sense RC series, UART TX, FET gate series, 5 V rail LED, PGOOD LED |
-| 4.7 kΩ | I²C pull-ups |
+| 470 Ω | WS2812 data series (R58) |
+| 1 kΩ | Endstop and e-stop sense RC series, UART TX, FET gate series, PGOOD LED |
+| 4.7 kΩ | I²C pull-ups, 3V3 rail LED (R61) |
 | 5.1 kΩ | USB-C CC (spec, do not substitute) |
-| 10 kΩ | Most pull-ups/downs, VREF lower, ENN pull-up (R15), MS1/MS2 straps, VMOTOR monitor lower (R3), VMOTOR rail LED |
+| 10 kΩ | Most pull-ups/downs, VREF lower, ENN pull-up (R15), MS1/MS2 straps, VMOTOR monitor lower (R3), 5 V rail LED (R60) |
 | 24.9 kΩ | LMR33630 FB lower (datasheet 5.0 V) |
 | 33 kΩ | VREF top, mux PR1 lower |
-| 100 kΩ | Buck FB top, UVLO lower, mux PR1 top, VMOTOR monitor top (R2), DIAG pull-downs (R62–R64) |
+| 100 kΩ | Buck FB top, UVLO lower, mux PR1 top, VMOTOR monitor top (R2), DIAG pull-downs (R62–R64), VMOTOR rail LED (R59) |
 | 680 kΩ | LMR33630 UVLO top (~9.6 V start) |
 | 0.11 Ω 2512 | TMC sense, keep this one |
 
@@ -584,10 +584,11 @@ via sits in an SMD pad.
   (start-up, overload, PGOOD fault); a buck with no input or a dead output
   leaves it dark. Feeding it from 5V_SYS would make it useful with USB attached
   but leaves its state undefined when VMOTOR is absent, so that is a design
-  decision still to make. D9 (3V3) has only about 0.4 V across R61 with a
-  2.9 V green LED, so its ~0.85 mA and its brightness follow the LED's V_F
-  spread; a red LED or a smaller resistor would fix it at the cost of a new
-  colour or value on the BOM.
+  decision still to make. The three green LEDs run at indicator level,
+  about 0.2 mA each (R59 100 k, R60 10 k, R61 4.7 k); at 2 mA they were
+  uncomfortably bright. D9 (3V3) has under 1 V across R61, so its brightness
+  follows the LED's V_F spread more than the others; drop R61 to 1 k if it
+  reads dim next to D8. D7 runs at half that current on a 12 V supply.
 - **AMS1117 headroom.** 0.85 W worst case in a SOT-223. If a future project
   adds 3.3 V peripherals, replace it with a small buck rather than pushing the
   LDO.

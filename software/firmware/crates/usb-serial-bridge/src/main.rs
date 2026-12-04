@@ -10,6 +10,7 @@
 #![no_main]
 
 use esp_backtrace as _;
+use esp_hal::time::{Duration, Instant};
 use esp_hal::uart::{Config as UartConfig, Uart};
 use esp_hal::usb_serial_jtag::UsbSerialJtag;
 use esp_hal::Blocking;
@@ -30,10 +31,20 @@ fn main() -> ! {
         .with_tx(peripherals.GPIO1) // J5 pin 3, U0RXD on the Omnimotion board
         .with_rx(peripherals.GPIO2); // J5 pin 2, U0TXD on the Omnimotion board
 
+    // Until the computer sends a byte, announce once a second that the bridge
+    // runs, so a terminal shows whether it booted. espflash skips these lines.
+    let mut idle = true;
+    let mut last = Instant::now();
     let mut buf = [0u8; 64];
     loop {
         if let Ok(byte) = usb.read_byte() {
+            idle = false;
             write_all(&mut uart, &[byte]);
+        }
+        if idle && last.elapsed() >= Duration::from_secs(1) {
+            last = Instant::now();
+            usb.write(b"usb-serial-bridge ready: TX GPIO1, RX GPIO2, 115200\r\n")
+                .expect("USB write");
         }
         if uart.read_ready() {
             let n = uart.read(&mut buf).expect("UART read");

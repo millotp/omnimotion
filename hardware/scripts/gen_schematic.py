@@ -1473,9 +1473,9 @@ def sheet_outputs():
 
     # ====================================================== zone D: LEDs
     s.zone(686, 534, 620, 360, "RAIL INDICATOR LEDs")
-    rows = [(600, "VMOTOR", "R59", "10 k", "D7", "grn  VMOTOR"),
-            (680, "5V_SYS", "R60", "1 k", "D8", "grn  5 V"),
-            (760, "+3V3", "R61", "470 R", "D9", "grn  3V3")]
+    rows = [(600, "VMOTOR", "R59", "100 k", "D7", "grn  VMOTOR"),
+            (680, "5V_SYS", "R60", "10 k", "D8", "grn  5 V"),
+            (760, "+3V3", "R61", "4.7 k", "D9", "grn  3V3")]
     for y, net, rr, rv, dd, dv in rows:
         s.netlabel(775, y, net, "l", "flagp")
         s.line(775, y, 815, y)
@@ -1488,8 +1488,8 @@ def sheet_outputs():
                      "first-look diagnostic: VMOTOR lit but", "ts")
     s.text(700, 836, "5 V dark isolates the buck, 5 V lit but 3V3 dark "
                      "isolates the LDO.", "ts")
-    s.text(700, 856, "R59 is the same 10 k as the rest of the board: 2.1 mA "
-                     "at 24 V, 45 mW in a 0603.", "ts")
+    s.text(700, 856, "Indicator level, about 0.2 mA each: R59 gives 0.21 mA "
+                     "at 24 V, 0.09 mA at 12 V.", "ts")
     s.text(700, 876, "There is no discrete STATUS or ERROR LED. Firmware "
                      "state is the first pixel on J20.", "ts")
 

@@ -46,13 +46,14 @@ LIB = {
                    note="TMC2209 BRA/BRB sense. 1 % or better, low "
                         "inductance; board continuous limit is 1.4 A_RMS/axis."),
     "R_470R": r("470 \u03a9", "RC0603FR-07470RL",
-                note="3V3 LED ballast and WS2812 series termination."),
+                note="WS2812 series termination (R58) only."),
     "R_1K": r("1 k\u03a9", "RC0603FR-071KL",
               note="Endstop, e-stop sense (R65) and analogue RC series, TMC "
                    "UART TX series, output-FET "
-                   "gate series, PGOOD LED and 5 V rail LED ballast."),
+                   "gate series and PGOOD LED ballast."),
     "R_4K7": r("4.7 k\u03a9", "RC0603FR-074K7L",
-               note="I\u00b2C bus pull-ups (R38/R39) only."),
+               note="I\u00b2C bus pull-ups (R38/R39) and 3V3 LED ballast "
+                    "(R61)."),
     "R_5K1": r("5.1 k\u03a9 1 %", "RC0603FR-075K1L",
                note="USB-C CC1/CC2 pull-downs. One resistor per CC pin, "
                     "never shared."),
@@ -60,7 +61,7 @@ LIB = {
                note="E-stop, EN, BOOT, ENN, UART-idle, PGOOD and mux-ST "
                     "pull-ups; endstop pull-ups; TMC2209 VREF lower leg and "
                     "MS1/MS2 address straps; VMOTOR monitor lower leg; "
-                    "VMOTOR LED ballast; Q1 gate-source and the two "
+                    "5 V LED ballast; Q1 gate-source and the two "
                     "output-FET gate pull-downs."),
     "R_24K9": r("24.9 k\u03a9 1 %", "RC0603FR-0724K9L",
                 note="LMR33630 FB lower. Datasheet 5.0 V table: "
@@ -69,7 +70,8 @@ LIB = {
                note="TMC2209 VREF top leg and the TPS2116 PR1 lower leg."),
     "R_100K": r("100 k\u03a9", "RC0603FR-07100KL",
                 note="Buck FB top, buck EN/UVLO lower leg, TPS2116 PR1 top, "
-                     "the VMOTOR monitor divider into GPIO1, and the three "
+                     "the VMOTOR monitor divider into GPIO1, the VMOTOR LED "
+                     "ballast, and the three "
                      "DIAG pull-downs R62-R64, which stay fitted when a "
                      "driver is left off."),
     "R_680K": r("680 k\u03a9", "RC0603FR-07680KL",
