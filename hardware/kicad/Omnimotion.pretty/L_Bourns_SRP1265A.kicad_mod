@@ -3,10 +3,10 @@
 	(generator "pcbnew")
 	(generator_version "10.0")
 	(layer "F.Cu")
-	(descr "Bourns SRP1265A series shielded power inductor, 13.5x12.5x6.2mm, Bourns recommended layout (14.2 x 8.0 mm, 5.0 mm gap): https://bourns.com/docs/product-datasheets/srp1265a.pdf")
+	(descr "Shielded power inductor, 12.75x12.75 mm body, 4.0 mm wide x 3.0 mm deep terminals (measured on the fitted part). Hand-solder lands 4.4 x 3.8 mm: 0.6 mm toe outside the body, 0.2 mm heel and sides.")
 	(tags "Bourns SRP1265A SMD inductor")
 	(property "Reference" "REF**"
-		(at 0 -7.5 0)
+		(at 0 -7.6 0)
 		
 		(layer "F.SilkS")
 		
@@ -19,7 +19,7 @@
 		)
 	)
 	(property "Value" "L_Bourns_SRP1265A"
-		(at 0 7.5 0)
+		(at 0 7.6 0)
 		
 		(layer "F.Fab")
 		
@@ -60,8 +60,8 @@
 	(attr smd)
 	(duplicate_pad_numbers_are_jumpers no)
 	(fp_line
-		(start -6.86 -6.36)
-		(end 6.86 -6.36)
+		(start -6.485 -6.485)
+		(end 6.485 -6.485)
 		(stroke
 			(width 0.12)
 			(type solid)
@@ -70,8 +70,8 @@
 		(uuid "74d4a5f4-31e3-45dc-aa37-61b5db886ad6")
 	)
 	(fp_line
-		(start -6.86 6.36)
-		(end 6.86 6.36)
+		(start -6.485 6.485)
+		(end 6.485 6.485)
 		(stroke
 			(width 0.12)
 			(type solid)
@@ -80,8 +80,8 @@
 		(uuid "43ebfeb5-f9a6-4395-afb1-10c5a9bc2395")
 	)
 	(fp_line
-		(start -6.86 -6.36)
-		(end -6.86 -4.4)
+		(start -6.485 -6.485)
+		(end -6.485 -2.5)
 		(stroke
 			(width 0.12)
 			(type solid)
@@ -90,8 +90,8 @@
 		(uuid "10a61c76-79ae-4428-9feb-591996f24a42")
 	)
 	(fp_line
-		(start -6.86 4.4)
-		(end -6.86 6.36)
+		(start -6.485 2.5)
+		(end -6.485 6.485)
 		(stroke
 			(width 0.12)
 			(type solid)
@@ -100,8 +100,8 @@
 		(uuid "936c62e3-29c6-44ba-917c-2830d407d9a9")
 	)
 	(fp_line
-		(start 6.86 -6.36)
-		(end 6.86 -4.4)
+		(start 6.485 -6.485)
+		(end 6.485 -2.5)
 		(stroke
 			(width 0.12)
 			(type solid)
@@ -110,8 +110,8 @@
 		(uuid "00d016ec-dece-4a31-b76f-145be28a0fe4")
 	)
 	(fp_line
-		(start 6.86 4.4)
-		(end 6.86 6.36)
+		(start 6.485 2.5)
+		(end 6.485 6.485)
 		(stroke
 			(width 0.12)
 			(type solid)
@@ -120,8 +120,8 @@
 		(uuid "0d3218a6-1000-4737-88aa-4a923aea416e")
 	)
 	(fp_rect
-		(start -7.35 -6.5)
-		(end 7.35 6.5)
+		(start -7.25 -6.65)
+		(end 7.25 6.65)
 		(stroke
 			(width 0.05)
 			(type solid)
@@ -131,8 +131,8 @@
 		(uuid "671547c6-1549-4527-9843-36c37ec075cd")
 	)
 	(fp_rect
-		(start -6.75 -6.25)
-		(end 6.75 6.25)
+		(start -6.375 -6.375)
+		(end 6.375 6.375)
 		(stroke
 			(width 0.1)
 			(type solid)
@@ -154,18 +154,29 @@
 		)
 	)
 	(pad "1" smd roundrect
-		(at -4.8 0)
-		(size 4.6 8)
+		(at -5.075 0)
+		(size 3.8 4.4)
 		(layers "F.Cu" "F.Mask" "F.Paste")
 		(roundrect_rratio 0.054348)
 		(uuid "2a33e902-8fdf-4948-9f00-1e91485febd2")
 	)
 	(pad "2" smd roundrect
-		(at 4.8 0)
-		(size 4.6 8)
+		(at 5.075 0)
+		(size 3.8 4.4)
 		(layers "F.Cu" "F.Mask" "F.Paste")
 		(roundrect_rratio 0.054348)
 		(uuid "265ad257-d6b6-453a-ab54-0d37f92f496a")
 	)
 	(embedded_fonts no)
+	(model "${KIPRJMOD}/Omnimotion.3dshapes/L_Bourns_SRP1265A.step"
+		(offset
+			(xyz 0 0 0)
+		)
+		(scale
+			(xyz 1 1 1)
+		)
+		(rotate
+			(xyz 0 0 0)
+		)
+	)
 )

@@ -3,6 +3,7 @@ target/
 __pycache__/
 build/
 omnimotion_footprints.pdf
+omnimotion_assembly_guide.pdf
 .cursor/
 *.lck
 *.kicad_prl

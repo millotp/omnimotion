@@ -1,9 +1,9 @@
 # Omnimotion hardware
 
-Rev A.1 of the Omnimotion board: a three-axis stepper motion controller built
+Rev B of the Omnimotion board: a three-axis stepper motion controller built
 around an ESP32-S3 module and three TMC2209 drivers.
 
-![Omnimotion Rev A.1, top view of the PCB](generated/omnimotion_pcb_top.jpg)
+![Omnimotion Rev B, top view of the PCB](generated/omnimotion_pcb_top.jpg)
 
 One board is meant to serve every project in the family, so the I/O is
 deliberately generic rather than tuned to any single machine — three axes, six
@@ -67,12 +67,15 @@ spare, and both are strapping pins, so in practice the module is full.
 | `scripts/gen_schematic.py` | Generator for the schematic, and the source of truth for the design |
 | `scripts/gen_bom.py` | Harvests the BOM out of the generator |
 | `scripts/gen_footprint_sheet.py` | Builds the footprint sheet from the BOM and the footprints placed on the KiCad PCB |
+| `generated/omnimotion_assembly_guide.html` | Printable assembly guide: section 0 lists the six parts that need a hot plate (U1, U2, U4, U5-U7) and is done first; the other 11 sections each have a black-and-white top view with only that section's parts (outline and pads, no traces), a table of the parts in the order to solder them (crowded pads first, connectors last), the test to pass before the next section, and the stop conditions, each on one printed A4 page, plus the probe-point table. Its PDF is written next to it when Chrome is installed; that copy is not committed |
+| `scripts/gen_assembly_guide.py` | Builds the assembly guide from the schematic. Fails if a placed part is in no section or in two |
 | `scripts/render_pcb.py` | Renders the KiCad PCB to JPEG, or exports it as a STEP and GLB 3D model to paths you give, through Docker, no local KiCad needed |
+| `scripts/gen_3d_models.py` | Builds the STEP models the KiCad library lacks (L1, F1) into `kicad/Omnimotion.3dshapes/`, from datasheet dimensions, with CadQuery |
 | `scripts/check_kicad.py` | Compares the KiCad schematic with the generator, net by net, and the KiCad PCB with that schematic |
 | `scripts/kicadlib.py` | Read-only KiCad file parsing (s-expressions, schematic connectivity, PCB pads) shared by the two scripts above |
 | `scripts/schlib.py` | Minimal SVG primitive and symbol library the generator draws with |
 | `DESIGN_NOTES.md` | Design rationale, datasheet verification, layout constraints, known risks |
-| `kicad/` | KiCad 10 project `omnimotion`: the schematic, and the routed 4-layer PCB, 98 × 99 mm. Both follow the generated design and are checked against it by `check_kicad.py` |
+| `kicad/` | KiCad 10 project `omnimotion`: the schematic, and the routed 4-layer PCB, 90 × 90 mm. Both follow the generated design and are checked against it by `check_kicad.py` |
 | `LICENSE` | CERN-OHL-P-2.0, covering everything in this folder |
 
 The sheets are ordered so you can read them front to back: 1 is the architecture
@@ -104,6 +107,8 @@ values that differ, pins on the wrong net, design nets that KiCad shorts
 together, and any part, footprint or pad net where the PCB has drifted from the
 KiCad schematic. It also holds every footprint to the one the BOM names. It
 exits non-zero when anything differs.
+
+`python3 scripts/gen_assembly_guide.py` rebuilds the assembly guide after a change to the parts in any section. Its section lists are written by hand in the script, in solder order, so a new part must go into one step of one section, or the script stops.
 
 `python3 scripts/gen_footprint_sheet.py` rebuilds the footprint sheet after a BOM or PCB
 change. It draws the footprint each BOM line names: from the PCB's own copy
@@ -150,12 +155,15 @@ The image is published for amd64 only. On Apple Silicon it runs under emulation,
 and the two views take about a minute and a half together; after the first run the
 models and the image are cached.
 
-Four parts have no exact model in the KiCad library. The PCB points the Kycon
-barrel jack (J1), the TMC2209 VQFN-28 (U5–U7) and the LMR33630 HTSOP-8 (U1) at
-the closest library models, so their 3D shapes are approximate (the QFN model has
-a 3.35 mm exposed pad against the footprint's 3.7 mm). The Littelfuse Nano2 fuse
-holder (F1) has no model at all and is drawn as bare pads. Adjust the angle, zoom
-or size in `VIEWS` at the top of the script.
+Five parts have no exact model in the KiCad library. The buck inductor
+(L1) and the Littelfuse 154 fuse holder (F1) use the project's own
+models in `kicad/Omnimotion.3dshapes/`, built from measured and datasheet dimensions by
+`scripts/gen_3d_models.py` (`uv run --python 3.12 --with cadquery python3
+scripts/gen_3d_models.py`). The PCB points the Kycon barrel jack (J1), the
+TMC2209 VQFN-28 (U5–U7) and the LMR33630 HTSOP-8 (U1) at the closest library
+models, so their 3D shapes are approximate (the QFN model has a 3.35 mm exposed
+pad against the footprint's 3.7 mm). Adjust the angle, zoom or size in `VIEWS`
+at the top of the script.
 
 ## Building one
 
@@ -175,11 +183,15 @@ or size in `VIEWS` at the top of the script.
 4. **Before ordering the PCB**, confirm the buck inductor footprint against the
    part you actually bought, and run DRC with your fab's real constraints.
 
-### Boards from the first PCB order
+### Boards from the first PCB order (Rev A.1)
 
-The first batch of PCBs was made from an earlier layout. You can tell one by
-the empty space between C5 and J3, where this layout has R65. Four things
-differ on those boards; check each one while you assemble:
+The first batch of PCBs is Rev A.1, made from commit `2a4a339`: about 98 ×
+99 mm, with a different placement and some different footprint sizes (1206
+and 0805 capacitors where Rev B has 1210 and 0603). Assemble one with the BOM
+and footprint sheet from that commit (`git show
+2a4a339:hardware/generated/omnimotion_BOM.csv`), not the Rev B files. You can
+also tell one by the missing R65 next to C5 and J3. Beyond the layout, four
+things differ; check each one while you assemble:
 
 1. **C55 and C56 are 10 nF, not 100 nF.** The board doesn't print values, and
    the footprints are the same 0603, so fit the 10 nF part (GRM188R72A103KA01D,
@@ -233,7 +245,7 @@ change what you can safely do with the board.
   limiter. No motors, no output loads.
 - **The external inputs have no clamp diodes.** A 1 kΩ series resistor and a
   cap on each endstop, on the e-stop sense line and on J17 cover ESD (E0 and
-  E1, with 10 nF for fast sensors, the least of them), but nothing clamps a
+  E1, with 10 nF 100 V for fast sensors, the least of them), but nothing clamps a
   sustained wrong voltage. 24 V into a SIG pin will cost you a GPIO on a
   soldered-down module.
 

@@ -4,9 +4,9 @@ A reusable three-axis motion controller — one board and one firmware stack —
 shared across a family of home projects instead of building a bespoke controller
 for each one.
 
-![Omnimotion Rev A.1, 3D render of the PCB](hardware/generated/omnimotion_pcb_angle.jpg)
+![Omnimotion Rev B, 3D render of the PCB](hardware/generated/omnimotion_pcb_angle.jpg)
 
-<sub>Rev A.1, 98 × 99 mm, four layers. Rendered from the KiCad file with
+<sub>Rev B, 90 × 90 mm, four layers. Rendered from the KiCad file with
 [`render_pcb.py`](hardware/scripts/render_pcb.py); a few 3D models are stand-ins,
 so connector shapes are approximate. A [top view](hardware/generated/omnimotion_pcb_top.jpg)
 is alongside it.</sub>
@@ -56,10 +56,10 @@ In priority order, because these trade against each other.
 The schematic, bill of materials and PCB layout are complete and consistent with
 each other, and the board is fully routed. The firmware builds with runnable
 examples, and the motion core is covered by host tests. Bare PCBs exist from a
-first order made from an earlier layout (what to watch for when assembling them
-is in [`hardware/README.md`](hardware/README.md#boards-from-the-first-pcb-order)),
+first order, Rev A.1, made from an earlier layout (what to watch for when assembling them
+is in [`hardware/README.md`](hardware/README.md#boards-from-the-first-pcb-order-rev-a1)),
 but **no board has been assembled yet**, so none of this has been validated
-against a working board or a running motor. Expect Rev A.1 to need a respin.
+against a working board or a running motor. Expect Rev B to need a respin.
 
 ## Scope
 

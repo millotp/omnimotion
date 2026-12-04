@@ -1,7 +1,7 @@
 //! Serial bridge for flashing the Omnimotion board without its USB-C port.
 //!
 //! Plug this board's native USB port into the computer. Wire J5 on the
-//! Omnimotion board to this board's GPIO17 and GPIO18 and to GND. Anything the
+//! Omnimotion board to this board's GPIO1 and GPIO2 and to GND. Anything the
 //! computer sends reaches the Omnimotion board's ROM bootloader, and the reply
 //! comes back. The two boards share a ground through J5 and must not share
 //! their 3.3 V or 5 V rails.
@@ -27,8 +27,8 @@ fn main() -> ! {
     let mut usb = UsbSerialJtag::new(peripherals.USB_DEVICE);
     let mut uart = Uart::new(peripherals.UART1, UartConfig::default().with_baudrate(BAUD))
         .expect("UART1 config")
-        .with_tx(peripherals.GPIO17) // J5 pin 3, U0RXD on the Omnimotion board
-        .with_rx(peripherals.GPIO18); // J5 pin 2, U0TXD on the Omnimotion board
+        .with_tx(peripherals.GPIO1) // J5 pin 3, U0RXD on the Omnimotion board
+        .with_rx(peripherals.GPIO2); // J5 pin 2, U0TXD on the Omnimotion board
 
     let mut buf = [0u8; 64];
     loop {

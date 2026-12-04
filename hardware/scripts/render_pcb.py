@@ -4,10 +4,11 @@
 kicad-cli runs inside the official KiCad 10 Docker image, so neither KiCad
 nor its 3D library has to be installed. The image ships without 3D models,
 so the ones the PCB names are downloaded once from the official KiCad 3D
-library into build/3dmodels/ and mounted into the container. The one part with
-no model in the library (NO_MODEL) renders as bare pads. Some of the models
-are the closest match in the library rather than the exact part, so connector
-and package shapes are approximate.
+library into build/3dmodels/ and mounted into the container. The two parts the
+library has no model for (L1 and F1) use the project's own models in
+kicad/Omnimotion.3dshapes/, built by gen_3d_models.py. Some of the library
+models are the closest match rather than the exact part, so connector and
+package shapes are approximate.
 
 `images` writes generated/omnimotion_pcb_{top,angle}.jpg. `models`
 exports the board as a coloured 3D model and writes it where you say: the STEP
@@ -38,8 +39,6 @@ IMAGE = "kicad/kicad:10.0"
 CONTAINER = f"omnimotion-render-{os.getpid()}"  # per run, so two runs never kill each other
 LIB_URL = "https://gitlab.com/kicad/libraries/kicad-packages3D/-/raw/master/{path}"
 
-NO_MODEL = {"Fuse.3dshapes/Fuseholder_Littelfuse_Nano2_154x.step"}
-
 RENDER = ["--quality", "high", "--floor", "--background", "opaque"]
 VIEWS = {
     "top": ["--side", "top", "--width", "2000", "--height", "2000"],
@@ -66,7 +65,7 @@ def models():
 
 def fetch(path):
     dest = os.path.join(MODELS, path)
-    if os.path.exists(dest) or path in NO_MODEL:
+    if os.path.exists(dest):
         return
     url = LIB_URL.format(path=urllib.parse.quote(path))
     try:

@@ -55,7 +55,7 @@
 <text x="1298" y="1302" class="th">UNIVERSAL ESP32-S3 MOTION CONTROLLER  ·  OMNIMOTION</text>
 <text x="1298" y="1334" class="tb">1 · Architecture, Power Tree &amp; Constraints</text>
 <text x="1298" y="1366" class="ts">3-axis TMC2209 motion motherboard · 12-24 V in · 4-layer PCB</text>
-<text x="1698" y="1366" class="tb">Sheet 1/9 &#183; Rev A.1</text>
+<text x="1698" y="1366" class="tb">Sheet 1/9 &#183; Rev B</text>
 <text x="40" y="52" class="tt">1 · Architecture, Power Tree &amp; Constraints</text>
 <rect x="40" y="78" width="1258" height="452" rx="6" class="boxz"/>
 <text x="50" y="94" class="tb" text-anchor="start">SYSTEM ARCHITECTURE</text>
@@ -163,10 +163,10 @@
 <rect x="488" y="588" width="136" height="62" rx="4" class="blkp"/>
 <text x="556.0" y="605" class="tb" text-anchor="middle">VMOTOR</text>
 <text x="556.0" y="619" class="ts" text-anchor="middle">12-24 V</text>
-<text x="556.0" y="631" class="ts" text-anchor="middle">220 µF × 2 SMD</text>
+<text x="556.0" y="631" class="ts" text-anchor="middle">220 µF 50 V × 2 SMD</text>
 <rect x="650" y="588" width="250" height="62" rx="4" class="blkp"/>
 <text x="775.0" y="605" class="tb" text-anchor="middle">U5-U7 TMC2209 VS  ·  OUT2 24 V via Q3</text>
-<text x="775.0" y="619" class="ts" text-anchor="middle">220 µF per driver SMD</text>
+<text x="775.0" y="619" class="ts" text-anchor="middle">220 µF 50 V per driver SMD</text>
 <text x="775.0" y="631" class="ts" text-anchor="middle">always live — ENN cuts torque</text>
 <polyline points="190,619 216,619" class="arwp"/>
 <polyline points="320,619 346,619" class="arwp"/>
@@ -257,7 +257,7 @@
 <text x="1658" y="717" class="tms" text-anchor="start">24 V</text>
 <text x="1322" y="743" class="tms" text-anchor="start">LMR33630 V_BOOT-SW</text>
 <text x="1494" y="743" class="tms" text-anchor="start">5.5 V abs</text>
-<text x="1658" y="743" class="tms" text-anchor="start">100 nF from BOOT</text>
+<text x="1658" y="743" class="tms" text-anchor="start">100 nF 50 V from BOOT</text>
 <text x="1322" y="769" class="tms" text-anchor="start">AMS1117 V_IN</text>
 <text x="1494" y="769" class="tms" text-anchor="start">15 V abs</text>
 <text x="1658" y="769" class="tms" text-anchor="start">4.7 - 5 V</text>
@@ -328,7 +328,7 @@
 <rect x="40" y="950" width="1258" height="182" rx="4" class="boxn"/>
 <text x="50" y="967" class="tb" text-anchor="start">NON-NEGOTIABLE LAYOUT / DESIGN RULES</text>
 <text x="50" y="983" class="ts" text-anchor="start">• 4 layers: L1 signal + components, L2 solid GND, L3 power planes (VMOTOR / 5V / 3V3 — there is no switched rail), L4 signal + GND fill.</text>
-<text x="50" y="996" class="ts" text-anchor="start">• Every TMC2209 exposed pad soldered to GND with ≥ 16 thermal vias (0.3 mm drill / 0.6 mm pad) into L2 and L4. C_VS ceramics, the 22 nF charge-pump cap and the two 0.11 Ω sense</text>
+<text x="50" y="996" class="ts" text-anchor="start">• Every TMC2209 exposed pad soldered to GND with ≥ 16 thermal vias (0.3 mm drill / 0.6 mm pad) into L2 and L4. C_VS ceramics, the 22 nF 50 V charge-pump cap and the two 0.11 Ω sense</text>
 <text x="50" y="1009" class="ts" text-anchor="start">  resistors all placed within 3 mm of their pins.</text>
 <text x="50" y="1022" class="ts" text-anchor="start">• LMR33630: copy the TI layout — C_IN on the same side, VIN/PGND loop &lt; 4 mm², SW node kept small, no cut in the L2 pour underneath.</text>
 <text x="50" y="1035" class="ts" text-anchor="start">• ESP32-S3 antenna hangs over the board edge; keepout of ≥ 15 mm with no copper on any layer, no traces, no ground.</text>
@@ -350,7 +350,7 @@
 <text x="1298" y="1302" class="th">UNIVERSAL ESP32-S3 MOTION CONTROLLER  ·  OMNIMOTION</text>
 <text x="1298" y="1334" class="tb">2 · DC Input Protection &amp; E-Stop</text>
 <text x="1298" y="1366" class="ts">12-24 V in → VMOTOR · fuse + TVS · 2-pole e-stop</text>
-<text x="1698" y="1366" class="tb">Sheet 2/9 &#183; Rev A.1</text>
+<text x="1698" y="1366" class="tb">Sheet 2/9 &#183; Rev B</text>
 <text x="40" y="52" class="tt">2 · DC Input Protection &amp; E-Stop</text>
 <rect x="56" y="96" width="120" height="82" rx="3" class="boxc"/>
 <text x="116.0" y="76" class="ref" text-anchor="middle">J1</text>
@@ -503,7 +503,7 @@
 <line x1="465" y1="681.0" x2="495" y2="681.0" class="w"/>
 <line x1="480" y1="681.0" x2="480" y2="702" class="w"/>
 <text x="500" y="673.0" class="ref" text-anchor="start">C6</text>
-<text x="500" y="686.0" class="val" text-anchor="start">100 nF</text>
+<text x="500" y="686.0" class="val" text-anchor="start">100 nF 50 V</text>
 <polyline points="390,610 480,610 480,650" class="w"/>
 <circle cx="480" cy="610" r="3" class="symf"/>
 <line x1="480" y1="702" x2="480" y2="714" class="w"/>
@@ -564,7 +564,7 @@
 <line x1="495" y1="1041.0" x2="525" y2="1041.0" class="w"/>
 <line x1="510" y1="1041.0" x2="510" y2="1062.0" class="w"/>
 <text x="530" y="1033.0" class="ref" text-anchor="start">C5</text>
-<text x="530" y="1046.0" class="val" text-anchor="start">100 nF</text>
+<text x="530" y="1046.0" class="val" text-anchor="start">100 nF 50 V</text>
 <circle cx="510" cy="1010.0" r="3" class="symf"/>
 <line x1="510" y1="1062.0" x2="510" y2="1074.0" class="w"/>
 <line x1="498" y1="1074.0" x2="522" y2="1074.0" class="w"/>
@@ -629,7 +629,7 @@
 <text x="1298" y="1302" class="th">UNIVERSAL ESP32-S3 MOTION CONTROLLER  ·  OMNIMOTION</text>
 <text x="1298" y="1334" class="tb">3 · 5 V Buck, Priority Mux &amp; 3.3 V LDO</text>
 <text x="1298" y="1366" class="ts">VMOTOR → 5V_BUCK → 5V_SYS → 3V3 · TI reference values</text>
-<text x="1698" y="1366" class="tb">Sheet 3/9 &#183; Rev A.1</text>
+<text x="1698" y="1366" class="tb">Sheet 3/9 &#183; Rev B</text>
 <text x="40" y="52" class="tt">3 · 5 V Buck, Priority Mux &amp; 3.3 V LDO</text>
 <rect x="46" y="92" width="1750" height="540" rx="6" class="boxz"/>
 <text x="56" y="108" class="tb" text-anchor="start">5 V / 3 A STEP-DOWN — TI recommended configuration for 400 kHz, V_OUT = 5 V</text>
@@ -707,7 +707,7 @@
 <rect x="492.5" y="255" width="15" height="34" rx="0" class="sym"/>
 <line x1="500" y1="289" x2="500" y2="304" class="w"/>
 <text x="513" y="270.0" class="ref" text-anchor="start">R4</text>
-<text x="513" y="283.0" class="val" text-anchor="start">750 k</text>
+<text x="513" y="283.0" class="val" text-anchor="start">680 k</text>
 <polyline points="500,210 500,240" class="w"/>
 <polyline points="500,304 500,360 580,360.0" class="w"/>
 <circle cx="500" cy="360" r="3" class="symf"/>
@@ -889,17 +889,17 @@
 <text x="1590" y="449" class="tms" text-anchor="start">L</text>
 <text x="1682" y="449" class="tms" text-anchor="start">8 µH (8.2 µH fitted)</text>
 <text x="1590" y="467" class="tms" text-anchor="start">C_OUT</text>
-<text x="1682" y="467" class="tms" text-anchor="start">4 × 22 µF</text>
+<text x="1682" y="467" class="tms" text-anchor="start">4 × 22 µF 16 V</text>
 <text x="1590" y="485" class="tms" text-anchor="start">R_FBT</text>
 <text x="1682" y="485" class="tms" text-anchor="start">100 kΩ</text>
 <text x="1590" y="503" class="tms" text-anchor="start">R_FBB</text>
 <text x="1682" y="503" class="tms" text-anchor="start">24.9 kΩ</text>
 <text x="1590" y="521" class="tms" text-anchor="start">C_IN + C_HF</text>
-<text x="1682" y="521" class="tms" text-anchor="start">10 µF + 220 nF</text>
+<text x="1682" y="521" class="tms" text-anchor="start">10 µF + 220 nF, 50 V</text>
 <text x="1590" y="539" class="tms" text-anchor="start">C_BOOT</text>
-<text x="1682" y="539" class="tms" text-anchor="start">100 nF</text>
+<text x="1682" y="539" class="tms" text-anchor="start">100 nF 50 V</text>
 <text x="1590" y="557" class="tms" text-anchor="start">C_VCC</text>
-<text x="1682" y="557" class="tms" text-anchor="start">1 µF</text>
+<text x="1682" y="557" class="tms" text-anchor="start">1 µF 16 V</text>
 <text x="1590" y="575" class="tms" text-anchor="start">C_FF</text>
 <text x="1682" y="575" class="tms" text-anchor="start">not fitted</text>
 <rect x="46" y="660" width="1080" height="660" rx="6" class="boxz"/>
@@ -1059,7 +1059,7 @@
 <line x1="1185" y1="828.0" x2="1215" y2="828.0" class="w"/>
 <line x1="1200" y1="828.0" x2="1200" y2="851" class="w"/>
 <text x="1200" y="887" class="ref" text-anchor="middle">C20</text>
-<text x="1200" y="899" class="val" text-anchor="middle">10 µF</text>
+<text x="1200" y="899" class="val" text-anchor="middle">10 µF 16 V</text>
 <circle cx="1200" cy="795" r="3" class="symf"/>
 <line x1="1200" y1="851" x2="1200" y2="863" class="w"/>
 <line x1="1188" y1="863" x2="1212" y2="863" class="w"/>
@@ -1070,7 +1070,7 @@
 <line x1="1255" y1="828.0" x2="1285" y2="828.0" class="w"/>
 <line x1="1270" y1="828.0" x2="1270" y2="851" class="w"/>
 <text x="1270" y="887" class="ref" text-anchor="middle">C21</text>
-<text x="1270" y="899" class="val" text-anchor="middle">100 nF</text>
+<text x="1270" y="899" class="val" text-anchor="middle">100 nF 50 V</text>
 <circle cx="1270" cy="795" r="3" class="symf"/>
 <line x1="1270" y1="851" x2="1270" y2="863" class="w"/>
 <line x1="1258" y1="863" x2="1282" y2="863" class="w"/>
@@ -1082,7 +1082,7 @@
 <line x1="1555" y1="828.0" x2="1585" y2="828.0" class="w"/>
 <line x1="1570" y1="828.0" x2="1570" y2="851" class="w"/>
 <text x="1570" y="887" class="ref" text-anchor="middle">C22</text>
-<text x="1570" y="899" class="val" text-anchor="middle">22 µF tant</text>
+<text x="1570" y="899" class="val" text-anchor="middle">22 µF tant 16 V</text>
 <circle cx="1570" cy="795" r="3" class="symf"/>
 <line x1="1570" y1="851" x2="1570" y2="863" class="w"/>
 <line x1="1558" y1="863" x2="1582" y2="863" class="w"/>
@@ -1093,7 +1093,7 @@
 <line x1="1635" y1="828.0" x2="1665" y2="828.0" class="w"/>
 <line x1="1650" y1="828.0" x2="1650" y2="851" class="w"/>
 <text x="1650" y="887" class="ref" text-anchor="middle">C23</text>
-<text x="1650" y="899" class="val" text-anchor="middle">100 nF</text>
+<text x="1650" y="899" class="val" text-anchor="middle">100 nF 50 V</text>
 <circle cx="1650" cy="795" r="3" class="symf"/>
 <line x1="1650" y1="851" x2="1650" y2="863" class="w"/>
 <line x1="1638" y1="863" x2="1662" y2="863" class="w"/>
@@ -1108,7 +1108,7 @@
 <line x1="1412.0" y1="892" x2="1418.0" y2="892" class="w"/>
 <text x="1180" y="920" class="ts" text-anchor="start">SOT-223 tab is VOUT, NOT ground — the cooling pour is a 3V3 pour.</text>
 <text x="1180" y="936" class="ts" text-anchor="start">C22 is deliberately tantalum: the AMS1117 loop needs some ESR and can</text>
-<text x="1180" y="952" class="ts" text-anchor="start">oscillate on a pure MLCC output. Fit 22 µF/10 V tantalum or an MLCC with 0.5-1 Ω</text>
+<text x="1180" y="952" class="ts" text-anchor="start">oscillate on a pure MLCC output. Fit 22 µF/16 V tantalum or a 16 V MLCC with 0.5-1 Ω</text>
 <text x="1180" y="968" class="ts" text-anchor="start">in series.</text>
 <text x="1180" y="988" class="ts" text-anchor="start">Worst case: (5 − 3.3) × 0.5 A = 0.85 W. Give the tab ≥ 300 mm² of copper.</text>
 </g>
@@ -1122,7 +1122,7 @@
 <text x="1298" y="1302" class="th">UNIVERSAL ESP32-S3 MOTION CONTROLLER  ·  OMNIMOTION</text>
 <text x="1298" y="1334" class="tb">4 · ESP32-S3-WROOM-1-N16R8 &amp; USB-C</text>
 <text x="1298" y="1366" class="ts">native USB · strapping pins respected · octal PSRAM pins avoided</text>
-<text x="1698" y="1366" class="tb">Sheet 4/9 &#183; Rev A.1</text>
+<text x="1698" y="1366" class="tb">Sheet 4/9 &#183; Rev B</text>
 <text x="40" y="52" class="tt">4 · ESP32-S3-WROOM-1-N16R8 &amp; USB-C</text>
 <rect x="640" y="150" width="320" height="940" rx="4" class="box"/>
 <text x="800.0" y="130" class="ref" text-anchor="middle">U4</text>
@@ -1395,7 +1395,7 @@
 <line x1="175" y1="233.0" x2="205" y2="233.0" class="w"/>
 <line x1="190" y1="233.0" x2="190" y2="256" class="w"/>
 <text x="190" y="292" class="ref" text-anchor="middle">C24</text>
-<text x="190" y="304" class="val" text-anchor="middle">10 µF</text>
+<text x="190" y="304" class="val" text-anchor="middle">10 µF 16 V</text>
 <circle cx="190" cy="200" r="3" class="symf"/>
 <line x1="190" y1="256" x2="190" y2="268" class="w"/>
 <line x1="178" y1="268" x2="202" y2="268" class="w"/>
@@ -1406,7 +1406,7 @@
 <line x1="265" y1="233.0" x2="295" y2="233.0" class="w"/>
 <line x1="280" y1="233.0" x2="280" y2="256" class="w"/>
 <text x="280" y="292" class="ref" text-anchor="middle">C25</text>
-<text x="280" y="304" class="val" text-anchor="middle">10 µF</text>
+<text x="280" y="304" class="val" text-anchor="middle">10 µF 16 V</text>
 <circle cx="280" cy="200" r="3" class="symf"/>
 <line x1="280" y1="256" x2="280" y2="268" class="w"/>
 <line x1="268" y1="268" x2="292" y2="268" class="w"/>
@@ -1417,7 +1417,7 @@
 <line x1="355" y1="233.0" x2="385" y2="233.0" class="w"/>
 <line x1="370" y1="233.0" x2="370" y2="256" class="w"/>
 <text x="370" y="292" class="ref" text-anchor="middle">C26</text>
-<text x="370" y="304" class="val" text-anchor="middle">100 nF</text>
+<text x="370" y="304" class="val" text-anchor="middle">100 nF 50 V</text>
 <circle cx="370" cy="200" r="3" class="symf"/>
 <line x1="370" y1="256" x2="370" y2="268" class="w"/>
 <line x1="358" y1="268" x2="382" y2="268" class="w"/>
@@ -1428,7 +1428,7 @@
 <line x1="435" y1="233.0" x2="465" y2="233.0" class="w"/>
 <line x1="450" y1="233.0" x2="450" y2="256" class="w"/>
 <text x="450" y="292" class="ref" text-anchor="middle">C27</text>
-<text x="450" y="304" class="val" text-anchor="middle">100 nF</text>
+<text x="450" y="304" class="val" text-anchor="middle">100 nF 50 V</text>
 <line x1="450" y1="256" x2="450" y2="268" class="w"/>
 <line x1="438" y1="268" x2="462" y2="268" class="w"/>
 <line x1="443" y1="273" x2="457" y2="273" class="w"/>
@@ -1453,7 +1453,7 @@
 <line x1="285" y1="541.0" x2="315" y2="541.0" class="w"/>
 <line x1="300" y1="541.0" x2="300" y2="562" class="w"/>
 <text x="320" y="533.0" class="ref" text-anchor="start">C28</text>
-<text x="320" y="546.0" class="val" text-anchor="start">10 µF</text>
+<text x="320" y="546.0" class="val" text-anchor="start">10 µF 16 V</text>
 <polyline points="200,490 300,490 300,510" class="w"/>
 <line x1="300" y1="562" x2="300" y2="574" class="w"/>
 <line x1="288" y1="574" x2="312" y2="574" class="w"/>
@@ -1474,7 +1474,7 @@
 <line x1="328" y1="666" x2="352" y2="666" class="w"/>
 <line x1="333" y1="671" x2="347" y2="671" class="w"/>
 <line x1="337" y1="676" x2="343" y2="676" class="w"/>
-<text x="60" y="700" class="ts" text-anchor="start">EN network: 10 k pull-up + 10 µF (same 10 µF used everywhere on 3V3/5 V).</text>
+<text x="60" y="700" class="ts" text-anchor="start">EN network: 10 k pull-up + 10 µF 16 V (same part used everywhere on 3V3/5 V).</text>
 <text x="60" y="716" class="ts" text-anchor="start">Gives ~100 ms of POR delay after 3V3 is valid.</text>
 <line x1="200" y1="810" x2="200" y2="798" class="w"/>
 <line x1="187" y1="798" x2="213" y2="798" class="w"/>
@@ -1495,7 +1495,7 @@
 <line x1="285" y1="951.0" x2="315" y2="951.0" class="w"/>
 <line x1="300" y1="951.0" x2="300" y2="972" class="w"/>
 <text x="320" y="943.0" class="ref" text-anchor="start">C29</text>
-<text x="320" y="956.0" class="val" text-anchor="start">100 nF</text>
+<text x="320" y="956.0" class="val" text-anchor="start">100 nF 50 V</text>
 <polyline points="200,900 300,900 300,920" class="w"/>
 <line x1="300" y1="972" x2="300" y2="984" class="w"/>
 <line x1="288" y1="984" x2="312" y2="984" class="w"/>
@@ -1590,7 +1590,7 @@
 <line x1="1400" y1="352" x2="1424" y2="352" class="w"/>
 <line x1="1405" y1="357" x2="1419" y2="357" class="w"/>
 <line x1="1409" y1="362" x2="1415" y2="362" class="w"/>
-<text x="1300" y="182" class="ts" text-anchor="start">SHLD → GND through JP1. Replace with 1 MΩ ∥ 4.7 nF if the shield must float.</text>
+<text x="1300" y="182" class="ts" text-anchor="start">SHLD → GND through JP1. Replace with 1 MΩ ∥ 4.7 nF (no voltage constraint) if the shield must float.</text>
 <rect x="1440" y="400" width="150" height="150" rx="4" class="box"/>
 <text x="1515.0" y="380" class="ref" text-anchor="middle">D5</text>
 <text x="1515.0" y="393" class="tmb" text-anchor="middle">USBLC6-2SC6</text>
@@ -1700,7 +1700,7 @@
 <text x="56" y="1176" class="ts" text-anchor="start">• Strapping pins left floating so the module&#x27;s internal weak pulls decide: GPIO45 (VDD_SPI = 3.3 V, weak pull-down) and GPIO46 (ROM print + boot, weak pull-down) are the</text>
 <text x="56" y="1189" class="ts" text-anchor="start">  only two spare pins on the board and are deliberately left unconnected — do not hang a driven signal on either. GPIO0 has the only external strap: 10 k pull-up + SW2,</text>
 <text x="56" y="1202" class="ts" text-anchor="start">  exactly the documented download-mode arrangement.</text>
-<text x="56" y="1215" class="ts" text-anchor="start">• GPIO3 is a strapping pin too (JTAG source select), but here it only sees J17&#x27;s 1 k / 100 nF RC (sheet 8), so it still floats at reset. JTAG source select affects</text>
+<text x="56" y="1215" class="ts" text-anchor="start">• GPIO3 is a strapping pin too (JTAG source select), but here it only sees J17&#x27;s 1 k / 100 nF 50 V RC (sheet 8), so it still floats at reset. JTAG source select affects</text>
 <text x="56" y="1228" class="ts" text-anchor="start">  neither boot mode nor flash voltage, so using GPIO3 as ADC1_CH2 is safe.</text>
 <text x="56" y="1241" class="ts" text-anchor="start">• GPIO19/20 carry native USB D-/D+ and nothing else; the PHY is internal so no series resistors are needed. GPIO43/44 stay on the U0 debug console.</text>
 <text x="56" y="1254" class="ts" text-anchor="start">• GPIO39-42 are also the external-JTAG pads (MTCK/MTDO/MTDI/MTMS). 39/40/41 are endstop inputs and 42 is OUT1_EN, which disables external JTAG</text>
@@ -1720,7 +1720,7 @@
 <text x="1298" y="1302" class="th">UNIVERSAL ESP32-S3 MOTION CONTROLLER  ·  OMNIMOTION</text>
 <text x="1298" y="1334" class="tb">5 · Axis M0 · TMC2209 Reference Channel, UART Bus &amp; Enable Chain</text>
 <text x="1298" y="1366" class="ts">TMC2209-LA-T standard application circuit · 0.11 Ω sense · UART address 0</text>
-<text x="1698" y="1366" class="tb">Sheet 5/9 &#183; Rev A.1</text>
+<text x="1698" y="1366" class="tb">Sheet 5/9 &#183; Rev B</text>
 <text x="40" y="52" class="tt">5 · Axis M0 · TMC2209 Reference Channel, UART Bus &amp; Enable Chain</text>
 <rect x="46" y="90" width="1260" height="1090" rx="6" class="boxz"/>
 <text x="56" y="106" class="tb" text-anchor="start">AXIS M0 / X — U5 TMC2209-LA-T, complete channel per datasheet §3.1 · UART address 0</text>
@@ -1886,7 +1886,7 @@
 <line x1="995" y1="258.0" x2="1025" y2="258.0" class="w"/>
 <line x1="1010" y1="258.0" x2="1010" y2="281" class="w"/>
 <text x="1010" y="317" class="ref" text-anchor="middle">C35</text>
-<text x="1010" y="329" class="val" text-anchor="middle">100 nF</text>
+<text x="1010" y="329" class="val" text-anchor="middle">100 nF 50 V</text>
 <circle cx="1010" cy="225" r="3" class="symf"/>
 <line x1="1010" y1="281" x2="1010" y2="293" class="w"/>
 <line x1="998" y1="293" x2="1022" y2="293" class="w"/>
@@ -2044,7 +2044,7 @@
 <line x1="415" y1="1091.0" x2="445" y2="1091.0" class="w"/>
 <line x1="430" y1="1091.0" x2="430" y2="1112" class="w"/>
 <text x="450" y="1083.0" class="ref" text-anchor="start">C38</text>
-<text x="450" y="1096.0" class="val" text-anchor="start">100 nF</text>
+<text x="450" y="1096.0" class="val" text-anchor="start">100 nF 50 V</text>
 <polyline points="350,1030 430,1030 430,1060" class="w"/>
 <circle cx="430" cy="1030" r="3" class="symf"/>
 <line x1="430" y1="1112" x2="430" y2="1124" class="w"/>
@@ -2221,7 +2221,7 @@
 <text x="56" y="1207" class="tb" text-anchor="start">CURRENT SETTING · VERIFIED AGAINST THE TMC2209 DATASHEET</text>
 <text x="56" y="1223" class="ts" text-anchor="start">I_RMS = 325 mV / (R_SENSE + 20 mΩ) × 1/√2 × V_VREF / 2.5 V. Fit 0.11 Ω, 2512, 1 W shunts and cap configured continuous current at 1.4 A_RMS per axis.</text>
 <text x="56" y="1236" class="ts" text-anchor="start">GCONF.i_scale_analog resets to 1, so VREF is live at power-up: the 33 k / 10 k divider takes 5VOUT down to 1.16 V → 0.82 A_RMS default. Firmware then clears the bit and sets IRUN/IHOLD over UART.</text>
-<text x="56" y="1249" class="ts" text-anchor="start">Do not load 5VOUT beyond the 25 mA the regulator allows; the divider draws 104 µA. The 4.7 µF ceramic must sit directly between pin 8 and the EP pad.</text>
+<text x="56" y="1249" class="ts" text-anchor="start">Do not load 5VOUT beyond the 25 mA the regulator allows; the divider draws 104 µA. The 4.7 µF 16 V ceramic must sit directly between pin 8 and the EP pad.</text>
 <text x="56" y="1262" class="ts" text-anchor="start">The 22 nF/50 V charge-pump capacitor sits between CPO and CPI and the 100 nF/50 V between VCP and VS — both are mandatory, both must be ≤ 3 mm from the package.</text>
 <text x="56" y="1275" class="ts" text-anchor="start">SPREAD, CLK and STDBY are tied to GND: internal 12 MHz clock, StealthChop as the reset default (UART can still flip it via GCONF.en_spreadCycle), standby disabled.</text>
 </g>
@@ -2235,7 +2235,7 @@
 <text x="1298" y="1302" class="th">UNIVERSAL ESP32-S3 MOTION CONTROLLER  ·  OMNIMOTION</text>
 <text x="1298" y="1334" class="tb">6 · Axis M1 · TMC2209 Channel &amp; Per-Channel BOM</text>
 <text x="1298" y="1366" class="ts">identical to M0 · UART address 1 · MS1_AD0 strapped high</text>
-<text x="1698" y="1366" class="tb">Sheet 6/9 &#183; Rev A.1</text>
+<text x="1698" y="1366" class="tb">Sheet 6/9 &#183; Rev B</text>
 <text x="40" y="52" class="tt">6 · Axis M1 · TMC2209 Channel &amp; Per-Channel BOM</text>
 <rect x="46" y="90" width="1260" height="1090" rx="6" class="boxz"/>
 <text x="56" y="106" class="tb" text-anchor="start">AXIS M1 / Y — U6 TMC2209-LA-T, complete channel per datasheet §3.1 · UART address 1</text>
@@ -2401,7 +2401,7 @@
 <line x1="995" y1="258.0" x2="1025" y2="258.0" class="w"/>
 <line x1="1010" y1="258.0" x2="1010" y2="281" class="w"/>
 <text x="1010" y="317" class="ref" text-anchor="middle">C43</text>
-<text x="1010" y="329" class="val" text-anchor="middle">100 nF</text>
+<text x="1010" y="329" class="val" text-anchor="middle">100 nF 50 V</text>
 <circle cx="1010" cy="225" r="3" class="symf"/>
 <line x1="1010" y1="281" x2="1010" y2="293" class="w"/>
 <line x1="998" y1="293" x2="1022" y2="293" class="w"/>
@@ -2558,7 +2558,7 @@
 <line x1="415" y1="1091.0" x2="445" y2="1091.0" class="w"/>
 <line x1="430" y1="1091.0" x2="430" y2="1112" class="w"/>
 <text x="450" y="1083.0" class="ref" text-anchor="start">C46</text>
-<text x="450" y="1096.0" class="val" text-anchor="start">100 nF</text>
+<text x="450" y="1096.0" class="val" text-anchor="start">100 nF 50 V</text>
 <polyline points="350,1030 430,1030 430,1060" class="w"/>
 <circle cx="430" cy="1030" r="3" class="symf"/>
 <line x1="430" y1="1112" x2="430" y2="1124" class="w"/>
@@ -2610,7 +2610,7 @@
 <text x="1512" y="215" class="tms" text-anchor="start">C34</text>
 <text x="1590" y="215" class="tms" text-anchor="start">C42</text>
 <text x="1668" y="215" class="tms" text-anchor="start">C50</text>
-<text x="1342" y="233" class="tms" text-anchor="start">VCC_IO 100 nF</text>
+<text x="1342" y="233" class="tms" text-anchor="start">VCC_IO 100 nF 50 V</text>
 <text x="1512" y="233" class="tms" text-anchor="start">C35</text>
 <text x="1590" y="233" class="tms" text-anchor="start">C43</text>
 <text x="1668" y="233" class="tms" text-anchor="start">C51</text>
@@ -2622,7 +2622,7 @@
 <text x="1512" y="269" class="tms" text-anchor="start">C37</text>
 <text x="1590" y="269" class="tms" text-anchor="start">C45</text>
 <text x="1668" y="269" class="tms" text-anchor="start">C53</text>
-<text x="1342" y="287" class="tms" text-anchor="start">VREF filter 100 nF</text>
+<text x="1342" y="287" class="tms" text-anchor="start">VREF filter 100 nF 50 V</text>
 <text x="1512" y="287" class="tms" text-anchor="start">C38</text>
 <text x="1590" y="287" class="tms" text-anchor="start">C46</text>
 <text x="1668" y="287" class="tms" text-anchor="start">C54</text>
@@ -2688,7 +2688,7 @@
 <text x="1298" y="1302" class="th">UNIVERSAL ESP32-S3 MOTION CONTROLLER  ·  OMNIMOTION</text>
 <text x="1298" y="1334" class="tb">7 · Axis M2 · TMC2209 Channel &amp; Motor Interface Notes</text>
 <text x="1298" y="1366" class="ts">identical to M0 · UART address 2 · MS2_AD1 strapped high</text>
-<text x="1698" y="1366" class="tb">Sheet 7/9 &#183; Rev A.1</text>
+<text x="1698" y="1366" class="tb">Sheet 7/9 &#183; Rev B</text>
 <text x="40" y="52" class="tt">7 · Axis M2 · TMC2209 Channel &amp; Motor Interface Notes</text>
 <rect x="46" y="90" width="1260" height="1090" rx="6" class="boxz"/>
 <text x="56" y="106" class="tb" text-anchor="start">AXIS M2 / Z — U7 TMC2209-LA-T, complete channel per datasheet §3.1 · UART address 2</text>
@@ -2854,7 +2854,7 @@
 <line x1="995" y1="258.0" x2="1025" y2="258.0" class="w"/>
 <line x1="1010" y1="258.0" x2="1010" y2="281" class="w"/>
 <text x="1010" y="317" class="ref" text-anchor="middle">C51</text>
-<text x="1010" y="329" class="val" text-anchor="middle">100 nF</text>
+<text x="1010" y="329" class="val" text-anchor="middle">100 nF 50 V</text>
 <circle cx="1010" cy="225" r="3" class="symf"/>
 <line x1="1010" y1="281" x2="1010" y2="293" class="w"/>
 <line x1="998" y1="293" x2="1022" y2="293" class="w"/>
@@ -3011,7 +3011,7 @@
 <line x1="415" y1="1091.0" x2="445" y2="1091.0" class="w"/>
 <line x1="430" y1="1091.0" x2="430" y2="1112" class="w"/>
 <text x="450" y="1083.0" class="ref" text-anchor="start">C54</text>
-<text x="450" y="1096.0" class="val" text-anchor="start">100 nF</text>
+<text x="450" y="1096.0" class="val" text-anchor="start">100 nF 50 V</text>
 <polyline points="350,1030 430,1030 430,1060" class="w"/>
 <circle cx="430" cy="1030" r="3" class="symf"/>
 <line x1="430" y1="1112" x2="430" y2="1124" class="w"/>
@@ -3072,7 +3072,7 @@
 <text x="1298" y="1302" class="th">UNIVERSAL ESP32-S3 MOTION CONTROLLER  ·  OMNIMOTION</text>
 <text x="1298" y="1334" class="tb">8 · Endstops, Analogue Input &amp; I²C Headers</text>
 <text x="1298" y="1366" class="ts">6 direct-GPIO endstops · one ADC1 input · 400 kHz bus for OLED / expansion</text>
-<text x="1698" y="1366" class="tb">Sheet 8/9 &#183; Rev A.1</text>
+<text x="1698" y="1366" class="tb">Sheet 8/9 &#183; Rev B</text>
 <text x="40" y="52" class="tt">8 · Endstops, Analogue Input &amp; I²C Headers</text>
 <rect x="46" y="84" width="780" height="660" rx="6" class="boxz"/>
 <text x="56" y="100" class="tb" text-anchor="start">ENDSTOP INPUTS — 6 × filtered, pulled up, no clamp diodes, straight onto GPIO</text>
@@ -3121,7 +3121,7 @@
 <line x1="295" y1="271.0" x2="325" y2="271.0" class="w"/>
 <line x1="310" y1="271.0" x2="310" y2="292" class="w"/>
 <text x="330" y="263.0" class="ref" text-anchor="start">C55</text>
-<text x="330" y="276.0" class="val" text-anchor="start">10 nF</text>
+<text x="330" y="276.0" class="val" text-anchor="start">10 nF 100 V</text>
 <polyline points="310,224 310,240" class="w"/>
 <line x1="310" y1="292" x2="310" y2="304" class="w"/>
 <line x1="298" y1="304" x2="322" y2="304" class="w"/>
@@ -3177,7 +3177,7 @@
 <line x1="295" y1="461.0" x2="325" y2="461.0" class="w"/>
 <line x1="310" y1="461.0" x2="310" y2="482" class="w"/>
 <text x="330" y="453.0" class="ref" text-anchor="start">C56</text>
-<text x="330" y="466.0" class="val" text-anchor="start">10 nF</text>
+<text x="330" y="466.0" class="val" text-anchor="start">10 nF 100 V</text>
 <polyline points="310,414 310,430" class="w"/>
 <line x1="310" y1="482" x2="310" y2="494" class="w"/>
 <line x1="298" y1="494" x2="322" y2="494" class="w"/>
@@ -3233,7 +3233,7 @@
 <line x1="295" y1="651.0" x2="325" y2="651.0" class="w"/>
 <line x1="310" y1="651.0" x2="310" y2="672" class="w"/>
 <text x="330" y="643.0" class="ref" text-anchor="start">C57</text>
-<text x="330" y="656.0" class="val" text-anchor="start">100 nF</text>
+<text x="330" y="656.0" class="val" text-anchor="start">100 nF 50 V</text>
 <polyline points="310,604 310,620" class="w"/>
 <line x1="310" y1="672" x2="310" y2="684" class="w"/>
 <line x1="298" y1="684" x2="322" y2="684" class="w"/>
@@ -3289,7 +3289,7 @@
 <line x1="675" y1="271.0" x2="705" y2="271.0" class="w"/>
 <line x1="690" y1="271.0" x2="690" y2="292" class="w"/>
 <text x="710" y="263.0" class="ref" text-anchor="start">C58</text>
-<text x="710" y="276.0" class="val" text-anchor="start">100 nF</text>
+<text x="710" y="276.0" class="val" text-anchor="start">100 nF 50 V</text>
 <polyline points="690,224 690,240" class="w"/>
 <line x1="690" y1="292" x2="690" y2="304" class="w"/>
 <line x1="678" y1="304" x2="702" y2="304" class="w"/>
@@ -3345,7 +3345,7 @@
 <line x1="675" y1="461.0" x2="705" y2="461.0" class="w"/>
 <line x1="690" y1="461.0" x2="690" y2="482" class="w"/>
 <text x="710" y="453.0" class="ref" text-anchor="start">C59</text>
-<text x="710" y="466.0" class="val" text-anchor="start">100 nF</text>
+<text x="710" y="466.0" class="val" text-anchor="start">100 nF 50 V</text>
 <polyline points="690,414 690,430" class="w"/>
 <line x1="690" y1="482" x2="690" y2="494" class="w"/>
 <line x1="678" y1="494" x2="702" y2="494" class="w"/>
@@ -3401,7 +3401,7 @@
 <line x1="675" y1="651.0" x2="705" y2="651.0" class="w"/>
 <line x1="690" y1="651.0" x2="690" y2="672" class="w"/>
 <text x="710" y="643.0" class="ref" text-anchor="start">C60</text>
-<text x="710" y="656.0" class="val" text-anchor="start">100 nF</text>
+<text x="710" y="656.0" class="val" text-anchor="start">100 nF 50 V</text>
 <polyline points="690,604 690,620" class="w"/>
 <line x1="690" y1="672" x2="690" y2="684" class="w"/>
 <line x1="678" y1="684" x2="702" y2="684" class="w"/>
@@ -3413,7 +3413,7 @@
 <text x="749" y="607.5" class="net" text-anchor="start">E5</text>
 <text x="732" y="584" class="ts" text-anchor="start">GPIO14</text>
 <text x="56" y="706" class="ts" text-anchor="start">Dry contact SIG to GND, or a 3.3 V open-drain sensor fed from pin 1: both idle high and pull low, so firmware picks the type. E2-E5 debounce</text>
-<text x="56" y="720" class="ts" text-anchor="start">switches with 1 k + 100 nF (100 µs assert, 1 ms release on the 10 k). E0/E1 take 10 nF (10 µs / 100 µs) so a fork sensor&#x27;s ~1 ms pulse survives.</text>
+<text x="56" y="720" class="ts" text-anchor="start">switches with 1 k + 100 nF 50 V (100 µs assert, 1 ms release on the 10 k). E0/E1 take 10 nF 100 V (10 µs / 100 µs) so a fork sensor&#x27;s ~1 ms pulse survives.</text>
 <text x="56" y="734" class="ts" text-anchor="start">The 1 k : 10 k divider adds 0.30 V, so V_OL must stay under 0.55 V for the 0.825 V V_IL. No clamp diodes. Never feed 5 V, 24 V or PNP into SIG.</text>
 <rect x="846" y="84" width="470" height="400" rx="6" class="boxz"/>
 <text x="856" y="100" class="tb" text-anchor="start">ANALOGUE INPUT → GPIO3 / ADC1_CH2</text>
@@ -3454,7 +3454,7 @@
 <line x1="1155" y1="306.0" x2="1185" y2="306.0" class="w"/>
 <line x1="1170" y1="306.0" x2="1170" y2="327" class="w"/>
 <text x="1190" y="298.0" class="ref" text-anchor="start">C61</text>
-<text x="1190" y="311.0" class="val" text-anchor="start">100 nF</text>
+<text x="1190" y="311.0" class="val" text-anchor="start">100 nF 50 V</text>
 <polyline points="1170,259 1170,275" class="w"/>
 <line x1="1170" y1="327" x2="1170" y2="339" class="w"/>
 <line x1="1158" y1="339" x2="1182" y2="339" class="w"/>
@@ -3465,7 +3465,7 @@
 <path d="M1218,259 l7,-8 h37.0 v16 h-37.0 z" class="flag"/>
 <text x="1229" y="262.5" class="net" text-anchor="start">AIN</text>
 <text x="866" y="384" class="ts" text-anchor="start">The board has one analogue input. GPIO3 is ADC1_CH2, so it</text>
-<text x="866" y="400" class="ts" text-anchor="start">can be read while WiFi is up — ADC2 cannot. 1 k + 100 nF gives</text>
+<text x="866" y="400" class="ts" text-anchor="start">can be read while WiFi is up — ADC2 cannot. 1 k + 100 nF 50 V gives</text>
 <text x="866" y="416" class="ts" text-anchor="start">~100 µs settling, which is plenty for a tension or pot reading.</text>
 <text x="866" y="436" class="ts" text-anchor="start">No clamp diode here either — R52 and C61 are the protection.</text>
 <text x="866" y="456" class="ts" text-anchor="start">A load cell needs its own amplifier (HX711 or INA125) on the</text>
@@ -3650,7 +3650,7 @@
 <text x="856" y="797" class="ts" text-anchor="start">Switch: dry contact between pin 3 (SIG) and pin 2 (GND); pin 1 unused. Hall: 3.3 V open-drain, VCC on pin 1, OUT on pin 3.</text>
 <text x="856" y="810" class="ts" text-anchor="start">DRV5033 (2.5-38 V, 22 Ω r_DS(on), 13 µs) is the reference part; its TO-92 suits frame mounting.</text>
 <text x="856" y="823" class="ts" text-anchor="start">Do not fit a duty-cycled sensor such as the DRV5032, whose open-drain versions sample at 20 Hz and can take 75 ms to report.</text>
-<text x="856" y="836" class="ts" text-anchor="start">Allegro A110x needs 3.8 V and will not run here. Decouple each sensor at the sensor with 100 nF.</text>
+<text x="856" y="836" class="ts" text-anchor="start">Allegro A110x needs 3.8 V and will not run here. Decouple each sensor at the sensor with 100 nF (no voltage constraint).</text>
 <text x="856" y="849" class="ts" text-anchor="start">A hall sensor that loses power reads as released, unlike an NC contact: configure the axis inverted in firmware if you want a</text>
 <text x="856" y="862" class="ts" text-anchor="start">cut cable to trip instead.</text>
 <rect x="846" y="874" width="950" height="104" rx="4" class="boxn"/>
@@ -3678,7 +3678,7 @@
 <text x="1298" y="1302" class="th">UNIVERSAL ESP32-S3 MOTION CONTROLLER  ·  OMNIMOTION</text>
 <text x="1298" y="1334" class="tb">9 · Power Outputs, RGB, LEDs &amp; Test Points</text>
 <text x="1298" y="1366" class="ts">2 discrete low-side FET outputs · WS2812 · rail LEDs · aux power · probe points</text>
-<text x="1698" y="1366" class="tb">Sheet 9/9 &#183; Rev A.1</text>
+<text x="1698" y="1366" class="tb">Sheet 9/9 &#183; Rev B</text>
 <text x="40" y="52" class="tt">9 · Power Outputs, RGB, LEDs &amp; Test Points</text>
 <rect x="46" y="84" width="620" height="340" rx="6" class="boxz"/>
 <text x="56" y="100" class="tb" text-anchor="start">OUT1 — 5 V LOW-SIDE SWITCH  ·  Q2 AO3400A  ·  gate from GPIO42</text>

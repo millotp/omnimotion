@@ -32,8 +32,9 @@ def r(val, mpn, pkg="0603", desc=R, note=""):
 
 
 def c(val, mpn, pkg, rating, desc=CER, mfr=MUR, note=""):
-    return dict(value=val, desc=desc + ", " + pkg, mfr=mfr, mpn=mpn, pkg=pkg,
-                rating=rating, note=note)
+    """A capacitor line; its value always carries the voltage rating."""
+    return dict(value=val + " " + rating, desc=desc + ", " + pkg, mfr=mfr,
+                mpn=mpn, pkg=pkg, rating=rating, note=note)
 
 
 LIB = {
@@ -71,8 +72,8 @@ LIB = {
                      "the VMOTOR monitor divider into GPIO1, and the three "
                      "DIAG pull-downs R62-R64, which stay fitted when a "
                      "driver is left off."),
-    "R_750K": r("750 k\u03a9", "RC0603FR-07750KL",
-                note="LMR33630 EN/UVLO top. 750 k / 100 k \u2192 ~10.5 V "
+    "R_680K": r("680 k\u03a9", "RC0603FR-07680KL",
+                note="LMR33630 EN/UVLO top. 680 k / 100 k \u2192 ~9.6 V "
                      "start, matching a 12-24 V input."),
     # --------------------------------------------------------- capacitors
     "C_22N": c("22 nF", "GRM188R71H223KA01D", "0603", "50 V",
@@ -89,23 +90,27 @@ LIB = {
                      "value; place directly across VIN and PGND."),
     "C_100N": c("100 nF", "GRM188R71H104KA93D", "0603", "50 V",
                 note="Universal decoupling, the E2-E5 endstop, e-stop sense "
-                     "and analogue-input RC filters, and C_BOOT. 50 V rating "
-                     "covers VMOTOR-side use."),
+                     "and analogue-input RC filters, and C_BOOT. The 50 V "
+                     "rating is needed only on the VMOTOR side; the other "
+                     "100 nF capacitors have no voltage constraint but share "
+                     "this part."),
     "C_1U16": c("1 \u00b5F", "GRM188R71C105KA12D", "0603", "16 V",
                 note="LMR33630 VCC bypass. Use the datasheet value and place "
                      "directly between VCC and AGND."),
-    "C_4U7": c("4.7 \u00b5F", "GRM188R61C475KE11D", "0603", "16 V",
-               desc="MLCC, X5R",
+    "C_4U7": c("4.7 \u00b5F", "C1210C475K4RACTU", "1210", "16 V", mfr="Kemet",
                note="TMC2209 5VOUT bypass, at the top of the datasheet's "
-                    "recommended 2.2-4.7 \u00b5F range."),
-    "C_10U16": c("10 \u00b5F", "GRM21BR61C106KE15L", "0805", "16 V",
+                    "recommended 2.2-4.7 \u00b5F range. 1210 X7R keeps most "
+                    "of its capacitance at 5 V, where an 0603 X5R drops "
+                    "below the 2.2 \u00b5F minimum."),
+    "C_10U16": c("10 \u00b5F", "GRM188R61C106KAALD", "0603", "16 V",
                  desc="MLCC, X5R",
-                 note="5 V / 3V3 bulk, ESP32 EN and USB. "
-                      "Nothing smaller than 0805 on this rail."),
+                 note="5 V / 3V3 bulk, ESP32 EN and USB. 0603 loses roughly "
+                      "half its capacitance at 5 V DC bias (about 5 \u00b5F "
+                      "left), which these rails tolerate. No 0805 capacitors on the board."),
     "C_10U50": c("10 \u00b5F", "GRM32ER71H106KA12L", "1210", "50 V",
                  note="VMOTOR and TMC VS ceramic bulk. 50 V part on a "
                       "24 V rail loses ~30 % to DC bias - that is budgeted."),
-    "C_22U": c("22 \u00b5F", "GRM31CR61C226ME15L", "1206", "16 V",
+    "C_22U": c("22 \u00b5F", "GRM32ER61C226KE20L", "1210", "16 V",
                desc="MLCC, X5R",
                note="LMR33630 output (4 \u00d7 22 \u00b5F), TPS2116 output "
                     "and the RGB head-of-strip reservoir."),
@@ -228,17 +233,17 @@ LIB = {
     # ------------------------------------------------------ magnetics etc
     "L_BUCK": dict(value="8.2 \u00b5H", mfr="Bourns",
                    mpn="SRP1265A-8R2M",
-                   pkg="13.5 \u00d7 12.5 \u00d7 6.2 mm shielded",
+                   pkg="12.75 \u00d7 12.75 \u00d7 6.2 mm shielded",
                    desc="Power inductor, carbonyl powder core, "
                         "15.5 m\u03a9 max",
                    rating="I_sat 16 A, I_rms 10.5 A",
                    note="Sized for 3 A output with headroom at 400 kHz; "
                         "shielded so it can sit near the ADC island. KiCad "
-                        "has no SRP1265A footprint: Omnimotion:"
-                        "L_Bourns_SRP1265A follows the Bourns recommended "
-                        "layout (two 4.6 \u00d7 8.0 mm pads, 5.0 mm gap). "
-                        "Not pad-compatible with the SRP1245A or the "
-                        "Coilcraft XAL6060."),
+                        "has no footprint for it: Omnimotion:"
+                        "L_Bourns_SRP1265A is sized to the fitted part as "
+                        "measured (12.75 mm square, 4.0 \u00d7 3.0 mm "
+                        "terminals): two 4.4 \u00d7 3.8 mm hand-solder "
+                        "lands. Check the terminals of any substitute."),
     "F_MAIN": dict(value="6.3 A / 125 V", mfr="Littelfuse",
                    mpn="015406.3DR",
                    pkg="OMNI-BLOK holder, 9.7 \u00d7 5 mm SMD",
@@ -286,7 +291,7 @@ LIB = {
     "JMP": dict(value="0 \u03a9", mfr="Yageo", mpn="RC0603JR-070RL",
                 pkg="0603", desc="Zero-ohm jumper", rating="1 A",
                 note="USB shield to GND. Replace with 1 M\u03a9 \u2225 "
-                     "4.7 nF if the shield must float."),
+                     "4.7 nF (no voltage constraint) if the shield must float."),
     "SW_TACT": dict(value="Tactile switch", mfr="C&K",
                     mpn="RS-282G05A3-SM RT",
                     pkg="6.0 \u00d7 3.6 \u00d7 2.5 mm SMD, 2 pins",
@@ -384,13 +389,13 @@ VALUE_MAP = {
     "R": {"0.11 \u03a9 1%": "R_0R11", "470 R": "R_470R",
           "1 k": "R_1K", "4.7 k": "R_4K7", "5.1 k 1%": "R_5K1",
           "10 k": "R_10K", "24.9 k": "R_24K9",
-          "33 k": "R_33K", "100 k": "R_100K", "750 k": "R_750K"},
-    "C": {"22 nF 50 V": "C_22N", "10 nF": "C_10N", "100 nF": "C_100N",
+          "33 k": "R_33K", "100 k": "R_100K", "680 k": "R_680K"},
+    "C": {"22 nF 50 V": "C_22N", "10 nF 100 V": "C_10N",
           "220 nF 50 V": "C_220N", "100 nF 50 V": "C_100N",
           "1 \u00b5F 16 V": "C_1U16", "4.7 \u00b5F 16 V": "C_4U7",
-          "10 \u00b5F": "C_10U16", "10 \u00b5F 16 V": "C_10U16",
-          "10 \u00b5F 50 V": "C_10U50", "22 \u00b5F 16 V": "C_22U",
-          "22 \u00b5F tant": "C_22UT", "220 \u00b5F 50 V": "C_220U50"},
+          "10 \u00b5F 16 V": "C_10U16", "10 \u00b5F 50 V": "C_10U50",
+          "22 \u00b5F 16 V": "C_22U", "22 \u00b5F tant 16 V": "C_22UT",
+          "220 \u00b5F 50 V": "C_220U50"},
     "J": {"DC-005  5.5/2.1": "J_BARREL", "2P 2.54 mm screw": "J_SCREW2",
           "4P 2.54 mm screw": "J_SCREW4",
           "2P 2.54": "J_SCREW2", "3P 2.54 RGB": "J_SCREW3",
@@ -451,7 +456,7 @@ DK = {
     "R_24K9": ("311-24.9KHRCT-ND", _dk_url("311-24.9KHRCT-ND")),
     "R_33K": ("311-33.0KHRCT-ND", _dk_url("311-33.0KHRCT-ND")),
     "R_100K": ("311-100KHRCT-ND", _dk_url("311-100KHRCT-ND")),
-    "R_750K": ("311-750KHRCT-ND", _dk_url("311-750KHRCT-ND")),
+    "R_680K": ("311-680KHRCT-ND", _dk_url("311-680KHRCT-ND")),
     "C_22N": ("", _dk_url("GRM188R71H223KA01D")),
     "C_10N": ("490-GRM188R72A103KA01DCT-ND",
               "https://www.digikey.com/en/products/detail/"
@@ -459,10 +464,10 @@ DK = {
     "C_220N": ("", _dk_url("GRM188R71H224KAC4D")),
     "C_100N": ("", _dk_url("GRM188R71H104KA93D")),
     "C_1U16": ("", _dk_url("GRM188R71C105KA12D")),
-    "C_4U7": ("", _dk_url("GRM188R61C475KE11D")),
-    "C_10U16": ("", _dk_url("GRM21BR61C106KE15L")),
+    "C_4U7": ("", _dk_url("C1210C475K4RACTU")),
+    "C_10U16": ("", _dk_url("GRM188R61C106KAALD")),
     "C_10U50": ("", _dk_url("GRM32ER71H106KA12L")),
-    "C_22U": ("", _dk_url("GRM31CR61C226ME15L")),
+    "C_22U": ("", _dk_url("GRM32ER61C226KE20L")),
     "C_22UT": ("", _dk_url("T491B226K016AT")),
     "C_220U50": ("", _dk_url("EEE-FK1H221P")),
     "JMP": ("311-0.0GRCT-ND", _dk_url("311-0.0GRCT-ND")),
@@ -492,17 +497,17 @@ FOOTPRINT = {
     "R_0R11": "Resistor_SMD:R_2512_6332Metric",
     "R_470R": R0603, "R_1K": R0603, "R_4K7": R0603, "R_5K1": R0603,
     "R_10K": R0603, "R_24K9": R0603, "R_33K": R0603, "R_100K": R0603,
-    "R_750K": R0603, "JMP": R0603,
+    "R_680K": R0603, "JMP": R0603,
     "C_22N": C0603, "C_10N": C0603, "C_220N": C0603, "C_100N": C0603, "C_1U16": C0603,
-    "C_4U7": C0603,
-    "C_10U16": "Capacitor_SMD:C_0805_2012Metric",
+    "C_4U7": "Capacitor_SMD:C_1210_3225Metric",
+    "C_10U16": C0603,
     "C_10U50": "Capacitor_SMD:C_1210_3225Metric",
-    "C_22U": "Capacitor_SMD:C_1206_3216Metric",
-    "C_22UT": "Capacitor_Tantalum_SMD:CP_EIA-3528-21_Kemet-B",
+    "C_22U": "Capacitor_SMD:C_1210_3225Metric",
+    "C_22UT": "Capacitor_Tantalum_SMD:CP_EIA-3528-21_Kemet-B_HandSolder",
     "C_220U50": "Capacitor_SMD:CP_Elec_10x10.5",
     "D_TVS": "Diode_SMD:D_SMC",
     "D_SS36": "Diode_SMD:D_SMC",
-    "D_USBLC6": "Package_TO_SOT_SMD:SOT-23-6",
+    "D_USBLC6": "Package_TO_SOT_SMD:SOT-23-6_Handsoldering",
     "D_LEDR": "LED_SMD:LED_0805_2012Metric",
     "D_LEDG": "LED_SMD:LED_0805_2012Metric",
     "Q_AO3400A": "Package_TO_SOT_SMD:SOT-23",
@@ -542,7 +547,7 @@ HEADER = ["Item", "Qty", "References", "Value", "Description",
 
 # Not drawn on the schematic: (references, qty, value, description, note)
 EXTRA = [
-    ("PCB", 1, "Rev A.1",
+    ("PCB", 1, "Rev B",
      "4-layer FR-4, 1.6 mm, 1 oz outer / 1 oz inner, ENIG",
      "L1 signal, L2 solid GND, L3 power planes, L4 signal + GND fill. "
      "ENIG for the QFN and the module pads."),
@@ -578,17 +583,23 @@ def main():
 
     groups = {}
     unknown = []
+    unrated = []
     for ref, val, sheet in parts:
         pre = split(ref)[0]
         key = VALUE_MAP.get(pre, {}).get(val)
         if key is None:
             unknown.append((ref, val))
             continue
+        if pre == "C" and LIB[key]["rating"] not in val:
+            unrated.append((ref, val))
         e = groups.setdefault((pre, key), {"refs": [], "sheets": set()})
         e["refs"].append(ref)
         e["sheets"].add(sheet)
     if unknown:
         raise SystemExit("unmapped values: %r" % sorted(unknown))
+    if unrated:
+        raise SystemExit("capacitor values without their voltage rating: %r"
+                         % sorted(unrated))
 
     rows = []
     for pre in VALUE_MAP:

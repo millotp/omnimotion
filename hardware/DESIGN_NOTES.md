@@ -1,4 +1,4 @@
-# Omnimotion — Universal ESP32-S3 Motion Controller, Rev A.1
+# Omnimotion — Universal ESP32-S3 Motion Controller, Rev B
 
 Design notes for the 3-axis motion-control motherboard: one reusable board for
 the self-playing chessboard, the zen garden, the line-art drawing machine and
@@ -133,7 +133,7 @@ so the SMCJ26A has to be opened in a browser.
     network in its own right: an 8 kV human-body strike carries only
     100 pF × 8 kV = 0.8 µC, which lifts a 100 nF node by 8 V, and the 1 kΩ
     holds peak current to a few amps for roughly 150 ns. The ESP32-S3's own
-    pin clamps absorb that comfortably. E0 and E1 carry 10 nF instead (C55,
+    pin clamps absorb that comfortably. E0 and E1 carry 10 nF 100 V instead (C55,
     C56, for fork sensors), which that charge would lift by 80 V, so there
     the pin clamp takes most of the strike through the 1 kΩ: the pin's own
     2 kV HBM rating (about 1.3 A through 1.5 kΩ) is reached at roughly 3 kV.
@@ -160,14 +160,14 @@ low through the 1 kΩ, and only the 10 kΩ pulls it back up:
 
 | Inputs | Cap | Assert (τ) | Release (τ) | For |
 | --- | --- | --- | --- | --- |
-| E2–E5 (J13–J16) | 100 nF (C57–C60) | 90 µs | 1 ms, 1.3 ms to V_IH | Switches: the slow release debounces them |
-| E0, E1 (J11, J12) | 10 nF (C55, C56) | 9 µs | 0.1 ms, 0.13 ms to V_IH | Fork optical sensors and other fast pulses: a 1.4 ms pulse keeps 90 % of its length |
+| E2–E5 (J13–J16) | 100 nF 50 V (C57–C60) | 90 µs | 1 ms, 1.3 ms to V_IH | Switches: the slow release debounces them |
+| E0, E1 (J11, J12) | 10 nF 100 V (C55, C56) | 9 µs | 0.1 ms, 0.13 ms to V_IH | Fork optical sensors and other fast pulses: a 1.4 ms pulse keeps 90 % of its length |
 
 - **Switch.** Contact between pin 3 (SIG) and pin 2 (GND); pin 1 unused.
   Any input, but E2–E5 debounce it in copper.
 - **Hall sensor.** VCC on pin 1, GND on pin 2, open-drain OUT on pin 3.
 - **Fork optical sensor** (slotted interrupter module). VCC on pin 1, GND on
-  pin 2, open-collector OUT on pin 3, on E0 or E1. On a 100 nF input the
+  pin 2, open-collector OUT on pin 3, on E0 or E1. On a 100 nF 50 V input the
   release lags the beam by over a millisecond, which swallows a short pulse.
 
 Two constraints decide whether a given sensor works:
@@ -199,7 +199,7 @@ feed rate. Its 80 Hz version is push-pull only.
 
 Current budget: six DRV5033 draw about 22 mA worst case, well inside F3's 0.1 A
 hold, and a rounding error against the 3V3 rail. Move F3 up a size if you fit
-thirstier sensors. Decouple each sensor with 100 nF *at the sensor*, as its
+thirstier sensors. Decouple each sensor with 100 nF (no voltage constraint) *at the sensor*, as its
 datasheet asks; the board cannot do that for you down a metre of cable.
 
 One asymmetry is worth knowing: a hall sensor that loses power reads as
@@ -348,7 +348,7 @@ Resistor vocabulary, all 0603 except the 2512 sense parts:
 | 24.9 kΩ | LMR33630 FB lower (datasheet 5.0 V) |
 | 33 kΩ | VREF top, mux PR1 lower |
 | 100 kΩ | Buck FB top, UVLO lower, mux PR1 top, VMOTOR monitor top (R2), DIAG pull-downs (R62–R64) |
-| 750 kΩ | LMR33630 UVLO top (~10.5 V start) |
+| 680 kΩ | LMR33630 UVLO top (~9.6 V start) |
 | 0.11 Ω 2512 | TMC sense, keep this one |
 
 Capacitor vocabulary:
@@ -360,15 +360,15 @@ Capacitor vocabulary:
 | 100 nF 50 V | 0603 | Decoupling, E2–E5 endstop and e-stop sense RC, C_BOOT |
 | 220 nF 50 V | 0603 | LMR33630 high-frequency input bypass |
 | 1 µF 16 V | 0603 | LMR33630 VCC bypass |
-| 4.7 µF 16 V | 0603 | TMC2209 5VOUT bypass |
-| 10 µF 16 V | 0805 | 5 V / 3V3 / EN / USB |
+| 4.7 µF 16 V | 1210 | TMC2209 5VOUT bypass (1210 so it keeps ≥ 2.2 µF at 5 V) |
+| 10 µF 16 V | 0603 | 5 V / 3V3 / EN / USB |
 | 10 µF 50 V | 1210 | VMOTOR / VS ceramics |
-| 22 µF 16 V | 1206 | Buck output, 5V_SYS bulk, RGB reservoir |
-| 22 µF tant | 3528 (B case) | AMS1117 output only |
+| 22 µF 16 V | 1210 | Buck output, 5V_SYS bulk, RGB reservoir |
+| 22 µF 16 V tant | 3528 (B case) | AMS1117 output only |
 | 220 µF 50 V | SMD can | Input bulk and each TMC VS |
 
-Buck FB is 100 k / 24.9 k → 5.02 V (LMR33630 table). UVLO is 750 k / 100 k →
-~10.5 V start. The VMOTOR monitor is 100 k / 10 k → 2.18 V at 24 V, inside
+Buck FB is 100 k / 24.9 k → 5.02 V (LMR33630 table). UVLO is 680 k / 100 k →
+~9.6 V start. The VMOTOR monitor is 100 k / 10 k → 2.18 V at 24 V, inside
 ADC1's range on the 11 dB attenuator. Mux handover is 100 k / 33 k → 4.03 V
 against the TPS2116's 1.0 V reference, so the board only falls back to USB once
 the buck has genuinely collapsed rather than merely sagged. It must not go much
@@ -386,24 +386,30 @@ placement and routing constraints. The `kicad/` project follows the generator;
 ### Before you place anything
 
 - Use the manufacturer footprint for every IC, not a generic QFN / SOT-583.
+  C22 and D5 are the exception that fits: they use the KiCad hand-soldering
+  land (longer pads, same body). The other chip parts are placed too close
+  together for that land, so they stay on the nominal footprint.
 - AMS1117 SOT-223 tab is **VOUT**, not ground. The copper pour under it is a
   3V3 pour.
-- L1 is a Bourns SRP1265A (13.5 × 12.5 mm). KiCad has no footprint for it;
-  the project's `Omnimotion.pretty/L_Bourns_SRP1265A` follows the Bourns
-  recommended layout. Size the keepout to it.
+- L1 is a 12.75 × 12.75 mm shielded inductor with 4.0 mm wide, 3.0 mm deep
+  terminals, measured on the fitted part. KiCad has no footprint for it; the
+  project's `Omnimotion.pretty/L_Bourns_SRP1265A` gives it 4.4 × 3.8 mm
+  hand-solder lands (0.6 mm toe outside the body). The F.Cu keepout under it
+  matches the body, 12.8 mm square.
 
 ### Stackup
 
 | Layer | Use |
 | --- | --- |
-| L1 | Parts and signals |
+| L1 | Parts and signals + GND fill. Many top-side GND pads join GND through this fill alone. |
 | L2 | Solid GND. Do not cut it for traces. |
 | L3 | Power: VMOTOR, 5V_SYS, 3V3 |
 | L4 | Signals + GND fill |
 
 1.6 mm FR-4, 1 oz outer / 1 oz inner, ENIG (QFN pads and the module).
-Plated M3 holes MH1–MH4 are tied to GND. Use nylon hardware at MH4 to
-keep metal away from the ESP32 antenna. MH1–MH3 provide the chassis
+Plated M3 holes MH1–MH4 are tied to GND. MH3 and MH4 sit on the antenna
+edge, about 33 mm either side of the antenna; prefer nylon hardware there
+if the chassis is metal. MH1 and MH2, on the motor edge, provide the chassis
 connections for the motor-cable EMI return.
 
 ### Zoning — place in this order
@@ -411,8 +417,9 @@ connections for the motor-cable EMI return.
 1. **U4 + J4.** Module antenna hangs over the board edge. Keepout ≥ 15 mm
    with no copper, no traces, no ground on any layer, and no metal
    (motors, heatsinks, connectors, chassis hardware, cable harnesses) in that volume.
-   Dress the J18/J19 output cables toward the top edge and guide J17's
-   cable away from the lower-right corner.
+   Each edge has one job: motor connectors on the top edge, power input and
+   USB on the right, every other connector on the left, and the antenna
+   alone on the bottom. Keep cable harnesses off the bottom edge.
 2. **U5–U7 + J8–J10.** Drivers along the motor-connector edge, ≥ 15 mm
    between exposed pads. L1 and the three TMC2209s sit on the far side of
    the board from the antenna.
@@ -429,9 +436,9 @@ connections for the motor-cable EMI return.
 
 - Solder the exposed pad. ≥ 16 thermal vias, 0.3 mm drill / 0.6 mm pad,
   into L2 and L4. ≥ 400 mm² of L2 copper per driver.
-- Within 3 mm of the package: 22 nF CPO–CPI, 100 nF VCP–VS, 4.7 µF
-  5VOUT, 100 nF VCC_IO, both 0.11 Ω sense resistors.
-- 220 µF SMD electrolytic within 10 mm of the VS pins. This is the
+- Within 3 mm of the package: 22 nF 50 V CPO–CPI, 100 nF 50 V VCP–VS,
+  4.7 µF 16 V 5VOUT, 100 nF 50 V VCC_IO, both 0.11 Ω sense resistors.
+- 220 µF 50 V SMD electrolytic within 10 mm of the VS pins. This is the
   capacitor that survives motor recirculation. Same can as the input bulk.
 - Motor traces ≥ 1.5 mm on 1 oz, routed as tight A+/A− and B+/B− pairs,
   kept off L2 so return current does not cut the plane.
@@ -443,14 +450,22 @@ connections for the motor-cable EMI return.
 - C_IN on the same side as the IC. VIN–PGND loop < 4 mm².
 - SW node kept small. No top-layer copper under L1: its keepout covers F.Cu
   only, so the L2 ground plane stays solid under the inductor.
-- C9 (220 nF) is the VIN high-frequency bypass, right at the VIN pins.
-  C11 (100 nF) is C_BOOT, from BOOT to SW. Same 100 nF as everywhere else.
+- C9 (220 nF 50 V) is the VIN high-frequency bypass, right at the VIN pins.
+  C11 (100 nF 50 V) is C_BOOT, from BOOT to SW. Same part as every other
+  100 nF.
 - Exposed pad to L2 with ≥ 9 thermal vias. EP is AGND and the heatsink.
 
 **ESP32-S3-WROOM-1 + USB**
 
 - C26/C27 within 3 mm of module pin 2.
-- USB D+/D− as a 90 Ω pair, < 40 mm, no vias, referenced to L2.
+- USB D+/D− as a 90 Ω pair, < 40 mm, referenced to L2: 0.25 mm traces
+  with a 0.205 mm gap on L1, and the GND pours held 0.5 mm back (a
+  `.kicad_dru` rule) so the pair is not loaded by coplanar ground. The
+  module's pin order makes D− cross D+ once: D− hops to L4 through two
+  vias right at D5, which is harmless at 12 Mbit/s full speed. Avoid any
+  other vias. TP7/TP8 touch the outside of the pair instead of splitting it.
+  Lengths: D+ 24.6 mm, D− 26.5 mm plus two 1.6 mm via barrels, about 5 mm
+  or 30 ps of skew. Full speed tolerates nanoseconds, so it isn't tuned.
   USBLC6-2 within 5 mm of J4; D+/D− go straight through, no stubs.
 - Solder the USB4105 shell tabs. The shield is the mechanical
   anchor. The receptacle is top-mount: its front must reach the board edge,
@@ -504,8 +519,14 @@ connections for the motor-cable EMI return.
 | USB D+/D− | 90 Ω differential |
 | STEP / DIR / UART / I²C | 0.25 mm is fine |
 
-Stitch L4 GND fill to L2 with vias around the board edge and around
+Stitch the L1 and L4 GND fills to L2 with vias around the board edge and around
 each driver. Power vias: several 0.3 mm rather than one heroic via.
+
+Every pour joins through-hole pads with thermal spokes, so connectors and
+terminals solder without a heat sink fight: 0.5 mm on GND, 0.8 mm on power
+pours. SMD pads join solid. The exceptions are J2's small DC_IN island,
+the mounting holes and the exposed-pad thermal vias, which stay solid. No
+via sits in an SMD pad.
 
 ### After routing, before Gerbers
 
@@ -541,8 +562,9 @@ each driver. Power vias: several 0.3 mm rather than one heroic via.
   hatch is cheap: the holder accepts any Nano2, so a 6.3 A Slo-Blo
   (045406.3MR, 75 A²s) is a fuse swap rather than a board change and gives up
   no current rating.
-- **USB inrush is not compliance-qualified.** C17 and C30 put about 20 µF
-  nominal directly on 5V_USB, before the mux output capacitance is considered.
+- **USB inrush is not compliance-qualified.** C17 and C30 (10 µF 16 V each)
+  put about 20 µF nominal directly on 5V_USB, before the mux output
+  capacitance is considered.
   F2 is a thermal fuse, not controlled inrush limiting. Treat USB as a
   development-power fallback unless this is measured against the intended
   host or an inrush limiter is added.
@@ -575,8 +597,8 @@ each driver. Power vias: several 0.3 mm rather than one heroic via.
 - **Output flybacks are the only clamp.** The AO3400A is a 30 V part driving a
   24 V rail, so D2/D3 are load-bearing, not optional. Do not fit an inductive
   load without one.
-- **No clamp diodes on the external inputs.** The 1 kΩ and 100 nF on E2–E5,
-  the e-stop sense line and J17 handle ESD well; E0 and E1, with 10 nF for
+- **No clamp diodes on the external inputs.** The 1 kΩ and 100 nF 50 V on E2–E5,
+  the e-stop sense line and J17 handle ESD well; E0 and E1, with 10 nF 100 V for
   fast sensors, rely mostly on the 1 kΩ and the pin's own clamp and are good
   for about 3 kV rather than 8 kV, so keep their sensors on short cables
   inside the machine. Nothing clamps a sustained wrong voltage. 5 V into SIG is harmless, because the 1 kΩ holds injection into the

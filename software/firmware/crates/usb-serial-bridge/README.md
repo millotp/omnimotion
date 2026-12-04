@@ -12,11 +12,11 @@ the board's ROM bootloader.
 
 ## Wiring
 
-| Super Mini pin | Omnimotion J5 pin | Signal |
-| -------------- | ----------------- | ------ |
-| GPIO17 (U1TXD) | pin 3 (U0RXD)     | bridge TX to board RX |
-| GPIO18 (U1RXD) | pin 2 (U0TXD)     | bridge RX from board TX |
-| GND            | pin 4 (GND)       | common ground |
+| Super Mini pin   | Omnimotion J5 pin | Signal                  |
+| ---------------- | ----------------- | ----------------------- |
+| 1 (GPIO1, U1TXD) | pin 3 (U0RXD)     | bridge TX to board RX   |
+| 2 (GPIO2, U1RXD) | pin 2 (U0TXD)     | bridge RX from board TX |
+| GND              | pin 4 (GND)       | common ground           |
 
 Do not connect anything else:
 
@@ -27,10 +27,10 @@ Do not connect anything else:
 Power each board from its own supply: the Omnimotion board from J2 (12–24 V
 DC), the Super Mini from its USB-C port.
 
-The Super Mini's pin labels can differ between board batches. Check that the
-pins you wire are labelled `17` and `18` on your board, and that the GND you
-use is GND. If not, change `GPIO17` and `GPIO18` in `src/main.rs` to match,
-then rebuild.
+The Super Mini header only brings out GPIO1 to GPIO13. With the USB-C port at
+the top, pin 1 and pin 2 are the third and fourth pins down the left side,
+under the pins labelled TX and RX. Leave TX and RX alone: those are GPIO43 and
+GPIO44, the chip's console. Use the pin labelled GND on the right side.
 
 ## Setup
 
@@ -139,8 +139,8 @@ espflash board-info --port /dev/cu.usbmodemXXXX --baud 115200 \
 
 - **No port in `ls /dev/cu.usb*`:** use a data cable, not a charge-only
   cable. Hold BOOT while plugging in, as described above.
-- **espflash cannot connect or times out:** check the wiring. GPIO17 must go to
-  J5 pin 3 and GPIO18 to J5 pin 2, and GND must be shared. Check that the board
+- **espflash cannot connect or times out:** check the wiring. Pin 1 must go to
+  J5 pin 3 and pin 2 to J5 pin 2, and GND must be shared. Check that the board
   is in download mode (step 3), and that the command includes `--baud 115200`.
 - **Flash errors partway through:** repeat step 3 and flash again.
 - **Board does not start after flashing:** tap SW1.

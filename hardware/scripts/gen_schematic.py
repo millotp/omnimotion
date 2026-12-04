@@ -12,7 +12,7 @@ import sys
 from schlib import Doc
 
 PROJECT = "UNIVERSAL ESP32-S3 MOTION CONTROLLER  \u00b7  OMNIMOTION"
-REV = "A.1"
+REV = "B"
 
 doc = Doc(PROJECT, REV)
 
@@ -111,10 +111,10 @@ def sheet_overview():
              "blky"),
             (216, 104, "F1", ["6.3 A / 125 V", "fuse"], "blkp"),
             (346, 116, "D1  TVS", ["SMCJ26A", "V_BR 28.9 V"], "blkp"),
-            (488, 136, "VMOTOR", ["12-24 V", "220 \u00b5F \u00d7 2 SMD"],
+            (488, 136, "VMOTOR", ["12-24 V", "220 \u00b5F 50 V \u00d7 2 SMD"],
              "blkp"),
             (650, 250, "U5-U7 TMC2209 VS  \u00b7  OUT2 24 V via Q3",
-             ["220 \u00b5F per driver SMD",
+             ["220 \u00b5F 50 V per driver SMD",
               "always live \u2014 ENN cuts torque"], "blkp")]:
         a.append(s.blk(x, row, w, 62, t, ln, c))
     for i in range(len(a) - 1):
@@ -163,7 +163,7 @@ def sheet_overview():
              ["TMC2209 V_VIO", "5.5 V abs", "3.3 V"],
              ["TMC2209 5VOUT load", "25 mA int+ext", "~0.15 mA divider"],
              ["LMR33630 V_IN", "38 V abs, 36 V rec.", "24 V"],
-             ["LMR33630 V_BOOT-SW", "5.5 V abs", "100 nF from BOOT"],
+             ["LMR33630 V_BOOT-SW", "5.5 V abs", "100 nF 50 V from BOOT"],
              ["AMS1117 V_IN", "15 V abs", "4.7 - 5 V"],
              ["AO3400A V_DS", "30 V", "24 V + SS36 clamp"],
              ["AO3400A V_GS(th)", "1.45 V max", "3.3 V gate drive"],
@@ -198,7 +198,7 @@ def sheet_overview():
             "signal + GND fill.",
             "\u2022 Every TMC2209 exposed pad soldered to GND with \u2265 16 "
             "thermal vias (0.3 mm drill / 0.6 mm pad) into L2 and L4. C_VS "
-            "ceramics, the 22 nF charge-pump cap and the two 0.11 \u03a9 "
+            "ceramics, the 22 nF 50 V charge-pump cap and the two 0.11 \u03a9 "
             "sense",
             "  resistors all placed within 3 mm of their pins.",
             "\u2022 LMR33630: copy the TI layout \u2014 C_IN on the same "
@@ -293,7 +293,7 @@ def sheet_input():
     r10 = s.res_v(390, 650, "R3", "10 k", side="l")
     s.line(390, 610, 390, 650)
     s.gnd(390, r10["2"][1])
-    c10 = s.cap_v(480, 650, "C6", "100 nF")
+    c10 = s.cap_v(480, 650, "C6", "100 nF 50 V")
     s.wire((390, 610), (480, 610), (480, 650))
     s.dot(480, 610)
     s.gnd(480, c10["2"][1])
@@ -321,7 +321,7 @@ def sheet_input():
     s.rail(420, sense - 64, "+3V3")
     s.res_v(420, sense - 64, "R1", "10 k")
     s.dot(420, sense)
-    c5 = s.cap_v(510, sense, "C5", "100 nF")
+    c5 = s.cap_v(510, sense, "C5", "100 nF 50 V")
     s.dot(510, sense)
     s.gnd(510, c5["2"][1])
     s.netlabel(640, sense, "ESTOP_SENSE", "r")
@@ -419,7 +419,7 @@ def sheet_supplies():
 
     # EN with programmable UVLO
     s.dot(500, 210)
-    s.res_v(500, 240, "R4", "750 k")
+    s.res_v(500, 240, "R4", "680 k")
     s.line(500, 210, 500, 240)
     s.wire((500, 304), (500, 360), u2["EN"])
     s.dot(500, 360)
@@ -490,12 +490,12 @@ def sheet_supplies():
     s.table(1584, 400, ["Item", "TI value"],
             [["f_SW", "400 kHz (A grade)"],
              ["L", "8 \u00b5H (8.2 \u00b5H fitted)"],
-             ["C_OUT", "4 \u00d7 22 \u00b5F"],
+             ["C_OUT", "4 \u00d7 22 \u00b5F 16 V"],
              ["R_FBT", "100 k\u03a9"],
              ["R_FBB", "24.9 k\u03a9"],
-             ["C_IN + C_HF", "10 \u00b5F + 220 nF"],
-             ["C_BOOT", "100 nF"],
-             ["C_VCC", "1 \u00b5F"],
+             ["C_IN + C_HF", "10 \u00b5F + 220 nF, 50 V"],
+             ["C_BOOT", "100 nF 50 V"],
+             ["C_VCC", "1 \u00b5F 16 V"],
              ["C_FF", "not fitted"]],
             [92, 118], "DATASHEET TABLE 9-2")
 
@@ -569,14 +569,14 @@ def sheet_supplies():
               bottom=[("1", "GND")])
     s.netlabel(1180, 795, "5V_SYS", "l", "flagp")
     s.line(1180, 795, 1310, 795)
-    for x, ref, val in ((1200, "C20", "10 \u00b5F"),
-                        (1270, "C21", "100 nF")):
+    for x, ref, val in ((1200, "C20", "10 \u00b5F 16 V"),
+                        (1270, "C21", "100 nF 50 V")):
         c = s.cap_v(x, 795, ref, val, 56, side="b")
         s.dot(x, 795)
         s.gnd(x, c["2"][1])
     s.line(1520, 795, 1700, 795)
-    for x, ref, val in ((1570, "C22", "22 \u00b5F tant"),
-                        (1650, "C23", "100 nF")):
+    for x, ref, val in ((1570, "C22", "22 \u00b5F tant 16 V"),
+                        (1650, "C23", "100 nF 50 V")):
         c = s.cap_v(x, 795, ref, val, 56, side="b")
         s.dot(x, 795)
         s.gnd(x, c["2"][1])
@@ -586,8 +586,8 @@ def sheet_supplies():
                       "pour is a 3V3 pour.", "ts")
     s.text(1180, 936, "C22 is deliberately tantalum: the AMS1117 loop needs "
                       "some ESR and can", "ts")
-    s.text(1180, 952, "oscillate on a pure MLCC output. Fit 22 \u00b5F/10 V "
-                      "tantalum or an MLCC with 0.5-1 \u03a9", "ts")
+    s.text(1180, 952, "oscillate on a pure MLCC output. Fit 22 \u00b5F/16 V "
+                      "tantalum or a 16 V MLCC with 0.5-1 \u03a9", "ts")
     s.text(1180, 968, "in series.", "ts")
     s.text(1180, 988, "Worst case: (5 \u2212 3.3) \u00d7 0.5 A = 0.85 W. "
                       "Give the tab \u2265 300 mm\u00b2 of copper.", "ts")
@@ -649,8 +649,8 @@ def sheet_mcu():
     s.zone(46, 150, 430, 940, "MODULE SUPPLY, RESET & BOOT")
     s.netlabel(150, 200, "+3V3", "l", "flagp")
     s.line(150, 200, 450, 200)
-    for x, ref, val in ((190, "C24", "10 \u00b5F"), (280, "C25", "10 \u00b5F"),
-                        (370, "C26", "100 nF"), (450, "C27", "100 nF")):
+    for x, ref, val in ((190, "C24", "10 \u00b5F 16 V"), (280, "C25", "10 \u00b5F 16 V"),
+                        (370, "C26", "100 nF 50 V"), (450, "C27", "100 nF 50 V")):
         c = s.cap_v(x, 200, ref, val, 56, side="b")
         if x < 450:
             s.dot(x, 200)
@@ -663,14 +663,14 @@ def sheet_mcu():
     s.dot(200, 490)
     s.netlabel(140, 490, "EN_MCU", "l")
     s.line(140, 490, 200, 490)
-    c34 = s.cap_v(300, 510, "C28", "10 \u00b5F", 52)
+    c34 = s.cap_v(300, 510, "C28", "10 \u00b5F 16 V", 52)
     s.wire((200, 490), (300, 490), (300, 510))
     s.gnd(300, c34["2"][1])
     sw1 = s.button(200, 620, "SW1", "RESET")
     s.line(200, 490, 200, 620)
     s.wire(sw1["2"], (340, 620), (340, 654))
     s.gnd(340, 654)
-    s.text(60, 700, "EN network: 10 k pull-up + 10 \u00b5F (same 10 \u00b5F "
+    s.text(60, 700, "EN network: 10 k pull-up + 10 \u00b5F 16 V (same part "
                     "used everywhere on 3V3/5 V).", "ts")
     s.text(60, 716, "Gives ~100 ms of POR delay after 3V3 is valid.", "ts")
 
@@ -680,7 +680,7 @@ def sheet_mcu():
     s.dot(200, 900)
     s.netlabel(140, 900, "IO0_BOOT", "l")
     s.line(140, 900, 200, 900)
-    c35 = s.cap_v(300, 920, "C29", "100 nF", 52)
+    c35 = s.cap_v(300, 920, "C29", "100 nF 50 V", 52)
     s.wire((200, 900), (300, 900), (300, 920))
     s.gnd(300, c35["2"][1])
     sw2 = s.button(200, 1010, "SW2", "BOOT")
@@ -712,7 +712,7 @@ def sheet_mcu():
     s.wire((1386, 309), (1412, 309), (1412, 340))
     s.gnd(1412, 340)
     s.text(1300, 182, "SHLD \u2192 GND through JP1. Replace with 1 M\u03a9 "
-                      "\u2225 4.7 nF if the shield must float.", "ts")
+                      "\u2225 4.7 nF (no voltage constraint) if the shield must float.", "ts")
 
     d7 = s.ic(1440, 400, 150, 150, "D5", "USBLC6-2SC6",
               left=[("1", "I/O1"), ("3", "I/O2")],
@@ -771,7 +771,7 @@ def sheet_mcu():
             "has the only external strap: 10 k pull-up + SW2,",
             "  exactly the documented download-mode arrangement.",
             "\u2022 GPIO3 is a strapping pin too (JTAG source select), but "
-            "here it only sees J17's 1 k / 100 nF RC (sheet 8), so it still "
+            "here it only sees J17's 1 k / 100 nF 50 V RC (sheet 8), so it still "
             "floats at reset. JTAG source select affects",
             "  neither boot mode nor flash voltage, so using GPIO3 as "
             "ADC1_CH2 is safe.",
@@ -865,7 +865,7 @@ def tmc_channel(s, spec):
     s.netlabel(1200, 180, tag + "_5VOUT", "r")
 
     s.wire(u["VCC_IO"], (880, 225), (1050, 225))
-    c = s.cap_v(1010, 225, C[4], "100 nF", 56, side="b")
+    c = s.cap_v(1010, 225, C[4], "100 nF 50 V", 56, side="b")
     s.dot(1010, 225)
     s.gnd(1010, c["2"][1])
     s.netlabel(1050, 225, "+3V3", "r", "flagp")
@@ -934,7 +934,7 @@ def tmc_channel(s, spec):
     r = s.res_v(350, 1060, R[3], "10 k")
     s.line(350, 1030, 350, 1060)
     s.gnd(350, r["2"][1])
-    c = s.cap_v(430, 1060, C[7], "100 nF")
+    c = s.cap_v(430, 1060, C[7], "100 nF 50 V")
     s.wire((350, 1030), (430, 1030), (430, 1060))
     s.dot(430, 1030)
     s.gnd(430, c["2"][1])
@@ -1038,7 +1038,7 @@ def sheet_m0():
             "0.82 A_RMS default. Firmware then clears the bit and sets "
             "IRUN/IHOLD over UART.",
             "Do not load 5VOUT beyond the 25 mA the regulator allows; the "
-            "divider draws 104 \u00b5A. The 4.7 \u00b5F ceramic must sit "
+            "divider draws 104 \u00b5A. The 4.7 \u00b5F 16 V ceramic must sit "
             "directly between pin 8 and the EP pad.",
             "The 22 nF/50 V charge-pump capacitor sits between CPO and CPI and "
             "the 100 nF/50 V between VCP and VS \u2014 both are mandatory, "
@@ -1060,10 +1060,10 @@ def sheet_m1():
              ["VS 10 \u00b5F 50 V", "C32", "C40", "C48"],
              ["VS 100 nF 50 V", "C33", "C41", "C49"],
              ["5VOUT 4.7 \u00b5F 16 V", "C34", "C42", "C50"],
-             ["VCC_IO 100 nF", "C35", "C43", "C51"],
+             ["VCC_IO 100 nF 50 V", "C35", "C43", "C51"],
              ["CPO-CPI 22 nF 50 V", "C36", "C44", "C52"],
              ["VCP-VS 100 nF 50 V", "C37", "C45", "C53"],
-             ["VREF filter 100 nF", "C38", "C46", "C54"],
+             ["VREF filter 100 nF 50 V", "C38", "C46", "C54"],
              ["sense A 0.11 \u03a9 1%", "R20", "R26", "R32"],
              ["sense B 0.11 \u03a9 1%", "R21", "R27", "R33"],
              ["VREF top 33 k", "R22", "R28", "R34"],
@@ -1176,12 +1176,12 @@ def sheet_io():
     # ===================================================== zone A: endstops
     s.zone(46, 84, 780, 660, "ENDSTOP INPUTS \u2014 6 \u00d7 filtered, pulled "
                              "up, no clamp diodes, straight onto GPIO")
-    cells = [(60, 140, "J11", "E0", "38", "R40", "R46", "C55", "10 nF"),
-             (60, 330, "J12", "E1", "39", "R41", "R47", "C56", "10 nF"),
-             (60, 520, "J13", "E2", "40", "R42", "R48", "C57", "100 nF"),
-             (440, 140, "J14", "E3", "41", "R43", "R49", "C58", "100 nF"),
-             (440, 330, "J15", "E4", "13", "R44", "R50", "C59", "100 nF"),
-             (440, 520, "J16", "E5", "14", "R45", "R51", "C60", "100 nF")]
+    cells = [(60, 140, "J11", "E0", "38", "R40", "R46", "C55", "10 nF 100 V"),
+             (60, 330, "J12", "E1", "39", "R41", "R47", "C56", "10 nF 100 V"),
+             (60, 520, "J13", "E2", "40", "R42", "R48", "C57", "100 nF 50 V"),
+             (440, 140, "J14", "E3", "41", "R43", "R49", "C58", "100 nF 50 V"),
+             (440, 330, "J15", "E4", "13", "R44", "R50", "C59", "100 nF 50 V"),
+             (440, 520, "J16", "E5", "14", "R45", "R51", "C60", "100 nF 50 V")]
     for x0, y0, jref, net, gpio, rpu, rs, cref, cval in cells:
         s.conn(x0, y0, jref, "3P 2.54", ["3V3", "GND", "SIG"], 100,
                "right", 30)
@@ -1204,8 +1204,8 @@ def sheet_io():
     s.text(56, 706, "Dry contact SIG to GND, or a 3.3 V open-drain sensor fed "
                     "from pin 1: both idle high and pull low, so firmware "
                     "picks the type. E2-E5 debounce", "ts")
-    s.text(56, 720, "switches with 1 k + 100 nF (100 \u00b5s assert, 1 ms "
-                    "release on the 10 k). E0/E1 take 10 nF (10 \u00b5s / "
+    s.text(56, 720, "switches with 1 k + 100 nF 50 V (100 \u00b5s assert, 1 ms "
+                    "release on the 10 k). E0/E1 take 10 nF 100 V (10 \u00b5s / "
                     "100 \u00b5s) so a fork sensor's ~1 ms pulse survives.",
            "ts")
     s.text(56, 734, "The 1 k : 10 k divider adds 0.30 V, so V_OL must stay "
@@ -1224,7 +1224,7 @@ def sheet_io():
     s.res_h(1060, 259, "R52", "1 k", 70)
     s.line(1130, 259, 1170, 259)
     s.dot(1170, 259)
-    c61 = s.cap_v(1170, 275, "C61", "100 nF", 52)
+    c61 = s.cap_v(1170, 275, "C61", "100 nF 50 V", 52)
     s.line(1170, 259, 1170, 275)
     s.gnd(1170, c61["2"][1])
     s.line(1170, 259, 1210, 259)
@@ -1232,7 +1232,7 @@ def sheet_io():
     s.text(866, 384, "The board has one analogue input. GPIO3 is ADC1_CH2, "
                      "so it", "ts")
     s.text(866, 400, "can be read while WiFi is up \u2014 ADC2 cannot. "
-                     "1 k + 100 nF gives", "ts")
+                     "1 k + 100 nF 50 V gives", "ts")
     s.text(866, 416, "~100 \u00b5s settling, which is plenty for a tension "
                      "or pot reading.", "ts")
     s.text(866, 436, "No clamp diode here either \u2014 R52 and C61 are the "
@@ -1337,7 +1337,7 @@ def sheet_io():
             "open-drain versions sample at 20 Hz and can take 75 ms to "
             "report.",
             "Allegro A110x needs 3.8 V and will not run here. Decouple each "
-            "sensor at the sensor with 100 nF.",
+            "sensor at the sensor with 100 nF (no voltage constraint).",
             "A hall sensor that loses power reads as released, unlike an NC "
             "contact: configure the axis inverted in firmware if you want a",
             "cut cable to trip instead."])
