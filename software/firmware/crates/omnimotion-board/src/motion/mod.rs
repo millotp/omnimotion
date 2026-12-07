@@ -1,11 +1,12 @@
 pub mod homing;
+pub mod stall;
 pub mod stepper;
 pub mod supervisor;
 
 use embassy_time::{with_timeout, Duration};
 use omnimotion::{
     group_limits, AxisConfig, Lifecycle, Limits, PlanError, Planner, RotaryError, RotaryPeriod,
-    StepTiming, Trapezoid, UnitError, WriteGate, AXES, TICK_HZ,
+    StepTiming, UnitError, WriteGate, AXES, TICK_HZ,
 };
 
 use crate::storage::flash;
@@ -151,11 +152,6 @@ impl Motion {
         self.available_axes
     }
 
-    /// Physical counters maintained by the ISR, unaffected by logical zeroing.
-    pub fn raw_position(&self) -> [i64; AXES] {
-        stepper::position()
-    }
-
     pub fn step_timing(&self) -> StepTiming {
         stepper::step_timing()
     }
@@ -189,7 +185,7 @@ impl Motion {
         position_from(self.origin)
     }
 
-    /// The raw counters that read as zero: `position()` is `raw_position()` minus this.
+    /// The raw counters that read as zero: `position()` is [`raw_position`] minus this.
     pub fn origin(&self) -> [i64; AXES] {
         self.origin
     }
@@ -311,8 +307,8 @@ impl Motion {
 
         let (stop_base, mut seg_gen) = stepper::begin_move();
         let mut stopping = false;
-        let mut planner = Planner::new(delta, limits, TICK_HZ, Trapezoid)?;
-        let mut pending = planner.next().transpose()?;
+        let mut planner = Planner::new(delta, limits, TICK_HZ)?;
+        let mut pending = planner.next();
 
         loop {
             if aborted_since(abort_generation).await {
@@ -350,14 +346,7 @@ impl Motion {
                     }) => {
                         seg_gen = flushed_gen;
                         planner.stop_from_remaining(move_steps_left, rate);
-                        pending = match planner.next().transpose() {
-                            Ok(segment) => segment,
-                            Err(error) => {
-                                let drain = stepper::abort();
-                                stepper::await_abort(drain).await;
-                                return Err(error.into());
-                            }
-                        };
+                        pending = planner.next();
                     }
                 }
             }
@@ -371,14 +360,7 @@ impl Motion {
                         if aborted_since(abort_generation).await {
                             return Ok(Outcome::Aborted);
                         }
-                        pending = match planner.next().transpose() {
-                            Ok(segment) => segment,
-                            Err(error) => {
-                                let drain = stepper::abort();
-                                stepper::await_abort(drain).await;
-                                return Err(error.into());
-                            }
-                        };
+                        pending = planner.next();
                     }
                     Err(rejected) => {
                         pending = Some(rejected);

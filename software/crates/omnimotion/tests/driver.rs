@@ -1,19 +1,26 @@
-mod common;
-
 use std::collections::{HashMap, VecDeque};
-
-use common::Impatient;
 use std::convert::Infallible;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use embedded_hal_async::delay::DelayNs;
-use embedded_io::ErrorType;
-use embedded_io_async::{Read, Write};
+use embedded_io_async::{ErrorType, Read, Write};
+use omnimotion::devices::check::{DriverCheck, DriverSamples, Temperature};
+use omnimotion::devices::tmc2209::emulator::{StepDir, TmcEmulator};
 use omnimotion::devices::tmc2209::wire::{self, Pins, Request, GSTAT_FLAGS};
 use omnimotion::devices::tmc2209::{
     current_scale, current_scales, microstep_resolution, tstep_for_rate, Bus, ConfigError, Driver,
-    DriverConfig, Error, MicroStepResolution, R_SENSE, VERSION,
+    DriverConfig, DriverProblem, DriverStatus, Error, MicroStepResolution, ADDRESSES, R_SENSE,
+    VERSION,
 };
 use tmc2209::reg;
+
+/// A deadline that has always already passed: whatever is not on the wire
+/// already is not coming.
+struct Impatient;
+
+impl DelayNs for Impatient {
+    async fn delay_ns(&mut self, _ns: u32) {}
+}
 
 /// A timeout that never fires, so every test but the timeout one exercises the
 /// wire rather than the deadline.
@@ -241,24 +248,6 @@ fn setup_clears_sticky_global_status_flags() {
 }
 
 #[test]
-fn take_reset_reports_a_reset_once() {
-    let mut wire = Wire::new(0);
-    wire.registers.insert(reg::Address::GSTAT as u8, 0b001);
-    let mut bus = Bus::new(wire, Patient);
-
-    let (first, second) = pollster::block_on(async {
-        let mut driver = Driver::new(&mut bus, 0);
-        (
-            driver.take_reset().await.unwrap(),
-            driver.take_reset().await.unwrap(),
-        )
-    });
-
-    assert!(first);
-    assert!(!second);
-}
-
-#[test]
 fn setup_rejects_an_active_charge_pump_fault() {
     let mut wire = Wire::new(0);
     wire.registers.insert(reg::Address::GSTAT as u8, 0b100);
@@ -407,8 +396,9 @@ fn a_driver_with_no_shadow_yet_reads_chopconf_first() {
     let mut bus = bus(0);
 
     pollster::block_on(async {
+        // A low current needs the high-sensitivity vsense, so CHOPCONF changes.
         Driver::new(&mut bus, 0)
-            .set_microsteps(MicroStepResolution::from_microsteps(64))
+            .set_current(400.0, 200.0)
             .await
             .unwrap();
     });
@@ -421,7 +411,7 @@ fn a_driver_with_no_shadow_yet_reads_chopconf_first() {
     );
 
     let chopconf = reg::CHOPCONF(wire.registers[&(reg::Address::CHOPCONF as u8)]);
-    assert_eq!(chopconf.mres().number_of_microsteps(), 64);
+    assert!(chopconf.vsense());
     // The wire powers up with TOFF=3, which the read-modify-write must keep.
     assert_eq!(chopconf.toff(), 3);
 }
@@ -454,14 +444,6 @@ fn a_direct_chopconf_write_invalidates_the_shared_shadow() {
     );
     let chopconf = reg::CHOPCONF(wire.registers[&(reg::Address::CHOPCONF as u8)]);
     assert_eq!(chopconf.mres().number_of_microsteps(), 64);
-}
-
-#[test]
-fn tstep_tracks_the_step_rate() {
-    // 1000 steps/s at 1/16 is 16 000 microsteps/s at 1/256 resolution, and the
-    // driver clock is 12 MHz.
-    assert_eq!(tstep_for_rate(1_000.0, 16), Ok(750));
-    assert_eq!(tstep_for_rate(0.0, 16), Err(ConfigError::InvalidRate));
 }
 
 #[test]
@@ -549,7 +531,11 @@ fn invalid_address_and_configuration_are_rejected_without_writes() {
 }
 
 #[test]
-fn validated_microsteps_and_stallguard_inputs_reject_bad_values() {
+fn tstep_tracks_the_step_rate_and_rejects_bad_inputs() {
+    // 1000 steps/s at 1/16 is 16 000 microsteps/s at 1/256 resolution, and the
+    // driver clock is 12 MHz.
+    assert_eq!(tstep_for_rate(1_000.0, 16), Ok(750));
+    assert_eq!(tstep_for_rate(0.0, 16), Err(ConfigError::InvalidRate));
     assert!(matches!(
         microstep_resolution(3),
         Err(ConfigError::InvalidMicrosteps)
@@ -581,4 +567,107 @@ fn digital_current_control_is_enabled_after_current_is_bounded() {
         .position(|register| *register == reg::Address::GCONF as u8)
         .unwrap();
     assert!(currents < gconf);
+}
+
+fn emulated_bus() -> Bus<TmcEmulator, Impatient> {
+    Bus::new(TmcEmulator::new([true, true, false]), Impatient)
+}
+
+#[test]
+fn emulated_drivers_take_their_configuration_and_report_healthy() {
+    let mut bus = emulated_bus();
+    pollster::block_on(async {
+        for address in [ADDRESSES[0], ADDRESSES[1]] {
+            let mut driver = Driver::new(&mut bus, address);
+            assert_eq!(driver.version().await.unwrap(), VERSION);
+            driver.apply(&DriverConfig::default()).await.unwrap();
+            let status = driver.status().await.unwrap();
+            assert!(status.stst(), "the motor stands still");
+            assert!(!status.ot() && !status.otpw());
+            assert!(!status.s2ga() && !status.s2gb() && !status.s2vsa() && !status.s2vsb());
+            assert!(!status.ola() && !status.olb());
+        }
+        let empty = Driver::new(&mut bus, ADDRESSES[2]).version().await;
+        assert!(matches!(empty, Err(Error::NoReply)), "{empty:?}");
+    });
+}
+
+#[test]
+fn emulated_drivers_report_their_own_reset_once() {
+    let mut bus = emulated_bus();
+    pollster::block_on(async {
+        let mut first = Driver::new(&mut bus, ADDRESSES[0]);
+        assert!(first.take_reset().await.unwrap());
+        assert!(!first.take_reset().await.unwrap());
+        let mut second = Driver::new(&mut bus, ADDRESSES[1]);
+        assert!(second.take_reset().await.unwrap());
+    });
+}
+
+static LINES_HIGH: AtomicBool = AtomicBool::new(false);
+
+fn lines(_address: usize) -> StepDir {
+    let high = LINES_HIGH.load(Ordering::Relaxed);
+    StepDir {
+        step: high,
+        dir: high,
+    }
+}
+
+#[test]
+fn the_wiring_check_sees_the_lines_it_drives() {
+    let mut bus = Bus::new(
+        TmcEmulator::new([true, true, false]).with_pins(lines),
+        Impatient,
+    );
+    pollster::block_on(async {
+        for address in [ADDRESSES[0], ADDRESSES[1]] {
+            let mut driver = Driver::new(&mut bus, address);
+            LINES_HIGH.store(false, Ordering::Relaxed);
+            let low = driver.inputs().await.unwrap();
+            LINES_HIGH.store(true, Ordering::Relaxed);
+            let high = driver.inputs().await.unwrap();
+            LINES_HIGH.store(false, Ordering::Relaxed);
+            let global = driver.global_status().await.unwrap();
+            let status = driver.status().await.unwrap();
+
+            let check = DriverCheck::judge(
+                address,
+                &DriverSamples {
+                    low,
+                    high,
+                    mcu_diag: [false, false],
+                    global,
+                    status,
+                },
+            );
+            assert!(check.passed(), "driver {address}: {check:?}");
+            assert_eq!(check.temperature, Temperature::Normal);
+        }
+    });
+}
+
+#[test]
+fn driver_status_reports_the_worst_problem() {
+    const OTPW: u32 = 1 << 0;
+    const OT: u32 = 1 << 1;
+    const S2GA: u32 = 1 << 2;
+    const OLA: u32 = 1 << 6;
+    let status = |bits| DriverStatus::from_registers(0x21, reg::DRV_STATUS(bits));
+
+    assert!(status(0).connected);
+    assert_eq!(status(0).problem(), None);
+    assert!(status(OLA).open_load_a);
+    assert_eq!(status(OLA).problem(), None);
+
+    assert_eq!(DriverStatus::UNKNOWN.problem(), Some(DriverProblem::Silent));
+    assert_eq!(
+        status(OT | OTPW | S2GA).problem(),
+        Some(DriverProblem::Overtemperature)
+    );
+    assert_eq!(
+        status(OTPW | S2GA).problem(),
+        Some(DriverProblem::OvertemperatureWarning)
+    );
+    assert_eq!(status(S2GA).problem(), Some(DriverProblem::ShortCircuit));
 }

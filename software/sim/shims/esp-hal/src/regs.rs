@@ -303,7 +303,9 @@ impl CounterLo {
 
 impl CounterHi {
     pub fn read(&self) -> Read {
-        Read(omnimotion_sim::hal::timer(|t, now| (t.counter(now) >> 32) as u32))
+        Read(omnimotion_sim::hal::timer(|t, now| {
+            (t.counter(now) >> 32) as u32
+        }))
     }
 }
 

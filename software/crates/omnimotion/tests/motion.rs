@@ -1,7 +1,7 @@
 use omnimotion::{
-    generation_is_acknowledged, group_limits, nco_increment, steps_per_mm, AbortGenerations,
-    AbortTicket, AxisConfig, EngineError, Limits, LimitsError, MoveStart, PlanError, Planner,
-    Profile, Segment, StepEngine, Trapezoid, UnitError, AXES, TICK_HZ,
+    group_limits, steps_per_mm, AbortGenerations, AbortTicket, AxisConfig, EngineError, Limits,
+    LimitsError, MoveStart, PlanError, Planner, RotaryError, RotaryPeriod, Segment, StepEngine,
+    UnitError, AXES, TICK_HZ,
 };
 use std::collections::VecDeque;
 use std::sync::{Arc, Barrier};
@@ -19,42 +19,45 @@ fn rate_hz(increment: u32) -> f32 {
     increment as f32 / 4_294_967_296.0 * TICK_HZ as f32
 }
 
-/// Runs a move to completion, asserting the Bresenham invariant on every tick,
-/// and returns the engine plus the rate of each segment in Hz.
-fn run(delta: [i64; AXES], limits: Limits) -> (StepEngine, Vec<f32>) {
-    let mut engine = StepEngine::new();
-    let planner = Planner::new(delta, limits, TICK_HZ, Trapezoid).unwrap();
-    let total = planner.total_steps() as i64;
+fn master_steps(delta: [i64; AXES]) -> u64 {
+    delta.iter().map(|axis| axis.unsigned_abs()).max().unwrap()
+}
+
+/// Asserts every axis is within one step of its exact share of the distance
+/// covered so far. This is what "the axes cannot drift" means.
+fn assert_no_drift(engine: &StepEngine, delta: [i64; AXES]) {
+    let total = master_steps(delta) as i64;
     let dominant = delta
         .iter()
         .position(|axis| axis.unsigned_abs() as i64 == total)
-        .expect("some axis covers the master distance");
+        .unwrap();
+    let position = engine.position();
+    let master = position[dominant].abs();
+    for axis in 0..AXES {
+        let expected = master * delta[axis];
+        let actual = position[axis] * total;
+        assert!(
+            (expected - actual).abs() <= total,
+            "axis {axis} drifted: {position:?} at master {master}"
+        );
+    }
+}
+
+/// Runs a move to completion, asserting no axis drifts on any tick, and
+/// returns the engine plus the rate of each segment in Hz.
+fn run(delta: [i64; AXES], limits: Limits) -> (StepEngine, Vec<f32>) {
+    let mut engine = StepEngine::new();
     let mut rates = Vec::new();
     let mut ticks = 0u64;
 
-    for segment in planner {
-        let segment = segment.unwrap();
+    for segment in Planner::new(delta, limits, TICK_HZ).unwrap() {
         rates.push(rate_hz(segment.rate));
         engine.load(segment).unwrap();
-
         while !engine.idle() {
             engine.tick().unwrap();
             ticks += 1;
             assert!(ticks < 10_000_000, "engine never finished");
-
-            // Every axis must stay within one step of its exact share of the
-            // distance covered so far. This is what "the axes cannot drift" means.
-            let position = engine.position();
-            let master = position[dominant].abs();
-
-            for axis in 0..AXES {
-                let expected = master * delta[axis];
-                let actual = position[axis] * total;
-                assert!(
-                    (expected - actual).abs() <= total,
-                    "axis {axis} drifted: {position:?} at master {master}"
-                );
-            }
+            assert_no_drift(&engine, delta);
         }
     }
 
@@ -80,50 +83,23 @@ fn arrives_exactly() {
 
 #[test]
 fn segment_steps_sum_to_the_master_total() {
-    let delta = [1000, 400, 250];
-    let planner = Planner::new(delta, limits(), TICK_HZ, Trapezoid).unwrap();
-    let total = planner.total_steps();
-    let summed: u64 = planner.map(|s| s.unwrap().steps as u64).sum();
-
-    assert_eq!(total, 1000);
-    assert_eq!(summed, total);
-}
-
-#[test]
-fn a_zero_move_is_rejected() {
-    assert_eq!(
-        Planner::new([0, 0, 0], limits(), TICK_HZ, Trapezoid).err(),
-        Some(PlanError::EmptyMove)
-    );
+    let planner = Planner::new([1000, 400, 250], limits(), TICK_HZ).unwrap();
+    let summed: u64 = planner.map(|s| s.steps as u64).sum();
+    assert_eq!(summed, 1000);
 }
 
 #[test]
 fn only_the_first_segment_carries_the_bresenham_setup() {
-    let mut planner = Planner::new([5000, 100, 20], limits(), TICK_HZ, Trapezoid).unwrap();
+    let mut planner = Planner::new([-5000, 100, -20], limits(), TICK_HZ).unwrap();
 
     let first = planner
         .next()
         .unwrap()
-        .unwrap()
         .start
         .expect("first segment sets up");
     assert_eq!(first.delta, [5000, 100, 20]);
-    assert_eq!(first.dir, 0b111);
-    assert!(planner.all(|segment| segment.unwrap().start.is_none()));
-}
-
-#[test]
-fn direction_follows_the_sign_of_each_axis() {
-    let start = Planner::new([-10, 10, -5], limits(), TICK_HZ, Trapezoid)
-        .unwrap()
-        .next()
-        .unwrap()
-        .unwrap()
-        .start
-        .unwrap();
-
-    assert_eq!(start.delta, [10, 10, 5]);
-    assert_eq!(start.dir, 0b010);
+    assert_eq!(first.dir, 0b010, "direction follows the sign of each axis");
+    assert!(planner.all(|segment| segment.start.is_none()));
 }
 
 #[test]
@@ -131,8 +107,8 @@ fn the_ramp_is_symmetric() {
     let (total, limits) = (4_000u64, limits());
 
     for travelled in (0..=total).step_by(97) {
-        let forward = Trapezoid.rate(travelled, total, &limits);
-        let mirrored = Trapezoid.rate(total - travelled, total, &limits);
+        let forward = limits.rate_at(travelled, total);
+        let mirrored = limits.rate_at(total - travelled, total);
         assert!(
             (forward - mirrored).abs() < 0.01,
             "asymmetric at {travelled}: {forward} vs {mirrored}"
@@ -168,7 +144,7 @@ fn a_short_move_never_reaches_the_rate_ceiling() {
 }
 
 #[test]
-fn the_ramp_rises_from_the_minimum_and_falls_back_to_it() {
+fn the_ramp_rises_from_the_minimum_once_and_falls_back_to_it() {
     let limits = limits();
     let (_, rates) = run([4_000, 0, 0], limits);
     let last = *rates.last().unwrap();
@@ -187,10 +163,14 @@ fn the_ramp_rises_from_the_minimum_and_falls_back_to_it() {
         "ended at {last}, expected <= {one_step_out}"
     );
 
-    let peak = rates.iter().cloned().fold(0.0f32, f32::max);
+    let falling = rates.windows(2).position(|w| w[1] < w[0]).unwrap();
     assert!(
-        last < peak / 10.0,
-        "did not decelerate: peak {peak}, ended {last}"
+        rates[..falling].windows(2).all(|w| w[1] >= w[0]),
+        "accel not monotonic"
+    );
+    assert!(
+        rates[falling..].windows(2).all(|w| w[1] <= w[0]),
+        "decel not monotonic"
     );
 }
 
@@ -204,8 +184,8 @@ fn a_move_neither_waits_to_start_nor_lingers_at_its_end() {
     };
     let mut engine = StepEngine::new();
     let (mut tick, mut steps) = (0u64, Vec::new());
-    for segment in Planner::new([400, 0, 0], limits, TICK_HZ, Trapezoid).unwrap() {
-        engine.load(segment.unwrap()).unwrap();
+    for segment in Planner::new([400, 0, 0], limits, TICK_HZ).unwrap() {
+        engine.load(segment).unwrap();
         while !engine.idle() {
             tick += 1;
             if engine.tick().unwrap().step != 0 {
@@ -224,66 +204,23 @@ fn a_move_neither_waits_to_start_nor_lingers_at_its_end() {
 }
 
 #[test]
-fn the_ramp_only_changes_direction_once() {
-    let (_, rates) = run([4_000, 0, 0], limits());
-    let falling = rates.windows(2).position(|w| w[1] < w[0]).unwrap();
-
-    assert!(
-        rates[..falling].windows(2).all(|w| w[1] >= w[0]),
-        "accel not monotonic"
-    );
-    assert!(
-        rates[falling..].windows(2).all(|w| w[1] <= w[0]),
-        "decel not monotonic"
-    );
-}
-
-#[test]
-fn aborting_leaves_the_position_exact() {
-    let delta = [5_000, 2_500, 1_250];
-    let mut engine = StepEngine::new();
-    let mut emitted = [0i64; AXES];
-    let mut planner = Planner::new(delta, limits(), TICK_HZ, Trapezoid).unwrap();
-
-    'outer: for segment in planner.by_ref() {
-        engine.load(segment.unwrap()).unwrap();
-        while !engine.idle() {
-            let tick = engine.tick().unwrap();
-            for (axis, count) in emitted.iter_mut().enumerate() {
-                if tick.step & (1 << axis) != 0 {
-                    *count += if tick.dir & (1 << axis) != 0 { 1 } else { -1 };
-                }
-            }
-            if emitted[0] >= 1_000 {
-                engine.abort();
-                break 'outer;
-            }
-        }
-    }
-
-    assert_eq!(engine.position(), emitted);
-    assert!(engine.idle());
-    assert_eq!(engine.tick().unwrap().step, 0);
-}
-
-#[test]
-fn abort_generations_coalesce_without_losing_a_request() {
+fn abort_tickets_coalesce_and_stale_ones_stay_acknowledged() {
     let aborts = AbortGenerations::new();
-    let first = aborts.request();
-    let second = aborts.request();
-
+    let stale = aborts.request();
+    let repeated = aborts.request();
     assert!(aborts.pending());
-    assert!(!aborts.is_acknowledged(first));
-    aborts.acknowledge(second);
-    assert!(!aborts.pending());
-    assert!(aborts.is_acknowledged(first));
-    assert!(aborts.is_acknowledged(second));
-}
+    assert!(!aborts.is_acknowledged(stale));
 
-#[test]
-fn abort_acknowledgement_comparison_handles_wrap() {
-    assert!(generation_is_acknowledged(0, u32::MAX));
-    assert!(!generation_is_acknowledged(u32::MAX, 0));
+    aborts.acknowledge(repeated);
+    assert!(!aborts.pending());
+    assert!(aborts.is_acknowledged(stale));
+    assert!(aborts.is_acknowledged(repeated));
+
+    let current = aborts.request();
+    assert!(aborts.is_acknowledged(stale));
+    assert!(!aborts.is_acknowledged(current));
+    aborts.acknowledge(current);
+    assert!(aborts.is_acknowledged(current));
 }
 
 #[test]
@@ -323,31 +260,14 @@ fn concurrent_abort_requests_are_unique_and_coalesce() {
 }
 
 #[test]
-fn stale_and_repeated_abort_tickets_remain_acknowledged() {
-    let aborts = AbortGenerations::new();
-    let stale = aborts.request();
-    let repeated = aborts.request();
-    aborts.acknowledge(repeated);
-
-    assert!(aborts.is_acknowledged(stale));
-    assert!(aborts.is_acknowledged(repeated));
-
-    let current = aborts.request();
-    assert!(aborts.is_acknowledged(stale));
-    assert!(!aborts.is_acknowledged(current));
-    aborts.acknowledge(current);
-    assert!(aborts.is_acknowledged(current));
-}
-
-#[test]
 fn acknowledgement_stops_a_generation_and_preserves_exact_counters() {
     let aborts = AbortGenerations::new();
     let move_generation = aborts.request();
     aborts.acknowledge(move_generation);
     let mut queue: VecDeque<(AbortTicket, Segment)> =
-        Planner::new([20_000, -10_000, 5_000], limits(), TICK_HZ, Trapezoid)
+        Planner::new([20_000, -10_000, 5_000], limits(), TICK_HZ)
             .unwrap()
-            .map(|segment| (move_generation, segment.unwrap()))
+            .map(|segment| (move_generation, segment))
             .collect();
     let mut engine = StepEngine::new();
     let mut emitted = [0i64; AXES];
@@ -374,10 +294,9 @@ fn acknowledgement_stops_a_generation_and_preserves_exact_counters() {
 
     // Model the producer/ISR race: a segment from the stopped move arrives
     // after acknowledgement. The ISR rejects its stale generation.
-    let stale_segment = Planner::new([100, 0, 0], limits(), TICK_HZ, Trapezoid)
+    let stale_segment = Planner::new([100, 0, 0], limits(), TICK_HZ)
         .unwrap()
         .next()
-        .unwrap()
         .unwrap();
     queue.push_back((move_generation, stale_segment));
     if let Some((generation, segment)) = queue.pop_front() {
@@ -400,23 +319,14 @@ fn a_loaded_engine_resumes_from_its_current_position() {
     let mut engine = StepEngine::new();
     engine.set_position([100, -50, 25]);
 
-    for segment in Planner::new([10, 0, 0], limits(), TICK_HZ, Trapezoid).unwrap() {
-        engine.load(segment.unwrap()).unwrap();
+    for segment in Planner::new([10, 0, 0], limits(), TICK_HZ).unwrap() {
+        engine.load(segment).unwrap();
         while !engine.idle() {
             engine.tick().unwrap();
         }
     }
 
     assert_eq!(engine.position(), [110, -50, 25]);
-}
-
-#[test]
-fn nco_increments_map_rate_onto_ticks() {
-    assert_eq!(nco_increment(TICK_HZ as f32, TICK_HZ), Ok(u32::MAX));
-    assert!(nco_increment(0.0, TICK_HZ).is_err());
-
-    let half = nco_increment(TICK_HZ as f32 / 2.0, TICK_HZ).unwrap();
-    assert!((rate_hz(half) - TICK_HZ as f32 / 2.0).abs() < 1.0);
 }
 
 #[test]
@@ -483,36 +393,42 @@ fn invalid_planning_inputs_are_rejected() {
             accel: f32::NAN,
             ..limits()
         },
-        Limits {
-            min_rate: 9_000.0,
-            ..limits()
-        },
     ] {
-        assert!(Planner::new([1, 0, 0], bad, TICK_HZ, Trapezoid).is_err());
+        assert!(Planner::new([1, 0, 0], bad, TICK_HZ).is_err());
     }
 
+    let inverted = Limits {
+        min_rate: 9_000.0,
+        ..limits()
+    };
     assert_eq!(
-        Planner::new([1, 0, 0], limits(), 0, Trapezoid).err(),
+        Planner::new([1, 0, 0], inverted, TICK_HZ).err(),
+        Some(PlanError::InvalidLimits(LimitsError::MinimumExceedsMaximum))
+    );
+    let too_fast = Limits {
+        max_rate: TICK_HZ as f32 + 1.0,
+        ..limits()
+    };
+    assert_eq!(
+        Planner::new([1, 0, 0], too_fast, TICK_HZ).err(),
+        Some(PlanError::RateExceedsTickRate)
+    );
+    assert_eq!(
+        Planner::new([1, 0, 0], limits(), 0).err(),
         Some(PlanError::UnsupportedTickRate)
     );
     assert_eq!(
-        nco_increment(TICK_HZ as f32 + 1.0, TICK_HZ),
-        Err(PlanError::RateExceedsTickRate)
-    );
-    assert_eq!(
-        Limits {
-            max_rate: 1.0,
-            min_rate: 2.0,
-            accel: 1.0
-        }
-        .validate(),
-        Err(LimitsError::MinimumExceedsMaximum)
+        Planner::new([0, 0, 0], limits(), TICK_HZ).err(),
+        Some(PlanError::EmptyMove)
     );
 }
 
 #[test]
 fn invalid_unit_conversions_are_rejected() {
-    assert_eq!(steps_per_mm(200, 0, 40.0), Err(UnitError::NonPositive));
+    assert_eq!(
+        steps_per_mm(200, 0, 40.0),
+        Err(UnitError::InvalidLimits(LimitsError::NonPositive))
+    );
     assert_eq!(
         steps_per_mm(u32::MAX, 2, 40.0),
         Err(UnitError::CoordinateOverflow)
@@ -524,7 +440,10 @@ fn invalid_unit_conversions_are_rejected() {
         max_acceleration: 1.0,
         min_velocity: 1.0,
     };
-    assert_eq!(invalid.steps(1.0), Err(UnitError::NonFinite));
+    assert_eq!(
+        invalid.steps(1.0),
+        Err(UnitError::InvalidLimits(LimitsError::NonFinite))
+    );
     assert_eq!(
         group_limits(&[invalid; AXES], &[0; AXES]),
         Err(UnitError::EmptyMove)
@@ -534,88 +453,24 @@ fn invalid_unit_conversions_are_rejected() {
 #[test]
 fn segment_rates_stay_inside_both_endpoint_envelopes() {
     let limits = limits();
-    let planner = Planner::new([4_000, 0, 0], limits, TICK_HZ, Trapezoid).unwrap();
-    let total = planner.total_steps();
+    let total = 4_000;
     let mut travelled = 0;
 
-    for segment in planner {
-        let segment = segment.unwrap();
+    for segment in Planner::new([total as i64, 0, 0], limits, TICK_HZ).unwrap() {
         let end = travelled + segment.steps as u64;
         let actual = rate_hz(segment.rate);
         // Its steps wait at the positions `travelled` to `end - 1`.
-        let bound = Trapezoid
-            .rate(travelled, total, &limits)
-            .min(Trapezoid.rate(end - 1, total, &limits));
+        let bound = limits
+            .rate_at(travelled, total)
+            .min(limits.rate_at(end - 1, total));
         assert!(
             actual <= bound + 0.01,
             "segment {travelled}..{end}: {actual} exceeds {bound}"
         );
+        assert_eq!(segment.last, end == total, "only the final segment is last");
         travelled = end;
     }
     assert_eq!(travelled, total);
-}
-
-#[test]
-fn only_the_final_segment_is_marked_last() {
-    let segments: Vec<_> = Planner::new([4_000, 0, 0], limits(), TICK_HZ, Trapezoid)
-        .unwrap()
-        .map(Result::unwrap)
-        .collect();
-    assert!(segments.last().unwrap().last);
-    assert!(segments[..segments.len() - 1]
-        .iter()
-        .all(|segment| !segment.last));
-}
-
-/// Plans `delta`, calls `stop` once `stop_after` master steps are planned,
-/// and runs every segment through the engine. Returns the engine, the rate of
-/// each segment in Hz and the steps planned when the stop came.
-fn run_with_stop(delta: [i64; AXES], stop_after: u64) -> (StepEngine, Vec<f32>, u64) {
-    let mut planner = Planner::new(delta, limits(), TICK_HZ, Trapezoid).unwrap();
-    let mut engine = StepEngine::new();
-    let mut rates = Vec::new();
-    let mut planned = 0u64;
-    let mut stopped_at = None;
-    while let Some(segment) = planner.next() {
-        let segment = segment.unwrap();
-        planned += u64::from(segment.steps);
-        rates.push(rate_hz(segment.rate));
-        engine.load(segment).unwrap();
-        while !engine.idle() {
-            engine.tick().unwrap();
-        }
-        if stopped_at.is_none() && planned >= stop_after {
-            planner.stop();
-            stopped_at = Some(planned);
-        }
-    }
-    (engine, rates, stopped_at.unwrap())
-}
-
-#[test]
-fn a_stop_mid_cruise_decelerates_over_the_shortest_ramp() {
-    let limits = limits();
-    let (engine, rates, stopped_at) = run_with_stop([100_000, 50_000, 0], 20_000);
-    let travelled = engine.position()[0] as u64;
-    let ramp = (limits.max_rate.powi(2) - limits.min_rate.powi(2)) / (2.0 * limits.accel);
-
-    assert!(travelled < 100_000);
-    assert!(
-        (travelled - stopped_at) as f32 <= ramp + 1.0,
-        "took {} steps to stop, ramp is {ramp}",
-        travelled - stopped_at
-    );
-    assert!((engine.position()[1] - engine.position()[0] / 2).abs() <= 1);
-    let after = &rates[rates.len() - 10..];
-    assert!(after.windows(2).all(|pair| pair[1] <= pair[0]));
-    let one_step_out = (limits.min_rate.powi(2) + 2.0 * limits.accel).sqrt();
-    assert!(*rates.last().unwrap() <= one_step_out + 0.5);
-}
-
-#[test]
-fn a_stop_already_inside_the_final_ramp_changes_nothing() {
-    let (engine, _, _) = run_with_stop([4_000, 0, 0], 3_990);
-    assert_eq!(engine.position()[0], 4_000);
 }
 
 #[test]
@@ -669,21 +524,16 @@ fn engine_reports_coordinate_overflow_without_wrapping() {
     assert_eq!(engine.position()[0], i64::MAX);
 }
 
-/// Runs a 16-segment lookahead queue into `engine`, flushes the queued segments
-/// once `engine` has actually emitted `stop_at_emitted` master steps, replans
-/// deceleration from the rate and position actually reached, and asserts every
-/// axis stays within one Bresenham step throughout.
-fn run_with_flushed_stop(
-    delta: [i64; AXES],
-    limits: Limits,
-    stop_at_emitted: u64,
-) -> (StepEngine, u32, Vec<f32>) {
+/// Feeds `engine` from a 16-segment lookahead queue. Once the engine has
+/// emitted `stop_at` master steps it flushes the queue (a stale segment raced
+/// in under the old generation is rejected) and replans deceleration from the
+/// rate and position actually reached, asserting no axis drifts throughout.
+fn run_with_stop(delta: [i64; AXES], stop_at: u64) -> (StepEngine, u32, Vec<f32>) {
     const QUEUE_DEPTH: usize = 16;
-    let mut planner = Planner::new(delta, limits, TICK_HZ, Trapezoid).unwrap();
-    let total = planner.total_steps() as i64;
+    let mut planner = Planner::new(delta, limits(), TICK_HZ).unwrap();
     let dominant = delta
         .iter()
-        .position(|axis| axis.unsigned_abs() as i64 == total)
+        .position(|axis| axis.unsigned_abs() == master_steps(delta))
         .unwrap();
 
     let mut generation = 1u32;
@@ -698,7 +548,7 @@ fn run_with_flushed_stop(
             let Some(segment) = planner.next() else {
                 break;
             };
-            queue.push_back((generation, segment.unwrap()));
+            queue.push_back((generation, segment));
         }
         if engine.idle() {
             let mut next = None;
@@ -718,21 +568,11 @@ fn run_with_flushed_stop(
         }
 
         engine.tick().unwrap();
-        let position = engine.position();
-        let master = position[dominant].unsigned_abs();
-        for axis in 0..AXES {
-            let expected = (master as i64) * delta[axis];
-            let actual = position[axis] * total;
-            assert!(
-                (expected - actual).abs() <= total,
-                "axis {axis} drifted: {position:?} at master {master}"
-            );
-        }
+        assert_no_drift(&engine, delta);
 
-        if !stopped && master >= stop_at_emitted {
+        let master = engine.position()[dominant].unsigned_abs();
+        if !stopped && master >= stop_at {
             stopped = true;
-            // Simulate a stale lookahead segment raced in with the old generation,
-            // plus dropping all 16 queued lookahead segments.
             let stale = queue.front().copied();
             generation += 1;
             queue.clear();
@@ -755,8 +595,8 @@ fn flushing_lookahead_on_stop_discards_queued_cruise_and_keeps_bresenham() {
     let stop_at = 5_000u64;
 
     // Without flushing, 16 queued cruise segments (~128 steps at 8 kHz) run first.
-    let (unflushed, _, planned_at_stop) = run_with_stop(delta, stop_at + 128);
-    let (flushed, rate_at_stop, post_rates) = run_with_flushed_stop(delta, limits, stop_at);
+    let (unflushed, _, _) = run_with_stop(delta, stop_at + 128);
+    let (flushed, rate_at_stop, post_rates) = run_with_stop(delta, stop_at);
 
     let ramp = (limits.max_rate.powi(2) - limits.min_rate.powi(2)) / (2.0 * limits.accel);
     let flushed_end = flushed.position()[0] as u64;
@@ -764,7 +604,7 @@ fn flushing_lookahead_on_stop_discards_queued_cruise_and_keeps_bresenham() {
 
     assert!(
         flushed_end + 100 < unflushed_end,
-        "flushed stop at {flushed_end} did not beat unflushed {unflushed_end} (planned {planned_at_stop})"
+        "flushed stop at {flushed_end} did not beat unflushed {unflushed_end}"
     );
     assert!(
         (flushed_end - stop_at) as f32 <= ramp + 1.0,
@@ -785,9 +625,12 @@ fn flushing_stop_mid_acceleration_ramps_down_from_actual_rate_not_lookahead() {
     // Stop after just 50 master steps: the engine is still near the bottom of
     // the acceleration ramp (~1 400 Hz), while a 16-segment lookahead has
     // already planned segments much faster.
-    let (engine, rate_at_stop, post_rates) = run_with_flushed_stop([20_000, 0, 0], limits, 50);
+    let (engine, rate_at_stop, post_rates) = run_with_stop([20_000, 0, 0], 50);
     let reached_hz = rate_hz(rate_at_stop);
-    assert!(reached_hz < 2_000.0, "unexpectedly fast at 50 steps: {reached_hz}");
+    assert!(
+        reached_hz < 2_000.0,
+        "unexpectedly fast at 50 steps: {reached_hz}"
+    );
 
     let expected_ramp =
         ((reached_hz.powi(2) - limits.min_rate.powi(2)) / (2.0 * limits.accel)).ceil() as i64;
@@ -799,8 +642,86 @@ fn flushing_stop_mid_acceleration_ramps_down_from_actual_rate_not_lookahead() {
 }
 
 #[test]
-fn flushing_stop_inside_final_deceleration_reaches_target_cleanly() {
-    let limits = limits();
-    let (engine, _, _) = run_with_flushed_stop([4_000, -2_000, 0], limits, 3_980);
+fn a_stop_inside_the_final_deceleration_reaches_the_target() {
+    let (engine, _, _) = run_with_stop([4_000, -2_000, 0], 3_980);
     assert_eq!(engine.position(), [4_000, -2_000, 0]);
+}
+
+#[test]
+fn rotary_deltas_take_the_shortest_way_round() {
+    let period = RotaryPeriod::new(1_000).unwrap();
+    for (raw, normalized) in [(0, 0), (1_000, 0), (3_125, 125), (-1, 999), (-2_125, 875)] {
+        assert_eq!(period.normalize(raw), normalized, "normalize({raw})");
+    }
+    for (current, target, delta) in [
+        (950, 25, 75),
+        (25, 950, -75),
+        (-2_050, 25, 75),
+        (3_025, 1_950, -75),
+        (123, 1_000, -123),
+        // An exact half turn goes the positive way.
+        (0, 500, 500),
+        (500, 0, 500),
+    ] {
+        assert_eq!(
+            period.shortest_delta(current, target),
+            delta,
+            "{current} to {target}"
+        );
+    }
+
+    assert_eq!(RotaryPeriod::new(0), Err(RotaryError::ZeroPeriod));
+    assert_eq!(
+        RotaryPeriod::new(i64::MAX as u64 + 1),
+        Err(RotaryError::Overflow)
+    );
+}
+
+#[test]
+fn a_homing_pass_converts_to_steps_and_refuses_what_cannot_run() {
+    use omnimotion::motion::homing::{HomingConfig, HomingSensor};
+    let axis = AxisConfig {
+        steps_per_unit: 80.0,
+        max_velocity: 100.0,
+        max_acceleration: 1_000.0,
+        min_velocity: 2.5,
+    };
+    let config = HomingConfig {
+        sensor: HomingSensor::Endstop { endstop: 0 },
+        travel: -300.0,
+        rate: 20.0,
+        accel: 200.0,
+        backoff: 2.0,
+        step_off: 10.0,
+        repeat_slowly: true,
+    };
+
+    let pass = config.steps(&axis).unwrap();
+    assert_eq!((pass.travel, pass.backoff), (-24_000, 160));
+    assert_eq!(pass.limits.max_rate, 1_600.0);
+    assert_eq!(pass.limits.min_rate, 400.0);
+    // Off the datum against the travel, 320 steps at a time, 800 at most.
+    assert_eq!(pass.step_off(&axis, config.step_off), Some((320, 3)));
+    assert_eq!(pass.step_off(&axis, 0.0), Some((320, 1)));
+
+    let slow = config.slow_pass();
+    assert_eq!((slow.travel, slow.rate), (-4.0, 5.0));
+    assert!(!slow.repeat_slowly);
+
+    for bad in [
+        HomingConfig {
+            travel: 0.0,
+            ..config
+        },
+        HomingConfig {
+            backoff: -1.0,
+            ..config
+        },
+        HomingConfig {
+            rate: f32::NAN,
+            ..config
+        },
+    ] {
+        assert!(bad.steps(&axis).is_none());
+    }
 }

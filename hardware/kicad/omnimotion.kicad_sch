@@ -179,7 +179,7 @@
 		)
 		(uuid "1c1fb535-b077-4e4d-af90-057df3b8f4f8")
 	)
-	(text "Rev A.1  •  ESP32-S3  •  12–24 V input  •  Three TMC2209 channels"
+	(text "Rev B  •  ESP32-S3  •  12–24 V input  •  Three TMC2209 channels"
 		(at 26 27.5 0)
 		(effects
 			(font

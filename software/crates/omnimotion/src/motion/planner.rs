@@ -1,9 +1,64 @@
-use crate::motion::profile::{Limits, LimitsError, Profile};
+use libm::sqrtf;
+
 use crate::{AxisMask, AXES};
 
 /// Short enough that the rate tracks the ramp, long enough that a 16-deep queue
 /// covers plenty of lookahead.
 const SLICE_SECONDS: f32 = 0.001;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LimitsError {
+    NonFinite,
+    NonPositive,
+    MinimumExceedsMaximum,
+}
+
+/// Master step rate limits, in steps per second and steps per second squared.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Limits {
+    pub max_rate: f32,
+    /// The rate a move starts and stops at; a stepper can jump to this unramped.
+    pub min_rate: f32,
+    pub accel: f32,
+}
+
+impl Limits {
+    pub fn validate(&self) -> Result<(), LimitsError> {
+        check_rates(&[self.max_rate, self.accel], self.min_rate, self.max_rate)
+    }
+
+    /// The trapezoid's rate `travelled` steps into a move of `total`.
+    pub fn rate_at(&self, travelled: u64, total: u64) -> f32 {
+        let remaining = total.saturating_sub(travelled);
+        let start = self.min_rate * self.min_rate;
+
+        // v² = v0² + 2as, forwards from the start and backwards from the end. The
+        // lower of the two is the cruise plateau, or a triangle if they cross
+        // below max_rate.
+        let accelerating = sqrtf(start + 2.0 * self.accel * travelled as f32);
+        let decelerating = sqrtf(start + 2.0 * self.accel * remaining as f32);
+
+        accelerating
+            .min(decelerating)
+            .min(self.max_rate)
+            .max(self.min_rate)
+    }
+}
+
+/// `values`, `min` and `max` all finite and positive, and `min` at most `max`.
+pub(crate) fn check_rates(values: &[f32], min: f32, max: f32) -> Result<(), LimitsError> {
+    let all = || values.iter().chain([&min, &max]);
+    if !all().all(|value| value.is_finite()) {
+        return Err(LimitsError::NonFinite);
+    }
+    if !all().all(|&value| value > 0.0) {
+        return Err(LimitsError::NonPositive);
+    }
+    if min > max {
+        return Err(LimitsError::MinimumExceedsMaximum);
+    }
+    Ok(())
+}
 
 /// The Bresenham parameters of a move, carried by its first segment.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -32,8 +87,7 @@ pub enum PlanError {
 
 /// Slices a move into segments of constant rate. The step counts always sum to
 /// the master step total, so position is exact however the rates round.
-pub struct Planner<P> {
-    profile: P,
+pub struct Planner {
     limits: Limits,
     tick_hz: u32,
     original_total: u64,
@@ -42,13 +96,8 @@ pub struct Planner<P> {
     start: Option<MoveStart>,
 }
 
-impl<P: Profile> Planner<P> {
-    pub fn new(
-        delta: [i64; AXES],
-        limits: Limits,
-        tick_hz: u32,
-        profile: P,
-    ) -> Result<Self, PlanError> {
+impl Planner {
+    pub fn new(delta: [i64; AXES], limits: Limits, tick_hz: u32) -> Result<Self, PlanError> {
         limits.validate().map_err(PlanError::InvalidLimits)?;
         if tick_hz == 0 {
             return Err(PlanError::UnsupportedTickRate);
@@ -72,7 +121,6 @@ impl<P: Profile> Planner<P> {
         }
 
         Ok(Self {
-            profile,
             limits,
             tick_hz,
             original_total: total,
@@ -80,17 +128,6 @@ impl<P: Profile> Planner<P> {
             travelled: 0,
             start: Some(MoveStart { delta: steps, dir }),
         })
-    }
-
-    pub fn total_steps(&self) -> u64 {
-        self.total
-    }
-
-    /// Ends the move as soon as the ramp allows from the planner's current
-    /// cursor.
-    pub fn stop(&mut self) {
-        let rate = self.profile.rate(self.travelled, self.total, &self.limits);
-        self.plan_deceleration(self.travelled, rate);
     }
 
     /// Discards lookahead beyond the master steps the engine has actually
@@ -105,13 +142,8 @@ impl<P: Profile> Planner<P> {
             self.total = self.original_total;
             return;
         }
-        let rate = nco_rate_hz(nco_rate, self.tick_hz);
-        self.plan_deceleration(travelled, rate);
-    }
-
-    fn plan_deceleration(&mut self, travelled: u64, rate_hz: f32) {
         let floor = self.limits.min_rate;
-        let current = rate_hz.clamp(floor, self.limits.max_rate);
+        let current = nco_rate_hz(nco_rate, self.tick_hz).clamp(floor, self.limits.max_rate);
         // Cap the ceiling at the rate actually reached so ceiling rounding of
         // `stopping` never steps faster than the interrupted slice.
         self.limits.max_rate = current;
@@ -122,10 +154,10 @@ impl<P: Profile> Planner<P> {
     }
 }
 
-impl<P: Profile> Iterator for Planner<P> {
-    type Item = Result<Segment, PlanError>;
+impl Iterator for Planner {
+    type Item = Segment;
 
-    fn next(&mut self) -> Option<Self::Item> {
+    fn next(&mut self) -> Option<Segment> {
         let remaining = self.total - self.travelled;
         if remaining == 0 {
             return None;
@@ -137,54 +169,29 @@ impl<P: Profile> Iterator for Planner<P> {
         // `travelled + steps - 1`. Sampling `travelled + steps`, the stopping
         // point of a final slice, would hold the move's last step for a whole
         // interval at `min_rate`.
-        let start_rate = self.profile.rate(self.travelled, self.total, &self.limits);
+        let start_rate = self.limits.rate_at(self.travelled, self.total);
         let steps = ((start_rate * SLICE_SECONDS) as u64)
             .clamp(1, remaining)
             .min(u32::MAX as u64);
-        let end_rate = self
-            .profile
-            .rate(self.travelled + steps - 1, self.total, &self.limits);
+        let end_rate = self.limits.rate_at(self.travelled + steps - 1, self.total);
         // The lower endpoint prevents a constant-rate slice overshooting the ramp.
-        let rate = match (
-            nco_increment(start_rate, self.tick_hz),
-            nco_increment(end_rate, self.tick_hz),
-        ) {
-            (Ok(start), Ok(end)) => start.min(end),
-            (Err(error), _) | (_, Err(error)) => {
-                self.travelled = self.total;
-                return Some(Err(error));
-            }
-        };
+        let rate = nco_increment(start_rate.min(end_rate), self.tick_hz);
         self.travelled += steps;
 
-        Some(Ok(Segment {
+        Some(Segment {
             rate,
             steps: steps as u32,
             start: self.start.take(),
             last: self.travelled == self.total,
-        }))
+        })
     }
 }
 
-pub fn nco_increment(rate_hz: f32, tick_hz: u32) -> Result<u32, PlanError> {
-    if tick_hz == 0 {
-        return Err(PlanError::UnsupportedTickRate);
-    }
-    if !rate_hz.is_finite() || rate_hz <= 0.0 {
-        return Err(PlanError::InvalidLimits(if rate_hz.is_finite() {
-            LimitsError::NonPositive
-        } else {
-            LimitsError::NonFinite
-        }));
-    }
-    if rate_hz > tick_hz as f32 {
-        return Err(PlanError::RateExceedsTickRate);
-    }
-
+fn nco_increment(rate_hz: f32, tick_hz: u32) -> u32 {
     let increment = rate_hz as f64 / tick_hz as f64 * 4_294_967_296.0;
-    Ok(increment.clamp(1.0, u32::MAX as f64) as u32)
+    increment.clamp(1.0, u32::MAX as f64) as u32
 }
 
-pub fn nco_rate_hz(increment: u32, tick_hz: u32) -> f32 {
+fn nco_rate_hz(increment: u32, tick_hz: u32) -> f32 {
     (increment as f64 / 4_294_967_296.0 * tick_hz as f64) as f32
 }

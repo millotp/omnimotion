@@ -1,14 +1,17 @@
-use crate::motion::profile::{check_rates, Limits, LimitsError};
+use crate::motion::planner::{check_rates, Limits, LimitsError};
 use crate::AXES;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum UnitError {
-    NonFinite,
-    NonPositive,
-    MinimumExceedsMaximum,
+    InvalidLimits(LimitsError),
     CoordinateOverflow,
     EmptyMove,
-    InvalidLimits(LimitsError),
+}
+
+impl From<LimitsError> for UnitError {
+    fn from(error: LimitsError) -> Self {
+        Self::InvalidLimits(error)
+    }
 }
 
 /// Per-axis calibration and limits, in whatever unit the axis uses: millimetres
@@ -30,18 +33,14 @@ impl AxisConfig {
             &[self.steps_per_unit, self.max_acceleration],
             self.min_velocity,
             self.max_velocity,
-        )
-        .map_err(|error| match error {
-            LimitsError::NonFinite => UnitError::NonFinite,
-            LimitsError::NonPositive => UnitError::NonPositive,
-            LimitsError::MinimumExceedsMaximum => UnitError::MinimumExceedsMaximum,
-        })
+        )?;
+        Ok(())
     }
 
     pub fn steps(&self, units: f32) -> Result<i64, UnitError> {
         self.validate()?;
         if !units.is_finite() {
-            return Err(UnitError::NonFinite);
+            return Err(LimitsError::NonFinite.into());
         }
         let steps = libm::round(units as f64 * self.steps_per_unit as f64);
         const I64_MAX_EXCLUSIVE: f64 = 9_223_372_036_854_775_808.0;
@@ -67,7 +66,7 @@ impl AxisConfig {
             min_rate: self.min_velocity * self.steps_per_unit,
             accel: self.max_acceleration * self.steps_per_unit,
         };
-        limits.validate().map_err(UnitError::InvalidLimits)?;
+        limits.validate()?;
         Ok(limits)
     }
 }
@@ -77,12 +76,11 @@ pub fn steps_per_mm(
     microsteps: u32,
     mm_per_rev: f32,
 ) -> Result<f32, UnitError> {
-    if full_steps_per_rev == 0 || microsteps == 0 || !mm_per_rev.is_finite() || mm_per_rev <= 0.0 {
-        return Err(if mm_per_rev.is_finite() {
-            UnitError::NonPositive
-        } else {
-            UnitError::NonFinite
-        });
+    if !mm_per_rev.is_finite() {
+        return Err(LimitsError::NonFinite.into());
+    }
+    if full_steps_per_rev == 0 || microsteps == 0 || mm_per_rev <= 0.0 {
+        return Err(LimitsError::NonPositive.into());
     }
     let product = full_steps_per_rev
         .checked_mul(microsteps)
@@ -124,6 +122,49 @@ pub fn group_limits(
         limits.accel = limits.accel.min(axis.accel * scale);
     }
 
-    limits.validate().map_err(UnitError::InvalidLimits)?;
+    limits.validate()?;
     Ok(limits)
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RotaryError {
+    ZeroPeriod,
+    Overflow,
+}
+
+/// A rotary period that can always be represented by signed motion counters.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct RotaryPeriod(i64);
+
+impl RotaryPeriod {
+    pub fn new(steps: u64) -> Result<Self, RotaryError> {
+        if steps == 0 {
+            return Err(RotaryError::ZeroPeriod);
+        }
+        let steps = i64::try_from(steps).map_err(|_| RotaryError::Overflow)?;
+        Ok(Self(steps))
+    }
+
+    pub const fn steps(self) -> i64 {
+        self.0
+    }
+
+    /// Maps an unbounded signed counter into `0..period`.
+    pub fn normalize(self, raw: i64) -> i64 {
+        raw.rem_euclid(self.0)
+    }
+
+    /// Returns the shortest signed delta to an absolute modulo target.
+    ///
+    /// An exact half turn is resolved in the positive direction.
+    pub fn shortest_delta(self, current: i64, target: i64) -> i64 {
+        let current = self.normalize(current);
+        let target = self.normalize(target);
+        let forward = (target - current).rem_euclid(self.0);
+        if forward <= self.0 / 2 {
+            forward
+        } else {
+            forward - self.0
+        }
+    }
 }

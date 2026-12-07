@@ -3,9 +3,9 @@ use core::cell::Cell;
 use embassy_futures::select::{select, Either};
 use embassy_time::{Duration, Timer};
 use omnimotion::devices::endstop::{EndstopKind, EndstopRole};
-use omnimotion::devices::tmc2209::{
-    tstep_for_rate, Driver, DriverConfig, DriverStatus, Error, ADDRESSES,
-};
+use omnimotion::devices::tmc2209::{Driver, DriverConfig, DriverStatus, Error, ADDRESSES};
+use omnimotion::motion::homing::PassSteps;
+pub use omnimotion::motion::homing::{Homed, HomingConfig, HomingSensor};
 use omnimotion::{Limits, AXES};
 
 use crate::motion::stepper;
@@ -16,72 +16,6 @@ use crate::{Board, TmcDriver, TmcError};
 /// The driver's stall flag may still be set from the previous move, so nothing
 /// may move for this long before a StallGuard pass starts.
 const SETTLE: Duration = Duration::from_secs(2);
-
-/// What ends a homing pass.
-#[derive(Clone, Copy, Debug)]
-pub enum HomingSensor {
-    /// Driver load measurement on DIAG. Needs a hard end of travel to push
-    /// against, so it cannot home an axis that turns without limit.
-    StallGuard {
-        /// Reduced current improves StallGuard sensitivity.
-        current_ma: f32,
-        /// 255 is most sensitive, 0 least.
-        threshold: u8,
-    },
-    /// A switch or hall sensor on one of J11-J16, wired as
-    /// `EndstopRole::Reference`.
-    Endstop { endstop: usize },
-}
-
-/// Distances and rates are in the axis's own units, as for every other move.
-#[derive(Clone, Copy, Debug)]
-pub struct HomingConfig {
-    pub sensor: HomingSensor,
-    /// Signed travel budget; its sign is the direction of the pass.
-    pub travel: f32,
-    /// Units per second.
-    pub rate: f32,
-    /// Units per second squared.
-    pub accel: f32,
-    /// Distance to back off the stop, opposite the travel direction. The axis
-    /// zeroes here, not on the stop.
-    pub backoff: f32,
-    /// The furthest an axis that starts on its endstop datum may step off it,
-    /// against the travel, twice the backoff at a time until it clears. Twice
-    /// the backoff or less is a single step. A rotary axis whose sensor reads
-    /// a wide stretch needs more; a linear axis should not step far toward
-    /// whatever lies the other way.
-    pub step_off: f32,
-    /// Once found, run `slow_pass` too, for an edge that repeats better than a
-    /// fast approach gives.
-    pub repeat_slowly: bool,
-}
-
-impl HomingConfig {
-    /// From the zero this pass leaves, back to the stop at a quarter of the
-    /// rate over twice the backoff, zeroing again.
-    pub fn slow_pass(&self) -> Self {
-        Self {
-            travel: 2.0 * self.backoff * self.travel.signum(),
-            rate: self.rate / 4.0,
-            repeat_slowly: false,
-            ..*self
-        }
-    }
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Homed {
-    /// Reached the stop and the axis is now zeroed.
-    Found {
-        /// How far the zero moved, in steps: the new origin minus the old.
-        /// Meaningless for an axis not homed since boot.
-        shift: i64,
-    },
-    /// Ran the whole travel budget without the sensor triggering. The outputs
-    /// are left disabled; `Board::enable` turns them back on.
-    NotFound,
-}
 
 #[derive(Debug)]
 pub enum HomingError {
@@ -123,16 +57,6 @@ async fn fail_safe(
     Err(error)
 }
 
-async fn restore(driver: &mut TmcDriver<'_>, run_config: &DriverConfig, armed: bool) -> bool {
-    if !armed {
-        return true;
-    }
-    let config = driver.apply(run_config).await;
-    let stall = driver.set_stallguard_threshold(0).await;
-    let velocity_gate = driver.set_coolstep_threshold(0).await;
-    config.is_ok() && stall.is_ok() && velocity_gate.is_ok()
-}
-
 async fn arm_stallguard(
     driver: &mut TmcDriver<'_>,
     rate: f32,
@@ -144,16 +68,11 @@ async fn arm_stallguard(
     // mid-homing makes StallGuard erratic.
     driver.set_current(current_ma, current_ma).await?;
     // StallGuard4 only measures in StealthChop, so the pass forces it at every
-    // velocity. `restore` reapplies the normal run configuration afterwards.
+    // velocity. `Driver::restore` reapplies the normal run configuration afterwards.
     driver.set_spreadcycle(false).await?;
     driver.set_stealthchop_threshold(0).await?;
     driver.set_stallguard_threshold(threshold).await?;
-    // StallGuard is velocity gated. Arming from half the homing rate keeps the
-    // ramp from tripping it early.
-    let coolstep_threshold =
-        tstep_for_rate(rate / 2.0, microsteps).map_err(Error::InvalidConfiguration)?;
-    driver.set_coolstep_threshold(coolstep_threshold).await?;
-    Ok(())
+    driver.gate_stallguard(rate, microsteps).await
 }
 
 impl Board {
@@ -190,28 +109,14 @@ impl Board {
     }
 }
 
-/// The pass's travel and backoff in steps, and its rate limits.
 fn pass_steps(
     motion: &Motion,
     axis: usize,
     config: &HomingConfig,
-) -> Result<(i64, i64, Limits), HomingError> {
-    let axis_config = motion.config(axis)?;
-    let travel_steps = axis_config
-        .steps(config.travel)
-        .map_err(MotionError::from)?;
-    let backoff_steps = axis_config
-        .steps(config.backoff)
-        .map_err(MotionError::from)?;
-    let limits = Limits {
-        max_rate: config.rate * axis_config.steps_per_unit,
-        min_rate: config.rate * axis_config.steps_per_unit / 4.0,
-        accel: config.accel * axis_config.steps_per_unit,
-    };
-    if travel_steps == 0 || backoff_steps <= 0 || limits.validate().is_err() {
-        return Err(HomingError::InvalidConfiguration);
-    }
-    Ok((travel_steps, backoff_steps, limits))
+) -> Result<PassSteps, HomingError> {
+    config
+        .steps(&motion.config(axis)?)
+        .ok_or(HomingError::InvalidConfiguration)
 }
 
 /// Homing cannot start on its reference, so step off it first, at the axis's
@@ -227,16 +132,11 @@ async fn step_off(
     if !faults.endstop_asserted(endstop) {
         return Ok(());
     }
-    let (travel_steps, backoff_steps, _) = pass_steps(motion, axis, config)?;
-    let budget = motion
-        .config(axis)?
-        .steps(config.step_off)
-        .map_err(MotionError::from)?
-        .unsigned_abs();
-    let increment = 2 * backoff_steps;
-    let increments = budget.div_ceil(increment.unsigned_abs()).max(1);
+    let (step, increments) = pass_steps(motion, axis, config)?
+        .step_off(&motion.config(axis)?, config.step_off)
+        .ok_or(HomingError::InvalidConfiguration)?;
     let mut away = [0i64; AXES];
-    away[axis] = -increment * travel_steps.signum();
+    away[axis] = step;
     for _ in 0..increments {
         match select(motion.move_by(away), faults.wait_for_fault()).await {
             Either::First(Ok(Outcome::Completed)) => {}
@@ -262,7 +162,11 @@ async fn pass(
     config: &HomingConfig,
     run_config: &DriverConfig,
 ) -> Result<bool, HomingError> {
-    let (travel_steps, backoff_steps, limits) = pass_steps(motion, axis, config)?;
+    let PassSteps {
+        travel: travel_steps,
+        backoff: backoff_steps,
+        limits,
+    } = pass_steps(motion, axis, config)?;
     let trigger = match config.sensor {
         HomingSensor::StallGuard { .. } => HomingTrigger::Diag(axis),
         HomingSensor::Endstop { endstop } => {
@@ -292,7 +196,7 @@ async fn pass(
         limits,
     };
     let approach = approach(motion, driver, faults, &plan, run_config).await;
-    let restored = restore(driver, run_config, plan.stallguard()).await;
+    let restored = !plan.stallguard() || driver.restore(run_config).await.is_ok();
     let tripped_at = match approach {
         Ok(tripped_at) => tripped_at,
         Err(Interrupted::Fault(fault, error)) => return fail_safe(faults, fault, error).await,

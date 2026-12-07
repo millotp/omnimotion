@@ -12,6 +12,7 @@ pub mod analog;
 pub mod gpio;
 pub mod i2c;
 pub mod regs;
+pub mod rmt;
 pub mod timer;
 pub mod uart;
 
@@ -92,11 +93,13 @@ peripherals!(
     GPIO41,
     GPIO42,
     GPIO47,
+    GPIO48,
     GPIO,
     I2C0,
     UART1,
     ADC1,
     TIMG0,
+    RMT,
     FLASH,
     WIFI,
     LPWR,
@@ -129,6 +132,7 @@ pins!(
     GPIO41 = 41,
     GPIO42 = 42,
     GPIO47 = 47,
+    GPIO48 = 48,
 );
 
 /// The chip comes out of reset: the world must already be installed by the host.
@@ -172,6 +176,9 @@ pub mod time {
     impl Rate {
         pub const fn from_hz(hz: u32) -> Self {
             Self(hz)
+        }
+        pub const fn from_mhz(mhz: u32) -> Self {
+            Self(mhz * 1_000_000)
         }
     }
 

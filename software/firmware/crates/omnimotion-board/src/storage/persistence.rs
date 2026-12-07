@@ -6,7 +6,7 @@ use core::fmt::Write as _;
 
 use heapless::String;
 use omnimotion::{
-    encoded_len, latest_slot, plan_write, seal_record, select_latest, EncodeError, Lifecycle,
+    decode_record, encoded_len, latest_slot, plan_write, seal_record, EncodeError, Lifecycle,
     LoadError, RecordKind, RecordMeta, Slot, SlotSummary, WriteRefusal,
 };
 use serde::de::DeserializeOwned;
@@ -87,27 +87,13 @@ impl TransactionalStore {
             }
         }
         .ok_or(LoadError::Missing)?;
-        let selected = select_latest(Some(&bytes), None, spec.kind, spec.schema_version)?;
-        let meta = selected.record.meta;
+        let meta = decode_record(&bytes, spec.kind, spec.schema_version)?.meta;
         let mut payload = bytes;
         payload.drain(..encoded_len(0).expect("an empty payload fits"));
         Ok(StoredRecord {
             meta,
             value: payload,
         })
-    }
-
-    pub fn save_bytes(
-        &mut self,
-        motion: &Motion,
-        lifecycle: &Lifecycle,
-        spec: RecordSpec<'_>,
-        payload: &[u8],
-    ) -> Result<RecordMeta, PersistenceError> {
-        let len = encoded_len(payload.len()).ok_or(EncodeError::PayloadTooLarge)?;
-        let mut record = vec![0; len];
-        record[len - payload.len()..].copy_from_slice(payload);
-        self.save_record(motion, lifecycle, spec, &mut record)
     }
 
     pub fn load<T: DeserializeOwned>(

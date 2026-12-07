@@ -3,6 +3,19 @@
 (rule "Board copper clearance"
   (constraint clearance (min 0.20mm)))
 
+# Keep the outer GND pours back from the USB pair so it stays an edge-coupled
+# pair over L2 (about 90 ohm) instead of a lower-impedance coplanar line.
+(rule "USB pair to pours"
+  (condition "(A.NetName == 'USB_D+' || A.NetName == 'USB_D-') && B.Type == 'Zone'")
+  (constraint clearance (min 0.5mm)))
+
+# Connector GND pins also connect solidly through the L2 GND plane, so one
+# outer-layer spoke is enough where the neighbouring pins block the others.
+(rule "Through-hole GND pad spokes"
+  (layer outer)
+  (condition "A.Pad_Type == 'Through-hole' && A.NetName == 'GND'")
+  (constraint min_resolved_spokes 1))
+
 # JLCPCB multilayer limits: https://jlcpcb.com/capabilities/pcb-capabilities
 
 (rule "JLCPCB plated pad hole to inner copper"

@@ -18,6 +18,7 @@ Espressif's nvs_partition_gen.py, so no ESP-IDF install is needed:
 
 The script prints the espflash command that writes the result.
 """
+
 import argparse
 import csv
 import gzip
@@ -40,8 +41,11 @@ PARTITIONS = pathlib.Path(__file__).resolve().parent.parent / "partitions.csv"
 
 def find_partition(table, name):
     """Offset and size of `name` in an ESP-IDF partition CSV."""
-    lines = [line for line in table.read_text().splitlines()
-             if line.strip() and not line.lstrip().startswith("#")]
+    lines = [
+        line
+        for line in table.read_text().splitlines()
+        if line.strip() and not line.lstrip().startswith("#")
+    ]
     for row in csv.reader(lines, skipinitialspace=True):
         if row[0].strip() == name:
             if row[1].strip() != "data" or row[2].strip() != "nvs":
@@ -63,16 +67,26 @@ def collect(source):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__,
-                                     formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("source", type=pathlib.Path,
-                        help="directory of web assets to pack")
-    parser.add_argument("--out", type=pathlib.Path, default=pathlib.Path("build/web.bin"),
-                        help="image to write (default: build/web.bin)")
-    parser.add_argument("--partition", default="web",
-                        help="partition to pack for, from partitions.csv (default: web)")
-    parser.add_argument("--namespace", default="web",
-                        help="NVS namespace to store under (default: web)")
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument(
+        "source", type=pathlib.Path, help="directory of web assets to pack"
+    )
+    parser.add_argument(
+        "--out",
+        type=pathlib.Path,
+        default=pathlib.Path("build/web.bin"),
+        help="image to write (default: build/web.bin)",
+    )
+    parser.add_argument(
+        "--partition",
+        default="web",
+        help="partition to pack for, from partitions.csv (default: web)",
+    )
+    parser.add_argument(
+        "--namespace", default="web", help="NVS namespace to store under (default: web)"
+    )
     args = parser.parse_args()
 
     offset, size = find_partition(PARTITIONS, args.partition)
@@ -89,8 +103,10 @@ def main():
 
     too_long = [f.name for f in files if len(f.name.encode()) > MAX_KEY_LEN]
     if too_long:
-        sys.exit("NVS keys are limited to "
-                 f"{MAX_KEY_LEN} bytes, rename: {', '.join(too_long)}")
+        sys.exit(
+            "NVS keys are limited to "
+            f"{MAX_KEY_LEN} bytes, rename: {', '.join(too_long)}"
+        )
     # The tool's input is CSV, so a comma would split the row.
     with_commas = [f.name for f in files if "," in f.name]
     if with_commas:
@@ -112,18 +128,25 @@ def main():
         packed_total += len(packed)
         print(f"  {path.name:24s} {len(raw):7d} -> {len(packed):7d} B")
 
-    print(f"  {'total':24s} {raw_total:7d} -> {packed_total:7d} B "
-          f"({packed_total / size:.1%} of {args.partition})")
+    print(
+        f"  {'total':24s} {raw_total:7d} -> {packed_total:7d} B "
+        f"({packed_total / size:.1%} of {args.partition})"
+    )
     if packed_total > size * COMFORTABLE_FILL:
-        print(f"warning: assets fill more than {COMFORTABLE_FILL:.0%} of the "
-              f"{args.partition} partition", file=sys.stderr)
+        print(
+            f"warning: assets fill more than {COMFORTABLE_FILL:.0%} of the "
+            f"{args.partition} partition",
+            file=sys.stderr,
+        )
 
     csv_path = args.out.parent / "nvs_data.csv"
     csv_path.write_text("key,type,encoding,value\n" + "\n".join(rows) + "\n")
 
     if shutil.which(TOOL) is None:
-        sys.exit(f"{TOOL} not found on PATH; install it with "
-                 f"'cargo install {TOOL}', then rerun")
+        sys.exit(
+            f"{TOOL} not found on PATH; install it with "
+            f"'cargo install {TOOL}', then rerun"
+        )
 
     subprocess.run(
         [TOOL, "generate", str(csv_path), str(args.out), "--size", str(size)],

@@ -1190,7 +1190,7 @@
 					(justify left)
 				)
 			)
-			(property "Footprint" "Package_TO_SOT_SMD:SOT-23-6"
+			(property "Footprint" "Package_TO_SOT_SMD:SOT-23-6_Handsoldering"
 				(at 1.27 -6.35 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -3946,7 +3946,7 @@
 		)
 		(uuid "d2920267-73f9-4309-94eb-b7f5212017d6")
 	)
-	(text "J4 is a USB 2.0 device port. CC1 and CC2 have independent 5.1 kΩ pull-downs.\nRoute both plug orientations through D5 and keep the differential pair over L2.\nSet C26 and C27 next to U4 pin 2. Keep the antenna clear on every layer."
+	(text "J4 is a USB 2.0 device port. CC1 and CC2 have independent 5.1 kΩ pull-downs.\nRoute both plug orientations through D9 and keep the differential pair over L2.\nSet C57 and C60 next to U7 pin 2. Keep the antenna clear on every layer."
 		(at 338 309 0)
 		(effects
 			(font
@@ -4633,7 +4633,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "5650c595-007c-4bb2-96c3-f322eb97adf2")
-		(property "Reference" "U4"
+		(property "Reference" "U7"
 			(at 242.57 147.32 0)
 			(effects
 				(font
@@ -4679,7 +4679,7 @@
 		(instances
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/73bceba9-c9e6-4524-bd11-33869f8041e5"
-					(reference "U4")
+					(reference "U7")
 					(unit 1)
 				)
 			)
@@ -4693,7 +4693,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "0fad8014-5e69-4465-81c5-3b1fbea58d79")
-		(property "Reference" "C24"
+		(property "Reference" "C61"
 			(at 80.645 78.74 0)
 			(effects
 				(font
@@ -4702,7 +4702,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "10 µF"
+		(property "Value" "10 µF 25 V"
 			(at 80.645 83.82 0)
 			(effects
 				(font
@@ -4711,7 +4711,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Capacitor_SMD:C_0805_2012Metric"
+		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
 			(at 80.01 81.28 0)
 			(hide yes)
 			(effects
@@ -4741,7 +4741,7 @@
 		(instances
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/73bceba9-c9e6-4524-bd11-33869f8041e5"
-					(reference "C24")
+					(reference "C61")
 					(unit 1)
 				)
 			)
@@ -4755,7 +4755,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "87677cb8-c6da-4209-9269-34f2fb59d3b8")
-		(property "Reference" "C25"
+		(property "Reference" "C62"
 			(at 107.315 78.74 0)
 			(effects
 				(font
@@ -4764,7 +4764,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "10 µF"
+		(property "Value" "10 µF 25 V"
 			(at 107.315 83.82 0)
 			(effects
 				(font
@@ -4773,7 +4773,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Capacitor_SMD:C_0805_2012Metric"
+		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
 			(at 106.68 81.28 0)
 			(hide yes)
 			(effects
@@ -4803,7 +4803,7 @@
 		(instances
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/73bceba9-c9e6-4524-bd11-33869f8041e5"
-					(reference "C25")
+					(reference "C62")
 					(unit 1)
 				)
 			)
@@ -4817,7 +4817,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "9de1ffcd-6f09-4df4-bccb-3c8570141c23")
-		(property "Reference" "C26"
+		(property "Reference" "C60"
 			(at 132.715 78.74 0)
 			(effects
 				(font
@@ -4826,7 +4826,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "100 nF"
+		(property "Value" "100 nF 50 V"
 			(at 132.715 83.82 0)
 			(effects
 				(font
@@ -4865,7 +4865,7 @@
 		(instances
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/73bceba9-c9e6-4524-bd11-33869f8041e5"
-					(reference "C26")
+					(reference "C60")
 					(unit 1)
 				)
 			)
@@ -4879,7 +4879,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "dcf2b233-3a06-4c31-90b4-7484f22d2738")
-		(property "Reference" "C27"
+		(property "Reference" "C57"
 			(at 155.575 78.74 0)
 			(effects
 				(font
@@ -4888,7 +4888,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "100 nF"
+		(property "Value" "100 nF 50 V"
 			(at 155.575 83.82 0)
 			(effects
 				(font
@@ -4927,7 +4927,7 @@
 		(instances
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/73bceba9-c9e6-4524-bd11-33869f8041e5"
-					(reference "C27")
+					(reference "C57")
 					(unit 1)
 				)
 			)
@@ -4941,7 +4941,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "af860901-215a-4b0e-831c-403c38e052f5")
-		(property "Reference" "R16"
+		(property "Reference" "R57"
 			(at 90.17 129.54 0)
 			(effects
 				(font
@@ -4987,7 +4987,7 @@
 		(instances
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/73bceba9-c9e6-4524-bd11-33869f8041e5"
-					(reference "R16")
+					(reference "R57")
 					(unit 1)
 				)
 			)
@@ -5001,7 +5001,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "b3b92110-1bdc-40f5-9009-41a4568f0843")
-		(property "Reference" "C28"
+		(property "Reference" "C58"
 			(at 112.395 153.67 0)
 			(effects
 				(font
@@ -5010,7 +5010,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "10 µF"
+		(property "Value" "10 µF 25 V"
 			(at 112.395 158.75 0)
 			(effects
 				(font
@@ -5019,7 +5019,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Capacitor_SMD:C_0805_2012Metric"
+		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
 			(at 111.76 156.21 0)
 			(hide yes)
 			(effects
@@ -5049,7 +5049,7 @@
 		(instances
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/73bceba9-c9e6-4524-bd11-33869f8041e5"
-					(reference "C28")
+					(reference "C58")
 					(unit 1)
 				)
 			)
@@ -5063,7 +5063,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "3c907d86-9880-4d81-959d-1e81d5b1ea45")
-		(property "Reference" "R17"
+		(property "Reference" "R48"
 			(at 90.17 229.87 0)
 			(effects
 				(font
@@ -5109,7 +5109,7 @@
 		(instances
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/73bceba9-c9e6-4524-bd11-33869f8041e5"
-					(reference "R17")
+					(reference "R48")
 					(unit 1)
 				)
 			)
@@ -5123,7 +5123,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "ccc7765a-db33-411e-8867-6b2568f7e745")
-		(property "Reference" "C29"
+		(property "Reference" "C56"
 			(at 112.395 254 0)
 			(effects
 				(font
@@ -5132,7 +5132,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "100 nF"
+		(property "Value" "100 nF 50 V"
 			(at 112.395 259.08 0)
 			(effects
 				(font
@@ -5171,7 +5171,7 @@
 		(instances
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/73bceba9-c9e6-4524-bd11-33869f8041e5"
-					(reference "C29")
+					(reference "C56")
 					(unit 1)
 				)
 			)
@@ -5185,7 +5185,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "2f90cd32-dcb5-440e-a581-9b3bf8a9349b")
-		(property "Reference" "C30"
+		(property "Reference" "C63"
 			(at 483.235 85.09 0)
 			(effects
 				(font
@@ -5194,7 +5194,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "10 µF 16 V"
+		(property "Value" "10 µF 25 V"
 			(at 483.235 90.17 0)
 			(effects
 				(font
@@ -5203,7 +5203,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Capacitor_SMD:C_0805_2012Metric"
+		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
 			(at 482.6 87.63 0)
 			(hide yes)
 			(effects
@@ -5233,7 +5233,7 @@
 		(instances
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/73bceba9-c9e6-4524-bd11-33869f8041e5"
-					(reference "C30")
+					(reference "C63")
 					(unit 1)
 				)
 			)
@@ -5307,7 +5307,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "ad28ec90-9931-4da1-b186-c48a6a652f05")
-		(property "Reference" "D5"
+		(property "Reference" "D9"
 			(at 449.58 129.54 0)
 			(effects
 				(font
@@ -5325,7 +5325,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Package_TO_SOT_SMD:SOT-23-6"
+		(property "Footprint" "Package_TO_SOT_SMD:SOT-23-6_Handsoldering"
 			(at 464.82 140.97 0)
 			(hide yes)
 			(effects
@@ -5355,7 +5355,7 @@
 		(instances
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/73bceba9-c9e6-4524-bd11-33869f8041e5"
-					(reference "D5")
+					(reference "D9")
 					(unit 1)
 				)
 			)
@@ -5369,7 +5369,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "344d0728-160b-4e55-a7fe-0f01f0faed7e")
-		(property "Reference" "R18"
+		(property "Reference" "R65"
 			(at 433.07 172.72 90)
 			(effects
 				(font
@@ -5415,7 +5415,7 @@
 		(instances
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/73bceba9-c9e6-4524-bd11-33869f8041e5"
-					(reference "R18")
+					(reference "R65")
 					(unit 1)
 				)
 			)
@@ -5429,7 +5429,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "bc2932b8-d21b-4484-8894-6f2a30a1dbd9")
-		(property "Reference" "R19"
+		(property "Reference" "R64"
 			(at 433.07 195.58 90)
 			(effects
 				(font
@@ -5475,7 +5475,7 @@
 		(instances
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/73bceba9-c9e6-4524-bd11-33869f8041e5"
-					(reference "R19")
+					(reference "R64")
 					(unit 1)
 				)
 			)
@@ -5732,7 +5732,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "98b9b3a9-d6fd-42a8-bf43-30ba1a4260cd")
-		(property "Reference" "F2"
+		(property "Reference" "F3"
 			(at 454.66 79.248 90)
 			(effects
 				(font
@@ -5778,7 +5778,7 @@
 		(instances
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/73bceba9-c9e6-4524-bd11-33869f8041e5"
-					(reference "F2")
+					(reference "F3")
 					(unit 1)
 				)
 			)

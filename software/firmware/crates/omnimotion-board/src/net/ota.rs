@@ -18,15 +18,15 @@ use esp_bootloader_esp_idf::partitions::{
 };
 use esp_hal::peripherals::FLASH;
 use esp_storage::FlashStorage;
-use omnimotion::update::ota::{check_image_header, ImageError, Upload};
-use omnimotion::update::web::is_nvs_page;
+use omnimotion::net::ota::{check_image_header, is_nvs_page, ImageError, Upload};
 
 use crate::diag::log;
 use crate::storage;
 use crate::storage::flash::{self, Lease};
 use crate::storage::park;
-use crate::storage::web::PARTITION_LABEL;
 
+/// The partition `tools/pack_web.py` images are written to.
+const WEB_PARTITION: &str = "web";
 const SECTOR: usize = FlashStorage::SECTOR_SIZE as usize;
 const WORD: usize = FlashStorage::WORD_SIZE as usize;
 /// `ota_0` and `ota_1` in `partitions.csv`.
@@ -170,7 +170,7 @@ impl Ota {
             }
             Upload::Web(_) => {
                 let (offset, size) =
-                    flash::exclusive(|| storage::nvs_partition(flash, PARTITION_LABEL))
+                    flash::exclusive(|| storage::nvs_partition(flash, WEB_PARTITION))
                         .map_err(|_| OtaError::Partitions)?;
                 if length != size {
                     return Err(OtaError::WrongSize);

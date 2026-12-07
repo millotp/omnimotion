@@ -14,6 +14,7 @@ The token is read from OMNIMOTION_OTA_TOKEN, the same variable the firmware
 was built with. Build the new image with the WiFi variables set too, or it
 cannot rejoin and will be rolled back.
 """
+
 import argparse
 import os
 import pathlib
@@ -34,16 +35,29 @@ REFUSED_WAIT_S = 60
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__,
-                                     formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("file", type=pathlib.Path,
-                        help="firmware ELF, e.g. target/xtensa-esp32s3-none-elf/release/examples/ota; "
-                             "with --web, the web.bin from pack_web.py")
-    parser.add_argument("host", help="board IP address, printed by the firmware at boot")
-    parser.add_argument("--web", action="store_true",
-                        help="send a web partition image to /web instead of firmware")
-    parser.add_argument("--out", type=pathlib.Path, default=pathlib.Path("build/ota.bin"),
-                        help="app image to write (default: build/ota.bin)")
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument(
+        "file",
+        type=pathlib.Path,
+        help="firmware ELF, e.g. target/xtensa-esp32s3-none-elf/release/examples/ota; "
+        "with --web, the web.bin from pack_web.py",
+    )
+    parser.add_argument(
+        "host", help="board IP address, printed by the firmware at boot"
+    )
+    parser.add_argument(
+        "--web",
+        action="store_true",
+        help="send a web partition image to /web instead of firmware",
+    )
+    parser.add_argument(
+        "--out",
+        type=pathlib.Path,
+        default=pathlib.Path("build/ota.bin"),
+        help="app image to write (default: build/ota.bin)",
+    )
     args = parser.parse_args()
 
     token = os.environ.get("OMNIMOTION_OTA_TOKEN")
@@ -58,7 +72,14 @@ def main():
     else:
         args.out.parent.mkdir(parents=True, exist_ok=True)
         subprocess.run(
-            ["espflash", "save-image", "--chip", "esp32s3", str(args.file), str(args.out)],
+            [
+                "espflash",
+                "save-image",
+                "--chip",
+                "esp32s3",
+                str(args.file),
+                str(args.out),
+            ],
             check=True,
         )
         image = args.out.read_bytes()
@@ -66,10 +87,15 @@ def main():
 
     url = f"http://{args.host}:{PORT}{path}"
     print(f"sending {len(image)} B to {url}")
-    request = urllib.request.Request(url, data=image, method="POST", headers={
-        "X-API-Key": token,
-        "Content-Type": "application/octet-stream",
-    })
+    request = urllib.request.Request(
+        url,
+        data=image,
+        method="POST",
+        headers={
+            "X-API-Key": token,
+            "Content-Type": "application/octet-stream",
+        },
+    )
     deadline = time.monotonic() + REFUSED_WAIT_S
     while True:
         try:
@@ -82,7 +108,10 @@ def main():
             # The board has one update socket: it refuses new connections while
             # it serves another (a stalled one lasts until its 30 s timeout) and
             # while it reboots or rejoins the network after an install.
-            if isinstance(error.reason, ConnectionRefusedError) and time.monotonic() < deadline:
+            if (
+                isinstance(error.reason, ConnectionRefusedError)
+                and time.monotonic() < deadline
+            ):
                 print("update port busy, retrying...")
                 time.sleep(2)
                 continue

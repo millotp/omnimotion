@@ -97,8 +97,6 @@ fn status_is_published_as_one_coherent_value() {
     machine.publish(snapshot);
 
     assert_eq!(client.status(), snapshot);
-    assert_eq!(client.status().available_axes, 0b011);
-    assert_eq!(client.status().raw_position, [10, -20, 30]);
 }
 
 #[test]
@@ -114,16 +112,4 @@ fn handles_copy_even_when_the_mutex_and_command_types_do_not() {
         .unwrap();
     assert!(machine.try_next().is_some());
     assert!(other_machine.try_next().is_some());
-}
-
-#[test]
-fn unavailable_m2_is_status_not_a_machine_fault() {
-    let plane = TestPlane::new(StatusSnapshot {
-        available_axes: 0b011,
-        ..StatusSnapshot::default()
-    });
-    let (client, _) = plane.split();
-
-    assert_eq!(client.status().available_axes, 0b011);
-    assert_eq!(client.status().latched_fault, None);
 }

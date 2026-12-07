@@ -1,5 +1,5 @@
-"""Read-only helpers for KiCad files: an s-expression parser and a
-schematic connectivity extractor.
+"""Helpers shared by the hardware scripts: an s-expression parser, a
+schematic connectivity extractor, kicad-cli in Docker, and output writers.
 
 `schematic(root)` walks a hierarchical .kicad_sch project and returns every
 placed symbol and every net, without needing KiCad installed. Connectivity
@@ -7,9 +7,20 @@ follows KiCad's rules: wire ends, pin ends, label anchors and junctions join
 when they coincide, and anything sitting on a wire joins that wire; local
 labels join within a sheet, global labels and power symbols join everywhere.
 """
+
 import math
 import os
 import re
+import shutil
+import subprocess
+import sys
+
+HW = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+KICAD = os.path.join(HW, "kicad")
+SCH = os.path.join(KICAD, "omnimotion.kicad_sch")
+PCB = os.path.join(KICAD, "omnimotion.kicad_pcb")
+IMAGE = "kicad/kicad:10.0"
+CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 
 TOKEN = re.compile(r'\s*(?:(\()|(\))|"((?:[^"\\]|\\.)*)"|([^\s()"]+))')
 
@@ -56,7 +67,8 @@ def props(node):
 
 def pcb(path):
     """{ref: (footprint id, {pad number: net name or None})} of a board."""
-    board = sexpr(open(path, encoding="utf-8").read())
+    with open(path, encoding="utf-8") as f:
+        board = sexpr(f.read())
     out = {}
     for fp in children(board, "footprint"):
         pads = {}
@@ -79,8 +91,10 @@ def _pin_xy(at, mirror, px, py):
     """Library pin (y up) -> sheet position (y down)."""
     x, y = px, -py
     a = math.radians(at[2] if len(at) > 2 else 0)
-    x, y = (round(x * math.cos(a) + y * math.sin(a), 4),
-            round(-x * math.sin(a) + y * math.cos(a), 4))
+    x, y = (
+        round(x * math.cos(a) + y * math.sin(a), 4),
+        round(-x * math.sin(a) + y * math.cos(a), 4),
+    )
     if mirror == "x":
         y = -y
     elif mirror == "y":
@@ -99,8 +113,9 @@ def _lib_pins(lib, unit, style):
         for p in children(sub, "pin"):
             at = nums(p, "at")
             hidden = "hide" in p or (child(p, "hide") or [0, "no"])[1] == "yes"
-            out.append((child(p, "number")[1], child(p, "name")[1], p[1],
-                        hidden, at[0], at[1]))
+            out.append(
+                (child(p, "number")[1], child(p, "name")[1], p[1], hidden, at[0], at[1])
+            )
     return out
 
 
@@ -123,8 +138,7 @@ def _on_segment(p, a, b):
     (x, y), (x1, y1), (x2, y2) = p, a, b
     if (x2 - x1) * (y - y1) != (y2 - y1) * (x - x1):
         return False
-    return (min(x1, x2) <= x <= max(x1, x2) and
-            min(y1, y2) <= y <= max(y1, y2))
+    return min(x1, x2) <= x <= max(x1, x2) and min(y1, y2) <= y <= max(y1, y2)
 
 
 def schematic(root):
@@ -143,29 +157,32 @@ def schematic(root):
         if f in files:
             continue
         files.append(f)
-        doc = sexpr(open(os.path.join(folder, f), encoding="utf-8").read())
+        with open(os.path.join(folder, f), encoding="utf-8") as fh:
+            doc = sexpr(fh.read())
         for sh in children(doc, "sheet"):
             sub = props(sh).get("Sheetfile") or props(sh).get("Sheet file")
             if sub:
                 todo.append(sub)
 
     uf, parts, notes = _Union(), {}, []
-    names = {}            # union node -> set of net names
-    pin_nodes = {}        # (ref, number) -> union node
+    names = {}  # union node -> set of net names
+    pin_nodes = {}  # (ref, number) -> union node
     for f in files:
-        doc = sexpr(open(os.path.join(folder, f), encoding="utf-8").read())
+        with open(os.path.join(folder, f), encoding="utf-8") as fh:
+            doc = sexpr(fh.read())
         libs = {L[1]: L for L in children(child(doc, "lib_symbols") or [], "symbol")}
         sheet = os.path.splitext(f)[0]
-        points = {}       # point key -> union node on this sheet
+        points = {}  # point key -> union node on this sheet
 
-        def node(x, y):
+        def node(x, y, points=points, sheet=sheet):
             k = _key(x, y)
             return points.setdefault(k, (sheet, k))
 
         wires = []
         for w in children(doc, "wire"):
-            (a, b) = [(float(p[1]), float(p[2]))
-                      for p in children(child(w, "pts"), "xy")]
+            (a, b) = [
+                (float(p[1]), float(p[2])) for p in children(child(w, "pts"), "xy")
+            ]
             uf.join(node(*a), node(*b))
             wires.append((_key(*a), _key(*b)))
         junctions = {_key(*nums(j, "at")[:2]) for j in children(doc, "junction")}
@@ -177,8 +194,7 @@ def schematic(root):
                 n = node(at[0], at[1])
                 scope = sheet + "/" if kind == "label" else ""
                 names.setdefault(n, set()).add(scope + lab[1])
-        no_connect = {_key(*nums(nc, "at")[:2])
-                      for nc in children(doc, "no_connect")}
+        no_connect = {_key(*nums(nc, "at")[:2]) for nc in children(doc, "no_connect")}
 
         for sym in children(doc, "symbol"):
             lib_id = child(sym, "lib_id")
@@ -194,8 +210,9 @@ def schematic(root):
             at = nums(sym, "at")
             mirror = (child(sym, "mirror") or [None, None])[1]
             unit = int((child(sym, "unit") or [0, "1"])[1])
-            style = int((child(sym, "convert") or child(sym, "body_style")
-                         or [0, "1"])[1])
+            style = int(
+                (child(sym, "convert") or child(sym, "body_style") or [0, "1"])[1]
+            )
             lib = libs[lib_id[1]]
             pins = _lib_pins(lib, unit, style)
             power = "power" in lib or child(lib, "power") is not None
@@ -208,15 +225,27 @@ def schematic(root):
                         names.setdefault(n, set()).add(pr.get("Value") or name)
                     continue
                 if hidden and ptype.startswith("power"):
-                    notes.append(f"{ref} pin {num} ({name}) is a hidden "
-                                 f"power pin")
+                    notes.append(f"{ref} pin {num} ({name}) is a hidden power pin")
                 if _key(x, y) in no_connect:
                     continue
                 pin_nodes[(ref, num)] = n
             if not power and not ref.startswith("#"):
-                parts.setdefault(ref, dict(
-                    sheet=sheet, lib_id=lib_id[1], value=pr.get("Value"),
-                    footprint=pr.get("Footprint"), props=pr, pins={}))
+                if ref in parts and parts[ref]["lib_id"] != lib_id[1]:
+                    notes.append(
+                        f"{ref} is placed twice, as {parts[ref]['lib_id']} "
+                        f"and {lib_id[1]}"
+                    )
+                parts.setdefault(
+                    ref,
+                    {
+                        "sheet": sheet,
+                        "lib_id": lib_id[1],
+                        "value": pr.get("Value"),
+                        "footprint": pr.get("Footprint"),
+                        "props": pr,
+                        "pins": {},
+                    },
+                )
                 parts[ref]["pins"].update({p[0]: p[1] for p in pins})
 
         for k, n in points.items():
@@ -224,9 +253,11 @@ def schematic(root):
                 if k not in (a, b) and _on_segment(k, a, b):
                     uf.join(n, points[a])
                     if k not in junctions:
-                        notes.append(f"{sheet}: {k[0] / 100}, {k[1] / 100} "
-                                     f"touches a wire mid-span with no "
-                                     f"junction")
+                        notes.append(
+                            f"{sheet}: {k[0] / 100}, {k[1] / 100} "
+                            f"touches a wire mid-span with no "
+                            f"junction"
+                        )
 
     first = {}
     for n, ns in names.items():
@@ -243,7 +274,102 @@ def schematic(root):
         ns = by_root.get(r)
         if ns and len(ns) > 1:
             notes.append(f"one net carries several names: {sorted(ns)}")
-        name = " = ".join(sorted(ns)) if ns else \
-            "Net-({}-{})".format(*min(pins))
+        name = " = ".join(sorted(ns)) if ns else "Net-({}-{})".format(*min(pins))
         nets[name] = pins
     return parts, nets, sorted(set(notes))
+
+
+def emit(path, text):
+    """Write a generated file or, with --check, only compare it."""
+    name = os.path.basename(path)
+    if "--check" in sys.argv[1:]:
+        with open(path, encoding="utf-8", newline="") as f:
+            if f.read() != text:
+                raise SystemExit(f"{name} is stale: rerun without --check")
+        print(f"{name} is up to date")
+    else:
+        with open(path, "w", encoding="utf-8", newline="") as f:
+            f.write(text)
+        print(f"wrote {name}")
+
+
+def write_html(html_path, pdf_path, text):
+    """Write the HTML, then print it to PDF with Chrome when one is installed."""
+    with open(html_path, "w", encoding="utf-8") as f:
+        f.write(text)
+    print("wrote", os.path.relpath(html_path, HW))
+    chrome = CHROME if os.path.exists(CHROME) else shutil.which("chromium")
+    if not chrome:
+        print("no Chrome found: print the HTML from a browser instead")
+        return
+    subprocess.run(
+        [
+            chrome,
+            "--headless=new",
+            "--disable-gpu",
+            "--no-pdf-header-footer",
+            f"--print-to-pdf={pdf_path}",
+            "file://" + html_path,
+        ],
+        check=True,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    print("wrote", os.path.relpath(pdf_path, HW))
+
+
+def fmt(v):
+    """A coordinate for SVG output: three decimals, trailing zeros dropped."""
+    return f"{v:.3f}".rstrip("0").rstrip(".")
+
+
+def rot(x, y, deg):
+    """Rotate a footprint-local point the way KiCad does: counter-clockwise on
+    screen, which is clockwise in its y-down coordinates."""
+    a = math.radians(deg)
+    return x * math.cos(a) + y * math.sin(a), -x * math.sin(a) + y * math.cos(a)
+
+
+def docker(*args, check=True):
+    quiet = (
+        {} if check else {"stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
+    )
+    return subprocess.run(["docker", *args], check=check, **quiet)
+
+
+def kicad_cli(commands, outputs, mounts=(), env=()):
+    """Run shell `commands` in the KiCad 10 Docker image, with kicad/ copied to
+    /tmp/pcb and an empty /tmp/out, then copy each container path in `outputs`
+    to its host path. Bind-mounted output directories are not reliably
+    writable by the container's kicad user, hence the copy. The image is amd64
+    only, so on Apple Silicon it runs under emulation."""
+    if docker("image", "inspect", IMAGE, check=False).returncode != 0:
+        docker("pull", "--platform", "linux/amd64", IMAGE)
+    container = (
+        f"omnimotion-kicad-{os.getpid()}"  # per run, so two runs never kill each other
+    )
+    options = ["-v", f"{KICAD}:/pcb:ro"]
+    for host, path in mounts:
+        options += ["-v", f"{host}:{path}:ro"]
+    for name, value in env:
+        options += ["-e", f"{name}={value}"]
+    script = " && ".join(["cp -r /pcb /tmp/pcb", "mkdir -p /tmp/out", *commands])
+    docker("rm", "-f", container, check=False)
+    try:
+        docker(
+            "run",
+            "--name",
+            container,
+            "--platform",
+            "linux/amd64",
+            *options,
+            IMAGE,
+            "bash",
+            "-ec",
+            script,
+        )
+        for source, destination in outputs.items():
+            os.makedirs(os.path.dirname(destination), exist_ok=True)
+            docker("cp", f"{container}:{source}", destination)
+    finally:
+        docker("rm", "-f", container, check=False)

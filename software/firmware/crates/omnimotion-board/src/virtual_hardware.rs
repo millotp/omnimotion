@@ -8,7 +8,7 @@
 //! the machine at that position.
 //!
 //! An operator's hands can be borrowed with [`hand`]: it moves the machine the model sees away from where
-//! the step counters put it, and holds endstops triggered, without a step being taken.
+//! the step counters put it, without a step being taken.
 
 extern crate alloc;
 
@@ -54,18 +54,15 @@ pub(crate) fn fitted_drivers() -> [bool; AXES] {
     core::array::from_fn(|axis| mask & (1 << axis) != 0)
 }
 
-/// What a hand has done to the machine: counters added to the step engine's, and endstops held on.
+/// What a hand has done to the machine: counters added to the step engine's.
 static HAND_STEPS: [AtomicI32; AXES] = [const { AtomicI32::new(0) }; AXES];
-static HAND_HELD: AtomicU8 = AtomicU8::new(0);
 
 /// Moves each axis `offsets` steps from where the step engine has it, as a hand on the wheel or the slide
-/// would, and holds the endstops in `held` triggered, as a hand holding a sensor's flag would. `hand([0; AXES], 0)`
-/// lets go.
-pub fn hand(offsets: [i32; AXES], held: u8) {
+/// would. `hand([0; AXES])` lets go.
+pub fn hand(offsets: [i32; AXES]) {
     for (counter, offset) in HAND_STEPS.iter().zip(offsets) {
         counter.store(offset, Ordering::Relaxed);
     }
-    HAND_HELD.store(held, Ordering::Relaxed);
 }
 
 /// The endstops triggered with the machine where the step engine has put it, and the hand has moved it.
@@ -74,11 +71,10 @@ pub fn triggered() -> u8 {
     for (steps, offset) in position.iter_mut().zip(&HAND_STEPS) {
         *steps += i64::from(offset.load(Ordering::Relaxed));
     }
-    let held = HAND_HELD.load(Ordering::Relaxed);
     // SAFETY: only `install` stores here, and it stores a pointer to a leaked box.
     match unsafe { SENSORS.load(Ordering::Acquire).as_ref() } {
-        Some(model) => model.triggered(position) | held,
-        None => held,
+        Some(model) => model.triggered(position),
+        None => 0,
     }
 }
 

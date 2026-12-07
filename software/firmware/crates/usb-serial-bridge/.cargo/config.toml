@@ -1,0 +1,4 @@
+[target.xtensa-esp32s3-none-elf]
+# The workspace runner writes the Omnimotion board's 16 MB partition table; the
+# Super Mini has 4 MB of flash, so the bridge keeps espflash's default table.
+runner = "espflash flash"

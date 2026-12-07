@@ -170,7 +170,9 @@ pub mod tcp {
                     return Poll::Ready(Ok(n));
                 }
                 match deadline {
-                    Some(d) if omnimotion_sim::clock::now() >= d => Poll::Ready(Err(Error::ConnectionReset)),
+                    Some(d) if omnimotion_sim::clock::now() >= d => {
+                        Poll::Ready(Err(Error::ConnectionReset))
+                    }
                     Some(d) => {
                         omnimotion_sim::clock::wake_at(d, cx.waker());
                         Poll::Pending

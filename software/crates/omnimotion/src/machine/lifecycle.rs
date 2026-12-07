@@ -20,8 +20,6 @@ pub struct JobProgress {
 pub enum LifecycleError {
     InvalidTransition,
     InvalidProgress,
-    InterruptionPending,
-    NotAtSafeBoundary,
 }
 
 /// Pure job state. The application performs motion and explicitly reports
@@ -31,7 +29,6 @@ pub struct Lifecycle {
     state: LifecycleState,
     progress: Option<JobProgress>,
     safe_boundary: bool,
-    interruption_acknowledged: bool,
 }
 
 impl Lifecycle {
@@ -40,7 +37,6 @@ impl Lifecycle {
             state: LifecycleState::Idle,
             progress: None,
             safe_boundary: true,
-            interruption_acknowledged: true,
         }
     }
 
@@ -69,7 +65,6 @@ impl Lifecycle {
             total,
         });
         self.safe_boundary = true;
-        self.interruption_acknowledged = true;
         Ok(())
     }
 
@@ -115,59 +110,35 @@ impl Lifecycle {
         Ok(())
     }
 
+    /// Returns whether an operation is running, which the application must
+    /// interrupt before `pause_interrupted`.
     pub fn request_pause(&mut self) -> Result<bool, LifecycleError> {
         if self.state != LifecycleState::Running {
             return Err(LifecycleError::InvalidTransition);
         }
         self.state = LifecycleState::Pausing;
-        self.interruption_acknowledged = self.safe_boundary;
         Ok(!self.safe_boundary)
     }
 
-    pub fn acknowledge_interruption(&mut self) -> Result<(), LifecycleError> {
-        if !matches!(
-            self.state,
-            LifecycleState::Pausing | LifecycleState::Stopping
-        ) {
-            return Err(LifecycleError::InvalidTransition);
-        }
-        self.interruption_acknowledged = true;
-        Ok(())
-    }
-
-    /// Application declaration that recovery has returned the machine to the
-    /// last completed-operation boundary. Progress is deliberately unchanged.
-    pub fn declare_safe_boundary(&mut self) -> Result<(), LifecycleError> {
+    /// Pauses once the application has interrupted the running operation (if `request_pause` said one
+    /// was) and taken the machine back to the last completed-operation boundary. Progress is
+    /// deliberately unchanged.
+    pub fn pause_interrupted(&mut self) -> Result<(), LifecycleError> {
         if self.state != LifecycleState::Pausing {
             return Err(LifecycleError::InvalidTransition);
-        }
-        if !self.interruption_acknowledged {
-            return Err(LifecycleError::InterruptionPending);
         }
         self.safe_boundary = true;
-        Ok(())
-    }
-
-    pub fn pause(&mut self) -> Result<(), LifecycleError> {
-        if self.state != LifecycleState::Pausing {
-            return Err(LifecycleError::InvalidTransition);
-        }
-        if !self.interruption_acknowledged {
-            return Err(LifecycleError::InterruptionPending);
-        }
-        if !self.safe_boundary {
-            return Err(LifecycleError::NotAtSafeBoundary);
-        }
         self.state = LifecycleState::Paused;
         Ok(())
     }
 
-    /// Pauses once the application has interrupted the running operation (if `request_pause` said one
-    /// was) and taken the machine back to the last completed-operation boundary.
-    pub fn pause_interrupted(&mut self) -> Result<(), LifecycleError> {
-        self.acknowledge_interruption()?;
-        self.declare_safe_boundary()?;
-        self.pause()
+    /// Pauses at a completed-operation boundary, refusing while an operation is
+    /// still running rather than assuming it was interrupted.
+    pub fn pause(&mut self) -> Result<(), LifecycleError> {
+        if !self.safe_boundary {
+            return Err(LifecycleError::InvalidTransition);
+        }
+        self.pause_interrupted()
     }
 
     pub fn resume(&mut self) -> Result<(), LifecycleError> {
@@ -178,39 +149,31 @@ impl Lifecycle {
         Ok(())
     }
 
+    /// Returns whether an operation is running, which the application must
+    /// interrupt before `stop_interrupted`.
     pub fn request_stop(&mut self) -> Result<bool, LifecycleError> {
-        let needs_interruption = match self.state {
-            LifecycleState::Running => !self.safe_boundary,
-            LifecycleState::Pausing => !self.interruption_acknowledged,
-            LifecycleState::Paused => false,
-            _ => return Err(LifecycleError::InvalidTransition),
-        };
-        self.state = LifecycleState::Stopping;
-        self.interruption_acknowledged = !needs_interruption;
-        Ok(needs_interruption)
-    }
-
-    pub fn acknowledge_stop(&mut self) -> Result<(), LifecycleError> {
-        if self.state != LifecycleState::Stopping {
+        if !matches!(
+            self.state,
+            LifecycleState::Running | LifecycleState::Pausing | LifecycleState::Paused
+        ) {
             return Err(LifecycleError::InvalidTransition);
         }
-        if !self.interruption_acknowledged {
-            return Err(LifecycleError::InterruptionPending);
+        self.state = LifecycleState::Stopping;
+        Ok(!self.safe_boundary)
+    }
+
+    /// Stops once the application has interrupted the running operation, if `request_stop` said one was.
+    pub fn stop_interrupted(&mut self) -> Result<(), LifecycleError> {
+        if self.state != LifecycleState::Stopping {
+            return Err(LifecycleError::InvalidTransition);
         }
         self.reset_to_idle();
         Ok(())
     }
 
-    /// Stops once the application has interrupted the running operation, if `request_stop` said one was.
-    pub fn stop_interrupted(&mut self) -> Result<(), LifecycleError> {
-        self.acknowledge_interruption()?;
-        self.acknowledge_stop()
-    }
-
     pub fn fault(&mut self) {
         self.state = LifecycleState::Faulted;
         self.safe_boundary = false;
-        self.interruption_acknowledged = false;
     }
 
     pub fn recover_fault(&mut self) -> Result<(), LifecycleError> {
@@ -233,7 +196,6 @@ impl Lifecycle {
         self.state = LifecycleState::Idle;
         self.progress = None;
         self.safe_boundary = true;
-        self.interruption_acknowledged = true;
     }
 }
 

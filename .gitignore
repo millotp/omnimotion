@@ -2,7 +2,11 @@
 target/
 __pycache__/
 build/
-omnimotion_footprints.pdf
+hardware/generated/*.html
+hardware/generated/*.pdf
+hardware/tools/cache/
 .cursor/
 *.lck
 *.kicad_prl
+hardware/kicad/.history/
+hardware/fabrication*

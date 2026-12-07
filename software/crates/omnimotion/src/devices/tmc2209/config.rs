@@ -16,7 +16,7 @@ pub const VERSION: u8 = 0x21;
 /// Continuous current limit for the board's cooling.
 pub const MAX_CURRENT_MA: f32 = 1_400.0;
 
-pub const MAX_THRESHOLD: u32 = 0x000F_FFFF;
+const MAX_THRESHOLD: u32 = 0x000F_FFFF;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ConfigError {
@@ -72,10 +72,6 @@ impl<'a, S: Read + Write, D: DelayNs> Driver<'a, S, D> {
         Self { bus, address }
     }
 
-    pub fn address(&self) -> u8 {
-        self.address
-    }
-
     pub async fn version(&mut self) -> Result<u8, Error<S::Error>> {
         Ok(self.inputs().await?.version() as u8)
     }
@@ -101,7 +97,7 @@ impl<'a, S: Read + Write, D: DelayNs> Driver<'a, S, D> {
     }
 
     /// Reads GSTAT to acknowledge reset, clears `drv_err`, and rejects live faults.
-    pub async fn clear_global_status(&mut self) -> Result<(), Error<S::Error>> {
+    async fn clear_global_status(&mut self) -> Result<(), Error<S::Error>> {
         let status = self.global_status().await?;
         if status.uv_cp() {
             return Err(Error::DriverFault);
@@ -177,15 +173,6 @@ impl<'a, S: Read + Write, D: DelayNs> Driver<'a, S, D> {
         }
     }
 
-    pub async fn set_microsteps(
-        &mut self,
-        microsteps: MicroStepResolution,
-    ) -> Result<(), Error<S::Error>> {
-        let mut chopconf = self.chopconf().await?;
-        chopconf.set_mres(microsteps);
-        self.write_chopconf(chopconf).await
-    }
-
     pub async fn set_stealthchop_threshold(&mut self, tstep: u32) -> Result<(), Error<S::Error>> {
         validate_threshold(tstep)?;
         let mut threshold = reg::TPWMTHRS(0);
@@ -197,6 +184,51 @@ impl<'a, S: Read + Write, D: DelayNs> Driver<'a, S, D> {
         let mut gconf: reg::GCONF = self.bus.read(self.address).await?;
         gconf.set_en_spread_cycle(enabled);
         self.bus.write(self.address, gconf).await
+    }
+
+    /// 255 is the most sensitive setting and 0 the least.
+    pub async fn set_stallguard_threshold(&mut self, threshold: u8) -> Result<(), Error<S::Error>> {
+        let mut sgthrs = reg::SGTHRS(0);
+        sgthrs.set(threshold);
+        self.bus.write(self.address, sgthrs).await
+    }
+
+    /// StallGuard and CoolStep only run above this velocity; below it DIAG stays
+    /// quiet however hard the motor stalls.
+    pub async fn set_coolstep_threshold(&mut self, tstep: u32) -> Result<(), Error<S::Error>> {
+        validate_threshold(tstep)?;
+        let mut tcoolthrs = reg::TCOOLTHRS(0);
+        tcoolthrs.set(tstep);
+        self.bus.write(self.address, tcoolthrs).await
+    }
+
+    /// Gates StallGuard on from half `rate` (microsteps/s), so the ramp up to
+    /// `rate` cannot trip it early.
+    pub async fn gate_stallguard(
+        &mut self,
+        rate: f32,
+        microsteps: u32,
+    ) -> Result<(), Error<S::Error>> {
+        let gate = tstep_for_rate(rate / 2.0, microsteps)?;
+        self.set_coolstep_threshold(gate).await
+    }
+
+    /// `apply`, with StallGuard's threshold and velocity gate cleared too,
+    /// which `apply` leaves alone. Tries all three even when one fails.
+    pub async fn restore(&mut self, config: &DriverConfig) -> Result<(), Error<S::Error>> {
+        let applied = self.apply(config).await;
+        let threshold = self.set_stallguard_threshold(0).await;
+        let gate = self.set_coolstep_threshold(0).await;
+        applied.and(threshold).and(gate)
+    }
+
+    pub async fn stallguard_result(&mut self) -> Result<u16, Error<S::Error>> {
+        let result: reg::SG_RESULT = self.bus.read(self.address).await?;
+        Ok(result.get())
+    }
+
+    pub async fn status(&mut self) -> Result<reg::DRV_STATUS, Error<S::Error>> {
+        self.bus.read(self.address).await
     }
 
     /// Falls back to the wire only until `apply` has established the shadow.
@@ -230,7 +262,23 @@ pub fn microstep_resolution(microsteps: u32) -> Result<MicroStepResolution, Conf
     }
 }
 
-pub(crate) fn validate_threshold(value: u32) -> Result<(), ConfigError> {
+/// TSTEP counts driver clocks between microsteps and is always expressed at
+/// 1/256 resolution, whatever `CHOPCONF.MRES` is set to.
+pub fn tstep_for_rate(rate_hz: f32, microsteps: u32) -> Result<u32, ConfigError> {
+    if !rate_hz.is_finite() || rate_hz <= 0.0 {
+        return Err(ConfigError::InvalidRate);
+    }
+    microstep_resolution(microsteps)?;
+    let at_full_resolution = rate_hz * (256 / microsteps) as f32;
+    let tstep = ::tmc2209::INTERNAL_CLOCK_HZ / at_full_resolution;
+    if !tstep.is_finite() || tstep < 1.0 || tstep > MAX_THRESHOLD as f32 {
+        Err(ConfigError::ThresholdOutOfRange)
+    } else {
+        Ok(tstep as u32)
+    }
+}
+
+fn validate_threshold(value: u32) -> Result<(), ConfigError> {
     if value <= MAX_THRESHOLD {
         Ok(())
     } else {

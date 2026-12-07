@@ -111,7 +111,7 @@ pub(crate) struct Lease(());
 impl Lease {
     /// For a single otadata update. A move that starts meanwhile waits it out.
     pub(crate) fn try_brief() -> Option<Self> {
-        Self::try_acquire(BRIEF)
+        Self::try_acquire(BRIEF).ok()
     }
 
     /// For a whole image. Moves fail with `Busy` until it is dropped. Returns
@@ -121,36 +121,27 @@ impl Lease {
         if let Some(reason) = update_block() {
             return Err(reason);
         }
+        let lease = Self::try_acquire(UPLOAD)?;
+        // The application may have closed the gate while this claimed it.
+        match update_block() {
+            Some(reason) => Err(reason),
+            None => Ok(lease),
+        }
+    }
+
+    /// The 409 reason while a move is running or another lease is held.
+    fn try_acquire(kind: u8) -> Result<Self, &'static str> {
         if LEASE
-            .compare_exchange(FREE, UPLOAD, Ordering::SeqCst, Ordering::SeqCst)
+            .compare_exchange(FREE, kind, Ordering::SeqCst, Ordering::SeqCst)
             .is_err()
         {
             return Err("another update is already writing flash");
-        }
-        if let Some(reason) = update_block() {
-            LEASE.store(FREE, Ordering::SeqCst);
-            return Err(reason);
         }
         if MOVING.load(Ordering::SeqCst) {
             LEASE.store(FREE, Ordering::SeqCst);
             return Err("a move is running; stop it first");
         }
         Ok(Self(()))
-    }
-
-    /// `None` while a move is running or another lease is held.
-    fn try_acquire(kind: u8) -> Option<Self> {
-        if LEASE
-            .compare_exchange(FREE, kind, Ordering::SeqCst, Ordering::SeqCst)
-            .is_err()
-        {
-            return None;
-        }
-        if MOVING.load(Ordering::SeqCst) {
-            LEASE.store(FREE, Ordering::SeqCst);
-            return None;
-        }
-        Some(Self(()))
     }
 }
 

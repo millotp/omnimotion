@@ -23,10 +23,10 @@ use esp_hal::system::software_reset;
 use esp_radio::wifi::sta::StationConfig;
 use esp_radio::wifi::{Config as WifiConfig, ControllerConfig, Interface, WifiController};
 use heapless::String;
-use omnimotion::update::ota::{parse_upload, Upload};
+use omnimotion::net::ota::{parse_upload, Upload};
 use static_cell::StaticCell;
 
-use crate::diag::log;
+use crate::diag::{log, status};
 use crate::net::ota::{Boot, Ota, OtaError};
 use crate::storage::flash::Lease;
 
@@ -164,7 +164,7 @@ async fn serve(socket: &mut TcpSocket<'_>, ota: &mut Ota) -> bool {
     let mut buffer = [0; HEAD_LIMIT];
     let outcome = match http::read_head(socket, &mut buffer).await {
         Ok((end, filled)) => match parse_upload(&buffer[..end], TOKEN) {
-            Ok(upload) => match receive(socket, ota, upload, &buffer[end..filled]).await {
+            Ok(upload) => match receiving(socket, ota, upload, &buffer[end..filled]).await {
                 Ok(()) => Ok(match upload {
                     Upload::App(_) => "installed, rebooting",
                     Upload::Web(_) => "web partition updated, rebooting",
@@ -184,6 +184,18 @@ async fn serve(socket: &mut TcpSocket<'_>, ota: &mut Ota) -> bool {
     let _ = writeln!(body, "{message}");
     let _ = http::respond(socket, status, "text/plain", body.as_bytes()).await;
     status == 200
+}
+
+async fn receiving(
+    socket: &mut TcpSocket<'_>,
+    ota: &mut Ota,
+    upload: Upload,
+    early: &[u8],
+) -> Result<(), OtaError> {
+    status::set_updating(true);
+    let result = receive(socket, ota, upload, early).await;
+    status::set_updating(false);
+    result
 }
 
 async fn receive(

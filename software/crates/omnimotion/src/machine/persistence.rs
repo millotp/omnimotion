@@ -64,12 +64,6 @@ pub struct DecodedRecord<'a> {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct SelectedRecord<'a> {
-    pub slot: Slot,
-    pub record: DecodedRecord<'a>,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct PendingWrite {
     pub slot: Slot,
     pub generation: u64,
@@ -77,20 +71,6 @@ pub struct PendingWrite {
 
 pub const fn encoded_len(payload_len: usize) -> Option<usize> {
     HEADER_LEN.checked_add(payload_len)
-}
-
-pub fn encode_record<'a>(
-    meta: RecordMeta,
-    payload: &[u8],
-    output: &'a mut [u8],
-) -> Result<&'a [u8], EncodeError> {
-    let total = encoded_len(payload.len()).ok_or(EncodeError::PayloadTooLarge)?;
-    if output.len() < total {
-        return Err(EncodeError::BufferTooSmall);
-    }
-    output[HEADER_LEN..total].copy_from_slice(payload);
-    seal_record(meta, &mut output[..total])?;
-    Ok(&output[..total])
 }
 
 /// Writes the header of `record`, whose first `encoded_len(0)` bytes are left
@@ -135,38 +115,6 @@ pub fn decode_record(
     Ok(record)
 }
 
-pub fn select_latest<'a>(
-    slot_a: Option<&'a [u8]>,
-    slot_b: Option<&'a [u8]>,
-    expected_kind: RecordKind,
-    supported_schema: u16,
-) -> Result<SelectedRecord<'a>, LoadError> {
-    let selected = select_complete(slot_a, slot_b, expected_kind)?;
-    if selected.record.meta.schema_version != supported_schema {
-        return Err(LoadError::UnsupportedSchema {
-            found: selected.record.meta.schema_version,
-            supported: supported_schema,
-        });
-    }
-    Ok(selected)
-}
-
-/// An older stored schema may be replaced, which is how a migration lands; a
-/// newer one is refused so older firmware cannot clobber it.
-pub fn prepare_write(
-    slot_a: Option<&[u8]>,
-    slot_b: Option<&[u8]>,
-    expected_kind: RecordKind,
-    schema_version: u16,
-) -> Result<PendingWrite, LoadError> {
-    plan_write(
-        SlotSummary::of(slot_a),
-        SlotSummary::of(slot_b),
-        expected_kind,
-        schema_version,
-    )
-}
-
 /// What a slot holds, without its payload: enough to choose between the two
 /// slots, so a store can read and drop one large record before the next.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -187,7 +135,9 @@ impl SlotSummary {
     }
 }
 
-/// [`prepare_write`] from the two slots' summaries.
+/// The slot and generation of the next write. An older stored schema may be
+/// replaced, which is how a migration lands; a newer one is refused so older
+/// firmware cannot clobber it.
 pub fn plan_write(
     slot_a: SlotSummary,
     slot_b: SlotSummary,
@@ -219,7 +169,8 @@ pub fn plan_write(
     }
 }
 
-/// The slot [`select_latest`] would read, from the two slots' summaries.
+/// The slot holding the latest complete record, from the two slots'
+/// summaries; [`decode_record`] then reads it.
 pub fn latest_slot(
     slot_a: SlotSummary,
     slot_b: SlotSummary,
@@ -240,27 +191,6 @@ pub fn latest_slot(
         });
     }
     Ok((slot, meta))
-}
-
-fn select_complete<'a>(
-    slot_a: Option<&'a [u8]>,
-    slot_b: Option<&'a [u8]>,
-    expected_kind: RecordKind,
-) -> Result<SelectedRecord<'a>, LoadError> {
-    let (slot, _) = latest_slot(
-        SlotSummary::of(slot_a),
-        SlotSummary::of(slot_b),
-        expected_kind,
-    )?;
-    let bytes = match slot {
-        Slot::A => slot_a,
-        Slot::B => slot_b,
-    }
-    .ok_or(LoadError::Corrupt)?;
-    Ok(SelectedRecord {
-        slot,
-        record: decode_complete(bytes)?,
-    })
 }
 
 fn decode_complete(bytes: &[u8]) -> Result<DecodedRecord<'_>, LoadError> {

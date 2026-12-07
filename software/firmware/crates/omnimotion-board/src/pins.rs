@@ -9,7 +9,7 @@
 //! |---------------|----------------|
 //! | STEP 0-2      | 4, 5, 6        |
 //! | DIR 0-2       | 7, 8, 9        |
-//! | DIAG 0-2      | 10, 11, 12 (R62-R64 pull-downs) |
+//! | DIAG 0-2      | 10, 11, 12 (R51-R53 pull-downs) |
 //! | E0-E5         | 38, 39, 40, 41, 13, 14 |
 //! | ESTOP_SENSE   | 15             |
 //! | DRV_EN        | 21             |
@@ -19,10 +19,10 @@
 //! | OUT1_EN       | 42             |
 //! | OUT2_EN       | 2              |
 //! | AIN           | 3 (ADC1_CH2)   |
-//! | RGB_DATA      | 48             |
+//! | RGB_DATA      | 48 (status pixel D10, then J20) |
 
 use esp_hal::gpio::AnyPin;
-use esp_hal::peripherals::{ADC1, GPIO1, I2C0, TIMG0, UART1};
+use esp_hal::peripherals::{ADC1, GPIO1, I2C0, RMT, TIMG0, UART1};
 use omnimotion::{AXES, ENDSTOPS};
 
 /// SSD1306 modules strap either address, so the survey tries both.
@@ -67,12 +67,15 @@ pub struct BoardPins {
     pub out1: AnyPin<'static>,
     #[doc(hidden)]
     pub out2: AnyPin<'static>,
+    #[doc(hidden)]
+    pub rmt: RMT<'static>,
+    #[doc(hidden)]
+    pub rgb: AnyPin<'static>,
 }
 
 /// Moves the scheduler's and the board's peripherals out of a local
 /// `Peripherals` binding, returning `(Rtos, BoardPins)`. Everything else stays
-/// in the binding for the application: FLASH, WIFI, AIN on GPIO3 and RGB_DATA
-/// on GPIO48. It is a macro because only a local binding can be partially moved
+/// in the binding for the application: FLASH, WIFI and AIN on GPIO3. It is a macro because only a local binding can be partially moved
 /// out of.
 ///
 /// Splitting here rather than inside `Board::new` is what lets the board be
@@ -123,6 +126,8 @@ macro_rules! split {
                 drv_en: $peripherals.GPIO21.into(),
                 out1: $peripherals.GPIO42.into(),
                 out2: $peripherals.GPIO2.into(),
+                rmt: $peripherals.RMT,
+                rgb: $peripherals.GPIO48.into(),
             },
         )
     };

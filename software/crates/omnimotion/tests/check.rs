@@ -2,9 +2,11 @@ use omnimotion::devices::check::{
     read_endstops, BoardReport, DriverCheck, DriverResult, DriverSamples, EndstopReading,
     Temperature,
 };
+use omnimotion::devices::inventory::{DriverPresence, Inventory};
 use omnimotion::devices::tmc2209::wire::{
     ioin, Pins, IOIN_DIAG as DIAG, IOIN_DIR as DIR, IOIN_ENN as ENN, IOIN_STEP as STEP,
 };
+use omnimotion::machine::fault::Fault;
 use omnimotion::{EndstopConfig, Rails, ENDSTOPS};
 use tmc2209::reg;
 
@@ -37,34 +39,24 @@ fn a_correctly_wired_driver_passes_at_every_address() {
 }
 
 #[test]
-fn a_step_trace_that_never_rises_fails_only_step() {
+fn each_miswired_line_fails_only_its_own_check() {
     let mut samples = wired(0);
     samples.high = reg::IOIN(samples.high.0 & !STEP);
     let check = DriverCheck::judge(0, &samples);
     assert!(!check.step);
     assert!(check.dir && check.diag && check.straps && check.enable_off);
-}
 
-#[test]
-fn a_dir_trace_stuck_high_fails_dir() {
     let mut samples = wired(1);
     samples.low = reg::IOIN(samples.low.0 | DIR);
     assert!(!DriverCheck::judge(1, &samples).dir);
-}
 
-#[test]
-fn enn_reading_active_while_disabled_fails() {
     let mut samples = wired(0);
     samples.low = reg::IOIN(samples.low.0 & !ENN);
     samples.high = reg::IOIN(samples.high.0 & !ENN);
     assert!(!DriverCheck::judge(0, &samples).enable_off);
-}
 
-#[test]
-fn straps_that_disagree_with_the_answering_address_fail() {
     // Strapped as 1 but answering on 2 means the address decode is crossed.
-    let samples = wired(1);
-    assert!(!DriverCheck::judge(2, &samples).straps);
+    assert!(!DriverCheck::judge(2, &wired(1)).straps);
 }
 
 #[test]
@@ -167,24 +159,60 @@ fn faults_and_warnings_are_counted_and_named() {
 }
 
 #[test]
-fn a_driver_that_stops_answering_part_way_fails() {
-    let mut report = report();
-    report.drivers[2] = DriverResult::Intermittent;
-    assert_eq!(report.failures(), 1);
-}
+fn supply_and_driver_states_pass_or_fail_the_board() {
+    let mut intermittent = report();
+    intermittent.drivers[2] = DriverResult::Intermittent;
+    assert_eq!(intermittent.failures(), 1);
 
-#[test]
-fn usb_power_leaves_drivers_untested_rather_than_failed() {
+    // USB power leaves the drivers untested rather than failed.
     let mut report = report();
     report.rails = Rails { motor_mv: 0 };
     report.drivers = [DriverResult::NoMotorSupply; 3];
     assert!(report.passed());
     assert_eq!(report.warnings(), 1);
+
+    report.rails = Rails { motor_mv: 30_000 };
+    assert!(!report.passed());
 }
 
 #[test]
-fn an_out_of_range_supply_fails() {
-    let mut report = report();
-    report.rails = Rails { motor_mv: 30_000 };
-    assert!(!report.passed());
+fn the_inventory_counts_responding_drivers_and_reads_out_whole() {
+    let inventory = Inventory {
+        oled: Some(0x3C),
+        rails: Rails { motor_mv: 24_000 },
+        estop_closed: true,
+        drivers: [
+            DriverPresence::of(Some(0x21)),
+            DriverPresence::of(None),
+            DriverPresence::of(Some(0x20)),
+        ],
+    };
+    assert_eq!(inventory.responding_axes(), 0b001);
+    assert_eq!(inventory.drivers_responding(), 1);
+    assert!(inventory.can_run_motors());
+    assert!(!Inventory {
+        estop_closed: false,
+        ..inventory
+    }
+    .can_run_motors());
+
+    let text = inventory.to_string();
+    assert!(text.contains("bulk 24.00 V"), "{text}");
+    assert!(text.contains("oled       0x3c responding"), "{text}");
+    assert!(
+        text.contains("M0 tmc2209, M1 silent, M2 version 0x20"),
+        "{text}"
+    );
+}
+
+#[test]
+fn latched_faults_are_named_in_order() {
+    let bits = Fault::Supply as u32 | Fault::EStop as u32;
+    assert!(Fault::Supply.is_in(bits));
+    assert!(!Fault::Diag.is_in(bits));
+    assert_eq!(
+        Fault::names(bits).collect::<Vec<_>>(),
+        ["emergency stop", "motor supply lost"]
+    );
+    assert_eq!(Fault::all_in(0).next(), None);
 }

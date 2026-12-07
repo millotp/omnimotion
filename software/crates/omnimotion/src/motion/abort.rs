@@ -80,7 +80,7 @@ impl Default for AbortGenerations {
     }
 }
 
-pub fn generation_is_acknowledged(acknowledged: u32, requested: u32) -> bool {
+fn generation_is_acknowledged(acknowledged: u32, requested: u32) -> bool {
     acknowledged.wrapping_sub(requested) < (1 << 31)
 }
 

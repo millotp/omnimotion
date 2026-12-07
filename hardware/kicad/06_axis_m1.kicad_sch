@@ -2706,7 +2706,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "05cd27c9-859b-4c8d-9aef-cf501c364dfe")
-		(property "Reference" "C39"
+		(property "Reference" "C9"
 			(at 83.185 71.12 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2770,13 +2770,13 @@
 		(instances
 			(project "06_axis_m1"
 				(path "/3b39f128-b96f-43f8-b2e9-6269327e94eb"
-					(reference "C39")
+					(reference "C9")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/6691ad9f-1b48-4961-a832-bcaa9843d28b"
-					(reference "C39")
+					(reference "C9")
 					(unit 1)
 				)
 			)
@@ -2884,7 +2884,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "131bfe1b-2718-4364-b57b-a6fcd23d9c3d")
-		(property "Reference" "C43"
+		(property "Reference" "C14"
 			(at 318.135 83.82 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2895,7 +2895,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "100 nF"
+		(property "Value" "100 nF 50 V"
 			(at 318.135 88.9 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2948,13 +2948,13 @@
 		(instances
 			(project "06_axis_m1"
 				(path "/3b39f128-b96f-43f8-b2e9-6269327e94eb"
-					(reference "C43")
+					(reference "C14")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/6691ad9f-1b48-4961-a832-bcaa9843d28b"
-					(reference "C43")
+					(reference "C14")
 					(unit 1)
 				)
 			)
@@ -2971,7 +2971,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "1356fd41-706d-4391-85d6-63d564cfb331")
-		(property "Reference" "C40"
+		(property "Reference" "C11"
 			(at 107.315 71.12 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3035,13 +3035,13 @@
 		(instances
 			(project "06_axis_m1"
 				(path "/3b39f128-b96f-43f8-b2e9-6269327e94eb"
-					(reference "C40")
+					(reference "C11")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/6691ad9f-1b48-4961-a832-bcaa9843d28b"
-					(reference "C40")
+					(reference "C11")
 					(unit 1)
 				)
 			)
@@ -3141,7 +3141,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "26c544b3-2a30-410e-a534-9c1de71d56f4")
-		(property "Reference" "R30"
+		(property "Reference" "R11"
 			(at 124.46 193.04 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3203,13 +3203,13 @@
 		(instances
 			(project "06_axis_m1"
 				(path "/3b39f128-b96f-43f8-b2e9-6269327e94eb"
-					(reference "R30")
+					(reference "R11")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/6691ad9f-1b48-4961-a832-bcaa9843d28b"
-					(reference "R30")
+					(reference "R11")
 					(unit 1)
 				)
 			)
@@ -3226,7 +3226,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "3fbd0513-3445-41a3-99ba-cd48b76dfe7a")
-		(property "Reference" "C41"
+		(property "Reference" "C10"
 			(at 130.175 71.12 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3290,13 +3290,13 @@
 		(instances
 			(project "06_axis_m1"
 				(path "/3b39f128-b96f-43f8-b2e9-6269327e94eb"
-					(reference "C41")
+					(reference "C10")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/6691ad9f-1b48-4961-a832-bcaa9843d28b"
-					(reference "C41")
+					(reference "C10")
 					(unit 1)
 				)
 			)
@@ -3977,7 +3977,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "7586f4fb-60c5-4cae-9fe7-72a4ee63078c")
-		(property "Reference" "C46"
+		(property "Reference" "C13"
 			(at 150.495 288.29 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3988,7 +3988,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "100 nF"
+		(property "Value" "100 nF 50 V"
 			(at 150.495 293.37 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4041,13 +4041,13 @@
 		(instances
 			(project "06_axis_m1"
 				(path "/3b39f128-b96f-43f8-b2e9-6269327e94eb"
-					(reference "C46")
+					(reference "C13")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/6691ad9f-1b48-4961-a832-bcaa9843d28b"
-					(reference "C46")
+					(reference "C13")
 					(unit 1)
 				)
 			)
@@ -4064,7 +4064,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "7a5d0d64-971b-48c9-95fb-6d390d628e95")
-		(property "Reference" "U6"
+		(property "Reference" "U2"
 			(at 195.326 148.336 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4207,13 +4207,13 @@
 		(instances
 			(project "06_axis_m1"
 				(path "/3b39f128-b96f-43f8-b2e9-6269327e94eb"
-					(reference "U6")
+					(reference "U2")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/6691ad9f-1b48-4961-a832-bcaa9843d28b"
-					(reference "U6")
+					(reference "U2")
 					(unit 1)
 				)
 			)
@@ -4230,7 +4230,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "7f6dec67-de40-4610-a91d-70b5dc6cbeb7")
-		(property "Reference" "R31"
+		(property "Reference" "R12"
 			(at 124.46 204.47 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4292,13 +4292,13 @@
 		(instances
 			(project "06_axis_m1"
 				(path "/3b39f128-b96f-43f8-b2e9-6269327e94eb"
-					(reference "R31")
+					(reference "R12")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/6691ad9f-1b48-4961-a832-bcaa9843d28b"
-					(reference "R31")
+					(reference "R12")
 					(unit 1)
 				)
 			)
@@ -4398,7 +4398,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "868ffcd6-daf3-4ea0-bd58-86d616d3dfc5")
-		(property "Reference" "R26"
+		(property "Reference" "R8"
 			(at 189.23 276.86 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4460,13 +4460,13 @@
 		(instances
 			(project "06_axis_m1"
 				(path "/3b39f128-b96f-43f8-b2e9-6269327e94eb"
-					(reference "R26")
+					(reference "R8")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/6691ad9f-1b48-4961-a832-bcaa9843d28b"
-					(reference "R26")
+					(reference "R8")
 					(unit 1)
 				)
 			)
@@ -4566,7 +4566,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "8e503eda-0806-4b0b-85ee-f96b31dc5154")
-		(property "Reference" "C42"
+		(property "Reference" "C16"
 			(at 356.235 73.66 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4577,7 +4577,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "4.7 µF 16 V"
+		(property "Value" "4.7 µF 50 V"
 			(at 356.235 78.74 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4588,7 +4588,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
+		(property "Footprint" "Capacitor_SMD:C_1210_3225Metric"
 			(at 355.6 76.2 0)
 			(hide yes)
 			(show_name no)
@@ -4630,13 +4630,13 @@
 		(instances
 			(project "06_axis_m1"
 				(path "/3b39f128-b96f-43f8-b2e9-6269327e94eb"
-					(reference "C42")
+					(reference "C16")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/6691ad9f-1b48-4961-a832-bcaa9843d28b"
-					(reference "C42")
+					(reference "C16")
 					(unit 1)
 				)
 			)
@@ -4653,7 +4653,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "b0db6d25-f334-4a15-a4e4-1f3dffadeedb")
-		(property "Reference" "C45"
+		(property "Reference" "C15"
 			(at 159.385 76.2 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4717,13 +4717,13 @@
 		(instances
 			(project "06_axis_m1"
 				(path "/3b39f128-b96f-43f8-b2e9-6269327e94eb"
-					(reference "C45")
+					(reference "C15")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/6691ad9f-1b48-4961-a832-bcaa9843d28b"
-					(reference "C45")
+					(reference "C15")
 					(unit 1)
 				)
 			)
@@ -4740,7 +4740,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "d05193d1-4302-4406-abe3-5ded9cb7481a")
-		(property "Reference" "C44"
+		(property "Reference" "C12"
 			(at 227.33 73.025 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4804,13 +4804,13 @@
 		(instances
 			(project "06_axis_m1"
 				(path "/3b39f128-b96f-43f8-b2e9-6269327e94eb"
-					(reference "C44")
+					(reference "C12")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/6691ad9f-1b48-4961-a832-bcaa9843d28b"
-					(reference "C44")
+					(reference "C12")
 					(unit 1)
 				)
 			)
@@ -4827,7 +4827,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "da65ad89-005f-48e7-af38-4b2bafd48070")
-		(property "Reference" "R27"
+		(property "Reference" "R7"
 			(at 213.36 276.86 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4889,13 +4889,13 @@
 		(instances
 			(project "06_axis_m1"
 				(path "/3b39f128-b96f-43f8-b2e9-6269327e94eb"
-					(reference "R27")
+					(reference "R7")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/6691ad9f-1b48-4961-a832-bcaa9843d28b"
-					(reference "R27")
+					(reference "R7")
 					(unit 1)
 				)
 			)
@@ -5078,7 +5078,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "f676b799-2bd6-4998-926b-8e058901ce30")
-		(property "Reference" "R29"
+		(property "Reference" "R10"
 			(at 134.62 290.83 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5140,13 +5140,13 @@
 		(instances
 			(project "06_axis_m1"
 				(path "/3b39f128-b96f-43f8-b2e9-6269327e94eb"
-					(reference "R29")
+					(reference "R10")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/6691ad9f-1b48-4961-a832-bcaa9843d28b"
-					(reference "R29")
+					(reference "R10")
 					(unit 1)
 				)
 			)
@@ -5163,7 +5163,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "fbfbc678-bce6-434b-a543-54d2f96ab38d")
-		(property "Reference" "R28"
+		(property "Reference" "R9"
 			(at 99.06 273.05 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5225,13 +5225,13 @@
 		(instances
 			(project "06_axis_m1"
 				(path "/3b39f128-b96f-43f8-b2e9-6269327e94eb"
-					(reference "R28")
+					(reference "R9")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/6691ad9f-1b48-4961-a832-bcaa9843d28b"
-					(reference "R28")
+					(reference "R9")
 					(unit 1)
 				)
 			)

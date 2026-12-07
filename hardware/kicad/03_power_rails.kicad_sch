@@ -2034,7 +2034,7 @@
 		)
 		(uuid "1d4f2666-74d1-4836-a5f0-04a2724bc002")
 	)
-	(text "U2 selects the buck above the PR1 threshold.\nTP15 reports buck selection. USB is for low load bring-up."
+	(text "U5 selects the buck above the PR1 threshold.\nTP15 reports buck selection. USB is for low load bring-up."
 		(exclude_from_sim no)
 		(at 35 305 0)
 		(effects
@@ -2057,7 +2057,7 @@
 		)
 		(uuid "34db7adb-9c5c-44d6-960a-5e7fb4c2ab19")
 	)
-	(text "U3 tab is VOUT. Use the specified tantalum output capacitor.\nCopper area and load determine the LDO temperature."
+	(text "U6 tab is VOUT. Use the specified tantalum output capacitor.\nCopper area and load determine the LDO temperature."
 		(exclude_from_sim no)
 		(at 341 292 0)
 		(effects
@@ -3414,7 +3414,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "0fba962b-e148-4e4b-928c-8c20be2fcbd5")
-		(property "Reference" "C11"
+		(property "Reference" "C32"
 			(at 277.495 99.06 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3478,13 +3478,13 @@
 		(instances
 			(project "03_power_rails"
 				(path "/2239c085-c7fb-4e55-b863-965d3fb5454f"
-					(reference "C11")
+					(reference "C32")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/9d777f49-a8e3-4126-877c-69e73a75d207"
-					(reference "C11")
+					(reference "C32")
 					(unit 1)
 				)
 			)
@@ -3750,7 +3750,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "1db33823-f584-4f67-b8c2-aa5ffc4218cf")
-		(property "Reference" "R7"
+		(property "Reference" "R27"
 			(at 462.28 140.97 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3812,13 +3812,13 @@
 		(instances
 			(project "03_power_rails"
 				(path "/2239c085-c7fb-4e55-b863-965d3fb5454f"
-					(reference "R7")
+					(reference "R27")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/9d777f49-a8e3-4126-877c-69e73a75d207"
-					(reference "R7")
+					(reference "R27")
 					(unit 1)
 				)
 			)
@@ -4001,7 +4001,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "2af39ea7-03ef-4197-a6b1-1d935ae7470e")
-		(property "Reference" "R8"
+		(property "Reference" "R31"
 			(at 303.53 127 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4063,13 +4063,13 @@
 		(instances
 			(project "03_power_rails"
 				(path "/2239c085-c7fb-4e55-b863-965d3fb5454f"
-					(reference "R8")
+					(reference "R31")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/9d777f49-a8e3-4126-877c-69e73a75d207"
-					(reference "R8")
+					(reference "R31")
 					(unit 1)
 				)
 			)
@@ -4418,7 +4418,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "37c38773-0029-49a3-9cd2-5a68b0f30a69")
-		(property "Reference" "C14"
+		(property "Reference" "C29"
 			(at 387.985 100.33 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4440,7 +4440,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Capacitor_SMD:C_1206_3216Metric"
+		(property "Footprint" "Capacitor_SMD:C_1210_3225Metric"
 			(at 387.35 102.87 0)
 			(hide yes)
 			(show_name no)
@@ -4482,13 +4482,13 @@
 		(instances
 			(project "03_power_rails"
 				(path "/2239c085-c7fb-4e55-b863-965d3fb5454f"
-					(reference "C14")
+					(reference "C29")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/9d777f49-a8e3-4126-877c-69e73a75d207"
-					(reference "C14")
+					(reference "C29")
 					(unit 1)
 				)
 			)
@@ -4588,7 +4588,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "404efbf7-c41b-4e76-8972-d30d43e8966d")
-		(property "Reference" "C8"
+		(property "Reference" "C34"
 			(at 132.715 81.28 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4652,13 +4652,13 @@
 		(instances
 			(project "03_power_rails"
 				(path "/2239c085-c7fb-4e55-b863-965d3fb5454f"
-					(reference "C8")
+					(reference "C34")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/9d777f49-a8e3-4126-877c-69e73a75d207"
-					(reference "C8")
+					(reference "C34")
 					(unit 1)
 				)
 			)
@@ -4758,7 +4758,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "45809416-1e39-4766-a469-ed6cacdef64f")
-		(property "Reference" "R6"
+		(property "Reference" "R28"
 			(at 462.28 114.3 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4820,13 +4820,13 @@
 		(instances
 			(project "03_power_rails"
 				(path "/2239c085-c7fb-4e55-b863-965d3fb5454f"
-					(reference "R6")
+					(reference "R28")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/9d777f49-a8e3-4126-877c-69e73a75d207"
-					(reference "R6")
+					(reference "R28")
 					(unit 1)
 				)
 			)
@@ -4926,7 +4926,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "4ef5cf5d-4e9b-4d08-a2ae-94c005dd2fb2")
-		(property "Reference" "U3"
+		(property "Reference" "U6"
 			(at 431.8 222.885 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4992,13 +4992,13 @@
 		(instances
 			(project "03_power_rails"
 				(path "/2239c085-c7fb-4e55-b863-965d3fb5454f"
-					(reference "U3")
+					(reference "U6")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/9d777f49-a8e3-4126-877c-69e73a75d207"
-					(reference "U3")
+					(reference "U6")
 					(unit 1)
 				)
 			)
@@ -5015,7 +5015,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "53cc0459-5f36-476d-a545-b302356b2e3e")
-		(property "Reference" "C17"
+		(property "Reference" "C41"
 			(at 188.595 269.24 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5026,7 +5026,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "10 µF 16 V"
+		(property "Value" "10 µF 25 V"
 			(at 188.595 274.32 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5037,7 +5037,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Capacitor_SMD:C_0805_2012Metric"
+		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
 			(at 187.96 271.78 0)
 			(hide yes)
 			(show_name no)
@@ -5079,13 +5079,13 @@
 		(instances
 			(project "03_power_rails"
 				(path "/2239c085-c7fb-4e55-b863-965d3fb5454f"
-					(reference "C17")
+					(reference "C41")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/9d777f49-a8e3-4126-877c-69e73a75d207"
-					(reference "C17")
+					(reference "C41")
 					(unit 1)
 				)
 			)
@@ -5102,7 +5102,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "56bcf268-aecb-4eb7-b8f6-9ecd43ecfc27")
-		(property "Reference" "C16"
+		(property "Reference" "C40"
 			(at 98.425 217.17 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5113,7 +5113,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "10 µF 16 V"
+		(property "Value" "10 µF 25 V"
 			(at 98.425 222.25 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5124,7 +5124,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Capacitor_SMD:C_0805_2012Metric"
+		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
 			(at 97.79 219.71 0)
 			(hide yes)
 			(show_name no)
@@ -5166,13 +5166,13 @@
 		(instances
 			(project "03_power_rails"
 				(path "/2239c085-c7fb-4e55-b863-965d3fb5454f"
-					(reference "C16")
+					(reference "C40")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/9d777f49-a8e3-4126-877c-69e73a75d207"
-					(reference "C16")
+					(reference "C40")
 					(unit 1)
 				)
 			)
@@ -5355,7 +5355,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "5e81bb58-2687-4f6e-ae6f-2f18aabc6a0b")
-		(property "Reference" "C13"
+		(property "Reference" "C28"
 			(at 362.585 100.33 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5377,7 +5377,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Capacitor_SMD:C_1206_3216Metric"
+		(property "Footprint" "Capacitor_SMD:C_1210_3225Metric"
 			(at 361.95 102.87 0)
 			(hide yes)
 			(show_name no)
@@ -5419,13 +5419,13 @@
 		(instances
 			(project "03_power_rails"
 				(path "/2239c085-c7fb-4e55-b863-965d3fb5454f"
-					(reference "C13")
+					(reference "C28")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/9d777f49-a8e3-4126-877c-69e73a75d207"
-					(reference "C13")
+					(reference "C28")
 					(unit 1)
 				)
 			)
@@ -5442,7 +5442,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "61d7dc79-0213-4f96-9570-395cea77558e")
-		(property "Reference" "R10"
+		(property "Reference" "R33"
 			(at 119.38 223.52 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5504,13 +5504,13 @@
 		(instances
 			(project "03_power_rails"
 				(path "/2239c085-c7fb-4e55-b863-965d3fb5454f"
-					(reference "R10")
+					(reference "R33")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/9d777f49-a8e3-4126-877c-69e73a75d207"
-					(reference "R10")
+					(reference "R33")
 					(unit 1)
 				)
 			)
@@ -5610,7 +5610,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "7eef3559-5744-4e50-b81d-29d63833c535")
-		(property "Reference" "C12"
+		(property "Reference" "C27"
 			(at 335.915 100.33 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5632,7 +5632,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Capacitor_SMD:C_1206_3216Metric"
+		(property "Footprint" "Capacitor_SMD:C_1210_3225Metric"
 			(at 335.28 102.87 0)
 			(hide yes)
 			(show_name no)
@@ -5674,13 +5674,13 @@
 		(instances
 			(project "03_power_rails"
 				(path "/2239c085-c7fb-4e55-b863-965d3fb5454f"
-					(reference "C12")
+					(reference "C27")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/9d777f49-a8e3-4126-877c-69e73a75d207"
-					(reference "C12")
+					(reference "C27")
 					(unit 1)
 				)
 			)
@@ -5697,7 +5697,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "895a0490-4b34-421e-b339-7e31d56c1280")
-		(property "Reference" "C19"
+		(property "Reference" "C42"
 			(at 263.525 220.98 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5761,13 +5761,13 @@
 		(instances
 			(project "03_power_rails"
 				(path "/2239c085-c7fb-4e55-b863-965d3fb5454f"
-					(reference "C19")
+					(reference "C42")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/9d777f49-a8e3-4126-877c-69e73a75d207"
-					(reference "C19")
+					(reference "C42")
 					(unit 1)
 				)
 			)
@@ -5784,7 +5784,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "8d1fcbca-bf10-4f07-84be-1a64d263bb1f")
-		(property "Reference" "U2"
+		(property "Reference" "U5"
 			(at 164.846 221.996 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5866,13 +5866,13 @@
 		(instances
 			(project "03_power_rails"
 				(path "/2239c085-c7fb-4e55-b863-965d3fb5454f"
-					(reference "U2")
+					(reference "U5")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/9d777f49-a8e3-4126-877c-69e73a75d207"
-					(reference "U2")
+					(reference "U5")
 					(unit 1)
 				)
 			)
@@ -6055,7 +6055,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "9ccde242-bc1b-4534-a3b7-e2a890bbbc2f")
-		(property "Reference" "C18"
+		(property "Reference" "C43"
 			(at 229.235 220.98 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6077,7 +6077,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Capacitor_SMD:C_1206_3216Metric"
+		(property "Footprint" "Capacitor_SMD:C_1210_3225Metric"
 			(at 228.6 223.52 0)
 			(hide yes)
 			(show_name no)
@@ -6119,13 +6119,13 @@
 		(instances
 			(project "03_power_rails"
 				(path "/2239c085-c7fb-4e55-b863-965d3fb5454f"
-					(reference "C18")
+					(reference "C43")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/9d777f49-a8e3-4126-877c-69e73a75d207"
-					(reference "C18")
+					(reference "C43")
 					(unit 1)
 				)
 			)
@@ -6225,7 +6225,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "a576d989-a3f2-4567-8207-bd5b0e2e3c35")
-		(property "Reference" "R4"
+		(property "Reference" "R29"
 			(at 177.8 90.17 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6235,7 +6235,7 @@
 				)
 			)
 		)
-		(property "Value" "750 k"
+		(property "Value" "680 k"
 			(at 177.8 92.71 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6287,13 +6287,13 @@
 		(instances
 			(project "03_power_rails"
 				(path "/2239c085-c7fb-4e55-b863-965d3fb5454f"
-					(reference "R4")
+					(reference "R29")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/9d777f49-a8e3-4126-877c-69e73a75d207"
-					(reference "R4")
+					(reference "R29")
 					(unit 1)
 				)
 			)
@@ -6310,7 +6310,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "a7d9d753-5043-486a-bafa-599b2974d485")
-		(property "Reference" "C9"
+		(property "Reference" "C33"
 			(at 153.035 81.28 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6374,13 +6374,13 @@
 		(instances
 			(project "03_power_rails"
 				(path "/2239c085-c7fb-4e55-b863-965d3fb5454f"
-					(reference "C9")
+					(reference "C33")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/9d777f49-a8e3-4126-877c-69e73a75d207"
-					(reference "C9")
+					(reference "C33")
 					(unit 1)
 				)
 			)
@@ -6397,7 +6397,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "a8addc83-d3b6-4f9a-b1cf-2d790d1d4a7e")
-		(property "Reference" "C22"
+		(property "Reference" "C44"
 			(at 480.695 223.52 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6408,7 +6408,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "22 µF tant"
+		(property "Value" "22 µF tant 16 V"
 			(at 480.695 228.6 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6419,7 +6419,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Capacitor_Tantalum_SMD:CP_EIA-3528-21_Kemet-B"
+		(property "Footprint" "Capacitor_Tantalum_SMD:CP_EIA-3528-21_Kemet-B_HandSolder"
 			(at 480.06 226.06 0)
 			(hide yes)
 			(show_name no)
@@ -6461,13 +6461,13 @@
 		(instances
 			(project "03_power_rails"
 				(path "/2239c085-c7fb-4e55-b863-965d3fb5454f"
-					(reference "C22")
+					(reference "C44")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/9d777f49-a8e3-4126-877c-69e73a75d207"
-					(reference "C22")
+					(reference "C44")
 					(unit 1)
 				)
 			)
@@ -6484,7 +6484,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "abef4218-ecc6-476e-89a3-b55c4327d238")
-		(property "Reference" "D4"
+		(property "Reference" "D5"
 			(at 311.15 147.32 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6557,13 +6557,13 @@
 		(instances
 			(project "03_power_rails"
 				(path "/2239c085-c7fb-4e55-b863-965d3fb5454f"
-					(reference "D4")
+					(reference "D5")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/9d777f49-a8e3-4126-877c-69e73a75d207"
-					(reference "D4")
+					(reference "D5")
 					(unit 1)
 				)
 			)
@@ -6663,7 +6663,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "b9c339d7-ad6d-4059-a240-a98aba667dc3")
-		(property "Reference" "C23"
+		(property "Reference" "C47"
 			(at 503.555 223.52 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6674,7 +6674,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "100 nF"
+		(property "Value" "100 nF 50 V"
 			(at 503.555 228.6 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6727,13 +6727,13 @@
 		(instances
 			(project "03_power_rails"
 				(path "/2239c085-c7fb-4e55-b863-965d3fb5454f"
-					(reference "C23")
+					(reference "C47")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/9d777f49-a8e3-4126-877c-69e73a75d207"
-					(reference "C23")
+					(reference "C47")
 					(unit 1)
 				)
 			)
@@ -6750,7 +6750,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "bb1c5550-18b8-47e3-8f9c-034f3bffdb98")
-		(property "Reference" "U1"
+		(property "Reference" "U4"
 			(at 232.41 109.22 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6833,13 +6833,13 @@
 		(instances
 			(project "03_power_rails"
 				(path "/2239c085-c7fb-4e55-b863-965d3fb5454f"
-					(reference "U1")
+					(reference "U4")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/9d777f49-a8e3-4126-877c-69e73a75d207"
-					(reference "U1")
+					(reference "U4")
 					(unit 1)
 				)
 			)
@@ -6856,7 +6856,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "bb46999f-a224-4fe8-ab9c-f348a773da3e")
-		(property "Reference" "R5"
+		(property "Reference" "R30"
 			(at 177.8 124.46 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6918,13 +6918,13 @@
 		(instances
 			(project "03_power_rails"
 				(path "/2239c085-c7fb-4e55-b863-965d3fb5454f"
-					(reference "R5")
+					(reference "R30")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/9d777f49-a8e3-4126-877c-69e73a75d207"
-					(reference "R5")
+					(reference "R30")
 					(unit 1)
 				)
 			)
@@ -7024,7 +7024,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "bebc3883-b83b-474b-bf03-f009ddd16037")
-		(property "Reference" "C7"
+		(property "Reference" "C35"
 			(at 112.395 81.28 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7088,13 +7088,13 @@
 		(instances
 			(project "03_power_rails"
 				(path "/2239c085-c7fb-4e55-b863-965d3fb5454f"
-					(reference "C7")
+					(reference "C35")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/9d777f49-a8e3-4126-877c-69e73a75d207"
-					(reference "C7")
+					(reference "C35")
 					(unit 1)
 				)
 			)
@@ -7111,7 +7111,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "c1af5040-df8f-4d7a-be94-a75aa9068321")
-		(property "Reference" "C10"
+		(property "Reference" "C31"
 			(at 153.035 153.67 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7122,7 +7122,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "1 µF 16 V"
+		(property "Value" "1 µF 50 V"
 			(at 153.035 158.75 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7175,13 +7175,13 @@
 		(instances
 			(project "03_power_rails"
 				(path "/2239c085-c7fb-4e55-b863-965d3fb5454f"
-					(reference "C10")
+					(reference "C31")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/9d777f49-a8e3-4126-877c-69e73a75d207"
-					(reference "C10")
+					(reference "C31")
 					(unit 1)
 				)
 			)
@@ -7281,7 +7281,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "c5b99859-0c8a-42ec-b286-825543239c9e")
-		(property "Reference" "C15"
+		(property "Reference" "C30"
 			(at 414.655 100.33 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7303,7 +7303,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Capacitor_SMD:C_1206_3216Metric"
+		(property "Footprint" "Capacitor_SMD:C_1210_3225Metric"
 			(at 414.02 102.87 0)
 			(hide yes)
 			(show_name no)
@@ -7345,13 +7345,13 @@
 		(instances
 			(project "03_power_rails"
 				(path "/2239c085-c7fb-4e55-b863-965d3fb5454f"
-					(reference "C15")
+					(reference "C30")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/9d777f49-a8e3-4126-877c-69e73a75d207"
-					(reference "C15")
+					(reference "C30")
 					(unit 1)
 				)
 			)
@@ -7536,7 +7536,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "cbebf8ff-72e6-436f-93fd-1b478c7736fb")
-		(property "Reference" "C20"
+		(property "Reference" "C45"
 			(at 374.015 223.52 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7547,7 +7547,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "10 µF"
+		(property "Value" "10 µF 25 V"
 			(at 374.015 228.6 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7558,7 +7558,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Capacitor_SMD:C_0805_2012Metric"
+		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
 			(at 373.38 226.06 0)
 			(hide yes)
 			(show_name no)
@@ -7600,13 +7600,13 @@
 		(instances
 			(project "03_power_rails"
 				(path "/2239c085-c7fb-4e55-b863-965d3fb5454f"
-					(reference "C20")
+					(reference "C45")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/9d777f49-a8e3-4126-877c-69e73a75d207"
-					(reference "C20")
+					(reference "C45")
 					(unit 1)
 				)
 			)
@@ -7706,7 +7706,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "d4891b28-19a1-4fb1-9533-acfeee723626")
-		(property "Reference" "R12"
+		(property "Reference" "R34"
 			(at 325.12 224.79 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7768,13 +7768,13 @@
 		(instances
 			(project "03_power_rails"
 				(path "/2239c085-c7fb-4e55-b863-965d3fb5454f"
-					(reference "R12")
+					(reference "R34")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/9d777f49-a8e3-4126-877c-69e73a75d207"
-					(reference "R12")
+					(reference "R34")
 					(unit 1)
 				)
 			)
@@ -8123,7 +8123,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "e8a1c525-3d2f-41cc-991d-fc028aece82f")
-		(property "Reference" "C21"
+		(property "Reference" "C46"
 			(at 394.335 223.52 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8134,7 +8134,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "100 nF"
+		(property "Value" "100 nF 50 V"
 			(at 394.335 228.6 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8187,13 +8187,13 @@
 		(instances
 			(project "03_power_rails"
 				(path "/2239c085-c7fb-4e55-b863-965d3fb5454f"
-					(reference "C21")
+					(reference "C46")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/9d777f49-a8e3-4126-877c-69e73a75d207"
-					(reference "C21")
+					(reference "C46")
 					(unit 1)
 				)
 			)
@@ -8210,7 +8210,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "e98d4525-e260-4ab0-b3d3-a1fa053140fd")
-		(property "Reference" "R11"
+		(property "Reference" "R32"
 			(at 119.38 246.38 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8272,13 +8272,13 @@
 		(instances
 			(project "03_power_rails"
 				(path "/2239c085-c7fb-4e55-b863-965d3fb5454f"
-					(reference "R11")
+					(reference "R32")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/9d777f49-a8e3-4126-877c-69e73a75d207"
-					(reference "R11")
+					(reference "R32")
 					(unit 1)
 				)
 			)
@@ -8295,7 +8295,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "ea9e925f-a4e8-4939-9078-2ec217633b0b")
-		(property "Reference" "R9"
+		(property "Reference" "R60"
 			(at 336.55 146.05 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8305,7 +8305,7 @@
 				)
 			)
 		)
-		(property "Value" "1 k"
+		(property "Value" "4.7 k"
 			(at 336.55 153.67 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8357,13 +8357,13 @@
 		(instances
 			(project "03_power_rails"
 				(path "/2239c085-c7fb-4e55-b863-965d3fb5454f"
-					(reference "R9")
+					(reference "R60")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/9d777f49-a8e3-4126-877c-69e73a75d207"
-					(reference "R9")
+					(reference "R60")
 					(unit 1)
 				)
 			)

@@ -1828,6 +1828,277 @@
 			)
 			(embedded_fonts no)
 		)
+		(symbol "LED:WS2812B"
+			(pin_names
+				(offset 0.254)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "D"
+				(at 5.08 5.715 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify right bottom)
+				)
+			)
+			(property "Value" "WS2812B"
+				(at 1.27 -5.715 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left top)
+				)
+			)
+			(property "Footprint" "LED_SMD:LED_WS2812B_PLCC4_5.0x5.0mm_P3.2mm"
+				(at 1.27 -7.62 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left top)
+				)
+			)
+			(property "Datasheet" "https://cdn-shop.adafruit.com/datasheets/WS2812B.pdf"
+				(at 2.54 -9.525 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left top)
+				)
+			)
+			(property "Description" "RGB LED with integrated controller"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "RGB LED NeoPixel addressable"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_fp_filters" "LED*WS2812*PLCC*5.0x5.0mm*P3.2mm*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "WS2812B_0_0"
+				(text "RGB"
+					(at 2.286 -4.191 0)
+					(effects
+						(font
+							(size 0.762 0.762)
+						)
+					)
+				)
+			)
+			(symbol "WS2812B_0_1"
+				(polyline
+					(pts
+						(xy 1.27 -2.54) (xy 1.778 -2.54)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 1.27 -3.556) (xy 1.778 -3.556)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 2.286 -1.524) (xy 1.27 -2.54) (xy 1.27 -2.032)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 2.286 -2.54) (xy 1.27 -3.556) (xy 1.27 -3.048)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 3.683 -1.016) (xy 3.683 -3.556) (xy 3.683 -4.064)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 4.699 -1.524) (xy 2.667 -1.524) (xy 3.683 -3.556) (xy 4.699 -1.524)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 4.699 -3.556) (xy 2.667 -3.556)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(rectangle
+					(start 5.08 5.08)
+					(end -5.08 -5.08)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+			)
+			(symbol "WS2812B_1_1"
+				(pin power_in line
+					(at 0 7.62 270)
+					(length 2.54)
+					(name "VDD"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin output line
+					(at 7.62 0 180)
+					(length 2.54)
+					(name "DOUT"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin power_in line
+					(at 0 -7.62 90)
+					(length 2.54)
+					(name "VSS"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -7.62 0 0)
+					(length 2.54)
+					(name "DIN"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "4"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
 	)
 	(wire
 		(pts
@@ -2367,7 +2638,7 @@
 		)
 		(uuid "28fe266d-f7ef-4910-95af-1276dbc0113e")
 	)
-	(label "RGB_DIN"
+	(label "RGB_OUT"
 		(at 361.95 91.44 180)
 		(effects
 			(font
@@ -2814,7 +3085,7 @@
     (effects (font (size 2.05 2.05) (bold yes)) (justify left bottom))
     (uuid "84536139-7463-4526-99d2-7704f76c8c72")
   )
-  (text "Fit D2 and D3 for inductive loads. OUT2 remains powered when the driver stop opens.\nProbe TP1 through TP4 to check the power rails. TP5 and TP6 provide probe grounds."
+  (text "Fit D1 and D2 for inductive loads. OUT2 remains powered when the driver stop opens.\nProbe TP1 through TP4 to check the power rails. TP5 and TP6 provide probe grounds."
     (at 66 286 0)
     (effects (font (size 1.45 1.45)) (justify left bottom))
     (uuid "a4d2b0bb-a9fc-474d-930e-b0266f6a786d")
@@ -2826,7 +3097,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "52f2cc68-8b57-48a4-af39-1c235b44fe6a")
-		(property "Reference" "R54"
+		(property "Reference" "R23"
 			(at 86.36 82.55 90)
 			(effects
 				(font
@@ -2872,12 +3143,213 @@
 		(instances
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/a983d6a9-14c6-4b46-a004-92da63ecc973"
-					(reference "R54")
+					(reference "R23")
 					(unit 1)
 				)
 			)
 		)
 	)
+	(wire
+		(pts
+			(xy 350.52 119.38)
+			(xy 350.52 116.84)
+		)
+		(uuid "ed9e8d10-ac12-4881-b388-f7fb21fc0813")
+	)
+	(label "RGB_5V"
+		(at 350.52 116.84 90)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "718e69cd-dbd9-4a0e-ad95-2bf5d59e6e66")
+	)
+	(wire
+		(pts
+			(xy 350.52 134.62)
+			(xy 350.52 137.16)
+		)
+		(uuid "a8f8e807-dc19-47c3-a3f4-6f1f3525d046")
+	)
+	(global_label "GND"
+		(shape input)
+		(at 350.52 137.16 270)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "d79d09bd-9450-43ac-9f3c-7f2a9d51cedb")
+	)
+	(wire
+		(pts
+			(xy 342.9 127)
+			(xy 340.36 127)
+		)
+		(uuid "8a4fe1e4-a9fd-4588-96f2-85934a66985c")
+	)
+	(label "RGB_DIN"
+		(at 340.36 127 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "624a6dcb-0e02-4853-92d2-288117bfe286")
+	)
+	(wire
+		(pts
+			(xy 358.14 127)
+			(xy 365.76 127)
+		)
+		(uuid "861f9c97-cf5f-43f7-8b57-7c59978fd19c")
+	)
+	(wire
+		(pts
+			(xy 373.38 127)
+			(xy 375.92 127)
+		)
+		(uuid "3ae2f244-2834-49d0-84bd-be081175674c")
+	)
+	(label "RGB_OUT"
+		(at 375.92 127 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "7e3aaede-ba32-4014-89bd-0e8be2f1a4f8")
+	)
+	(symbol
+		(lib_id "LED:WS2812B")
+		(at 350.52 127 0)
+		(unit 1)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "0a9d0b83-babf-4699-923b-a28c03d546e1")
+		(property "Reference" "D10"
+			(at 354.33 118.11 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "WS2812B-V5"
+			(at 354.33 135.89 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "LED_SMD:LED_WS2812B_PLCC4_5.0x5.0mm_P3.2mm"
+			(at 350.52 127 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 350.52 127 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "RGB LED with integrated controller"
+			(at 350.52 127 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(instances
+			(project "omnimotion"
+				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/a983d6a9-14c6-4b46-a004-92da63ecc973"
+					(reference "D10")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 369.57 127 90)
+		(unit 1)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "c829230e-86b2-463a-9ecf-89bfdb91d405")
+		(property "Reference" "R66"
+			(at 369.57 123.19 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "470 R"
+			(at 369.57 130.81 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
+			(at 369.57 127 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 369.57 127 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Resistor"
+			(at 369.57 127 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(instances
+			(project "omnimotion"
+				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/a983d6a9-14c6-4b46-a004-92da63ecc973"
+					(reference "R66")
+					(unit 1)
+				)
+			)
+		)
+	)
+  (text "Status pixel, first on the RGB chain"
+    (at 335 110 0)
+    (effects (font (size 2.05 2.05) (bold yes)) (justify left bottom))
+    (uuid "b1ce09db-a667-4a7c-b161-e20edea2b7ea")
+  )
 	(symbol
 		(lib_id "Device:R")
 		(at 109.22 96.52 0)
@@ -2886,7 +3358,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "39da6c42-0bcc-4b87-856c-1cdfc05f1fd6")
-		(property "Reference" "R55"
+		(property "Reference" "R24"
 			(at 116.84 95.25 0)
 			(effects
 				(font
@@ -2932,7 +3404,7 @@
 		(instances
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/a983d6a9-14c6-4b46-a004-92da63ecc973"
-					(reference "R55")
+					(reference "R24")
 					(unit 1)
 				)
 			)
@@ -3008,7 +3480,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "a162ff3a-e51f-472c-b98a-b383f4f95e6b")
-		(property "Reference" "R56"
+		(property "Reference" "R25"
 			(at 86.36 172.72 90)
 			(effects
 				(font
@@ -3054,7 +3526,7 @@
 		(instances
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/a983d6a9-14c6-4b46-a004-92da63ecc973"
-					(reference "R56")
+					(reference "R25")
 					(unit 1)
 				)
 			)
@@ -3068,7 +3540,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "c9dba9a3-7dab-43a9-9a76-06cb7b456974")
-		(property "Reference" "R57"
+		(property "Reference" "R26"
 			(at 116.84 186.69 0)
 			(effects
 				(font
@@ -3114,7 +3586,7 @@
 		(instances
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/a983d6a9-14c6-4b46-a004-92da63ecc973"
-					(reference "R57")
+					(reference "R26")
 					(unit 1)
 				)
 			)
@@ -3190,7 +3662,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "6922d4ed-f6d7-4b8b-afd7-b952570215a7")
-		(property "Reference" "C62"
+		(property "Reference" "C26"
 			(at 315.595 68.58 0)
 			(effects
 				(font
@@ -3208,7 +3680,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Capacitor_SMD:C_1206_3216Metric"
+		(property "Footprint" "Capacitor_SMD:C_1210_3225Metric"
 			(at 314.96 71.12 0)
 			(hide yes)
 			(effects
@@ -3238,7 +3710,7 @@
 		(instances
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/a983d6a9-14c6-4b46-a004-92da63ecc973"
-					(reference "C62")
+					(reference "C26")
 					(unit 1)
 				)
 			)
@@ -3252,7 +3724,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "469fd0c2-3b91-47a3-aa37-a85fdc32341a")
-		(property "Reference" "R58"
+		(property "Reference" "R49"
 			(at 323.85 95.25 90)
 			(effects
 				(font
@@ -3298,7 +3770,7 @@
 		(instances
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/a983d6a9-14c6-4b46-a004-92da63ecc973"
-					(reference "R58")
+					(reference "R49")
 					(unit 1)
 				)
 			)
@@ -3312,7 +3784,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "66688d09-967d-465c-bf49-053240c2b596")
-		(property "Reference" "R59"
+		(property "Reference" "R61"
 			(at 270.51 167.64 90)
 			(effects
 				(font
@@ -3320,7 +3792,7 @@
 				)
 			)
 		)
-		(property "Value" "10 k"
+		(property "Value" "470 k"
 			(at 270.51 175.26 90)
 			(effects
 				(font
@@ -3358,7 +3830,7 @@
 		(instances
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/a983d6a9-14c6-4b46-a004-92da63ecc973"
-					(reference "R59")
+					(reference "R61")
 					(unit 1)
 				)
 			)
@@ -3372,7 +3844,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "336f7fcd-8a04-4721-b6ca-355431db1f8f")
-		(property "Reference" "R60"
+		(property "Reference" "R62"
 			(at 270.51 187.96 90)
 			(effects
 				(font
@@ -3380,7 +3852,7 @@
 				)
 			)
 		)
-		(property "Value" "1 k"
+		(property "Value" "47 k"
 			(at 270.51 195.58 90)
 			(effects
 				(font
@@ -3418,7 +3890,7 @@
 		(instances
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/a983d6a9-14c6-4b46-a004-92da63ecc973"
-					(reference "R60")
+					(reference "R62")
 					(unit 1)
 				)
 			)
@@ -3432,7 +3904,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "13cfe412-c820-44a1-bb5e-0ee0edec45f4")
-		(property "Reference" "R61"
+		(property "Reference" "R63"
 			(at 270.51 207.01 90)
 			(effects
 				(font
@@ -3440,7 +3912,7 @@
 				)
 			)
 		)
-		(property "Value" "470 R"
+		(property "Value" "22 k"
 			(at 270.51 214.63 90)
 			(effects
 				(font
@@ -3478,7 +3950,7 @@
 		(instances
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/a983d6a9-14c6-4b46-a004-92da63ecc973"
-					(reference "R61")
+					(reference "R63")
 					(unit 1)
 				)
 			)
@@ -4224,7 +4696,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "5ce2418b-f514-4ff5-a4dc-8eea14ab106b")
-		(property "Reference" "D2"
+		(property "Reference" "D1"
 			(at 166.37 72.39 0)
 			(effects
 				(font
@@ -4270,7 +4742,7 @@
 		(instances
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/a983d6a9-14c6-4b46-a004-92da63ecc973"
-					(reference "D2")
+					(reference "D1")
 					(unit 1)
 				)
 			)
@@ -4344,7 +4816,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "03b6faf8-3b78-4119-b00f-054cb9386bd1")
-		(property "Reference" "D3"
+		(property "Reference" "D2"
 			(at 166.37 162.56 0)
 			(effects
 				(font
@@ -4390,7 +4862,7 @@
 		(instances
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/a983d6a9-14c6-4b46-a004-92da63ecc973"
-					(reference "D3")
+					(reference "D2")
 					(unit 1)
 				)
 			)
@@ -4464,7 +4936,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "9ec501ef-65c6-4599-9847-c195a7572de8")
-		(property "Reference" "D6"
+		(property "Reference" "D3"
 			(at 265.43 67.31 0)
 			(effects
 				(font
@@ -4510,7 +4982,7 @@
 		(instances
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/a983d6a9-14c6-4b46-a004-92da63ecc973"
-					(reference "D6")
+					(reference "D3")
 					(unit 1)
 				)
 			)
@@ -4584,7 +5056,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "1b28ab22-0d71-42ce-a93a-112c7909ad1f")
-		(property "Reference" "D7"
+		(property "Reference" "D6"
 			(at 293.37 173.99 0)
 			(effects
 				(font
@@ -4641,7 +5113,7 @@
 		(instances
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/a983d6a9-14c6-4b46-a004-92da63ecc973"
-					(reference "D7")
+					(reference "D6")
 					(unit 1)
 				)
 			)
@@ -4655,7 +5127,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "708a47c9-3616-493e-b44f-20cc4d3b5d9e")
-		(property "Reference" "D8"
+		(property "Reference" "D7"
 			(at 293.37 194.31 0)
 			(effects
 				(font
@@ -4712,7 +5184,7 @@
 		(instances
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/a983d6a9-14c6-4b46-a004-92da63ecc973"
-					(reference "D8")
+					(reference "D7")
 					(unit 1)
 				)
 			)
@@ -4726,7 +5198,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "16fedb59-1525-46f9-b81e-d78797f74299")
-		(property "Reference" "D9"
+		(property "Reference" "D8"
 			(at 293.37 213.36 0)
 			(effects
 				(font
@@ -4783,7 +5255,7 @@
 		(instances
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/a983d6a9-14c6-4b46-a004-92da63ecc973"
-					(reference "D9")
+					(reference "D8")
 					(unit 1)
 				)
 			)

@@ -1,3 +1,4 @@
+use embassy_executor::SendSpawner;
 use embassy_time::{Duration, Timer};
 use esp_hal::gpio::{Input, InputConfig, Level, Output, OutputConfig, Pull};
 use esp_hal::i2c::master::{Config as I2cConfig, I2c};
@@ -10,6 +11,7 @@ use omnimotion::devices::tmc2209::{Bus, Driver, DriverConfig};
 use omnimotion::{steps_per_mm, AxisConfig, AxisMask, EndstopConfig, AXES, ENDSTOPS};
 
 use crate::diag::inventory::{self, DriverPresence, Inventory, Vmon};
+use crate::diag::status;
 use crate::motion::supervisor::{self, FaultSupervisor};
 use crate::motion::{stepper, Motion};
 use crate::pins::{self, BoardPins};
@@ -104,9 +106,9 @@ pub struct Board {
     pub motion: Motion,
     pub tmc: TmcBus,
     pub faults: FaultSupervisor,
-    /// J18 (`OUT1`, GPIO42): 5 V low-side switch Q2 with flyback D2, active high.
+    /// J18 (`OUT1`, GPIO42): 5 V low-side switch Q2 with flyback D1, active high.
     pub out1: Output<'static>,
-    /// J19 (`OUT2`, GPIO2): VMOTOR low-side switch Q3 with flyback D3, active high.
+    /// J19 (`OUT2`, GPIO2): VMOTOR low-side switch Q3 with flyback D2, active high.
     pub out2: Output<'static>,
     /// Free for the application: the only thing on it is the OLED header.
     pub i2c: I2c<'static, Async>,
@@ -238,7 +240,7 @@ impl Board {
     ///
     /// The step ISR is installed here, on the calling core.
     pub async fn new(peripherals: BoardPins, config: &Config) -> Self {
-        // DIAG is push-pull, so only an unfitted channel relies on a pull. R62-R64
+        // DIAG is push-pull, so only an unfitted channel relies on a pull. R51-R53
         // hold it low on the board; the internal pull covers boards built
         // without them.
         let pulled_down = InputConfig::default().with_pull(Pull::Down);
@@ -289,6 +291,9 @@ impl Board {
 
         let (stepper, watchdog) =
             stepper::start(peripherals.timg0, peripherals.step, peripherals.dir);
+        SendSpawner::for_current_executor().await.spawn(
+            status::run(peripherals.rmt, peripherals.rgb).expect("status pixel spawned once"),
+        );
 
         let mut tmc = Bus::new(uart, embassy_time::Delay);
         let drivers = inventory::survey_drivers(&mut tmc).await;

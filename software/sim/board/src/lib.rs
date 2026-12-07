@@ -14,6 +14,8 @@ mod board;
 mod boot;
 #[path = "../../../firmware/crates/omnimotion-board/src/control.rs"]
 pub mod control;
+// The simulated network takes no updates, so `diag::status::set_updating` goes unused.
+#[allow(dead_code)]
 #[path = "../../../firmware/crates/omnimotion-board/src/diag/mod.rs"]
 pub mod diag;
 // The shimmed timer interrupt takes no priority, so the production `Priority` import goes unused.

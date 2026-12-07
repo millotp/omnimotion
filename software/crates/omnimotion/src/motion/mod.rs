@@ -2,9 +2,9 @@ use serde::{Deserialize, Serialize};
 
 pub mod abort;
 pub mod engine;
+pub mod homing;
 pub mod planner;
-pub mod profile;
-pub mod rotary;
+pub mod stall;
 pub mod units;
 
 /// How the tick ISR keeps time: how late it enters after its timer alarm, how

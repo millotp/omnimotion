@@ -1,38 +1,52 @@
-use omnimotion::machine::log::{LogBuffer, MAX_LINE};
+use omnimotion::machine::log::{copy_into, push_line_into, text_of, MAX_LINE};
 
-fn text<const N: usize>(log: &LogBuffer<N>) -> String {
-    log.text(&mut [0; N]).to_owned()
+struct Ring<const N: usize> {
+    bytes: [u8; N],
+    next: usize,
+    filled: usize,
+}
+
+impl<const N: usize> Ring<N> {
+    fn new() -> Self {
+        Self {
+            bytes: [0; N],
+            next: 0,
+            filled: 0,
+        }
+    }
+
+    fn push(&mut self, line: &str) {
+        push_line_into(&mut self.bytes, &mut self.next, &mut self.filled, line);
+    }
+
+    fn text(&self) -> String {
+        let mut out = [0; N];
+        let filled = copy_into(&self.bytes, self.next, self.filled, &mut out);
+        text_of(&out[..filled]).to_owned()
+    }
 }
 
 #[test]
-fn empty_buffer_has_no_text() {
-    assert_eq!(text(&LogBuffer::<16>::new()), "");
-}
+fn keeps_lines_oldest_first_and_overwrites_the_oldest_bytes_when_full() {
+    let mut log = Ring::<16>::new();
+    assert_eq!(log.text(), "");
+    log.push("one");
+    log.push("two");
+    assert_eq!(log.text(), "one\ntwo\n");
 
-#[test]
-fn keeps_lines_oldest_first() {
-    let mut log = LogBuffer::<64>::new();
-    log.push_line("one");
-    log.push_line("two");
-    assert_eq!(text(&log), "one\ntwo\n");
-}
-
-#[test]
-fn overwrites_the_oldest_bytes_when_full() {
-    let mut log = LogBuffer::<16>::new();
-    log.push_line("aaaaaaaa");
-    log.push_line("bbbbbbbb");
-    log.push_line("cc");
-    let text = text(&log);
+    log.push("aaaaaaaa");
+    log.push("bbbbbbbb");
+    log.push("cc");
+    let text = log.text();
     assert!(text.len() <= 16, "{text:?}");
     assert!(text.ends_with("bbbbbbbb\ncc\n"), "{text:?}");
 }
 
 #[test]
 fn cuts_long_lines_at_a_character_boundary() {
-    let mut log = LogBuffer::<512>::new();
-    log.push_line(&"é".repeat(200));
-    let text = text(&log);
+    let mut log = Ring::<512>::new();
+    log.push(&"é".repeat(200));
+    let text = log.text();
     assert!(text.ends_with('\n'));
     assert!(text.len() <= MAX_LINE + 1);
     assert!(text.trim_end().chars().all(|c| c == 'é'));
@@ -40,28 +54,25 @@ fn cuts_long_lines_at_a_character_boundary() {
 
 #[test]
 fn an_overwritten_character_is_dropped_whole() {
-    let mut log = LogBuffer::<8>::new();
-    log.push_line("éééé");
-    let text = text(&log);
+    let mut log = Ring::<8>::new();
+    log.push("éééé");
+    let text = log.text();
     assert!(text.chars().all(|c| c == 'é' || c == '\n'), "{text:?}");
     assert!(text.ends_with("é\n"));
-}
 
-#[test]
-fn a_ring_kept_by_the_caller_starts_afresh_from_garbage_indices() {
-    use omnimotion::machine::log::{copy_into, push_line_into};
-    let mut bytes = [b'x'; 16];
-    let (mut next, mut filled) = (999, 999);
-    assert_eq!(copy_into(&bytes, next, filled, &mut [0; 16]), 0);
-    push_line_into(&mut bytes, &mut next, &mut filled, "ab");
-    let mut out = [0; 16];
-    let n = copy_into(&bytes, next, filled, &mut out);
-    assert_eq!(&out[..n], b"ab\n");
-}
-
-#[test]
-fn text_of_keeps_what_is_valid_before_a_broken_character() {
     let mut bytes = b"ok\n".to_vec();
     bytes.push(0xC3); // half of a two-byte character
-    assert_eq!(LogBuffer::<8>::text_of(&bytes), "ok\n");
+    assert_eq!(text_of(&bytes), "ok\n");
+}
+
+#[test]
+fn a_ring_with_garbage_indices_starts_afresh() {
+    let mut log = Ring::<16> {
+        bytes: [b'x'; 16],
+        next: 999,
+        filled: 999,
+    };
+    assert_eq!(log.text(), "");
+    log.push("ab");
+    assert_eq!(log.text(), "ab\n");
 }

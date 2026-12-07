@@ -12,6 +12,7 @@ use esp_hal::gpio::{Input, Output};
 use esp_hal::timer::timg::MwdtStage;
 use omnimotion::devices::endstop::{self, EndstopBank, EndstopConfig, EndstopRole, ENDSTOPS};
 use omnimotion::devices::power::{Rails, SupplyMonitor};
+pub use omnimotion::machine::fault::Fault;
 use omnimotion::AXES;
 
 use crate::diag::inventory::Vmon;
@@ -21,68 +22,12 @@ use crate::motion::Motion;
 
 const POLL_INTERVAL: Duration = Duration::from_millis(2);
 
-/// Protection flags only clear while ENN is inactive.
-const RESET_PULSE: Duration = Duration::from_millis(10);
-
 static LATCHED: AtomicU32 = AtomicU32::new(0);
 static DRIVERS_ENABLED: AtomicBool = AtomicBool::new(false);
 static HOMING_FIRED: AtomicBool = AtomicBool::new(false);
 static TRIPPING: AtomicBool = AtomicBool::new(false);
 static SUPERVISOR_WAKER: AtomicWaker = AtomicWaker::new();
 static EVENT_WAKER: AtomicWaker = AtomicWaker::new();
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[repr(u32)]
-pub enum Fault {
-    EStop = 1 << 0,
-    Endstop = 1 << 1,
-    Diag = 1 << 2,
-    Underrun = 1 << 3,
-    MotionEngine = 1 << 4,
-    Driver = 1 << 5,
-    /// VMOTOR left the motor-ready window for three consecutive readings with
-    /// the outputs on. The TMC2209s run their logic off it, so they come back
-    /// with power-on defaults (strapped microsteps, full current) and must be
-    /// configured again before another step; `Board::enable` does that.
-    Supply = 1 << 6,
-}
-
-impl Fault {
-    const ALL: [Self; 7] = [
-        Self::EStop,
-        Self::Endstop,
-        Self::Diag,
-        Self::Underrun,
-        Self::MotionEngine,
-        Self::Driver,
-        Self::Supply,
-    ];
-
-    pub fn name(self) -> &'static str {
-        match self {
-            Self::EStop => "emergency stop",
-            Self::Endstop => "limit switch",
-            Self::Diag => "driver diagnostic",
-            Self::Underrun => "step underrun",
-            Self::MotionEngine => "motion engine",
-            Self::Driver => "motor driver",
-            Self::Supply => "motor supply lost",
-        }
-    }
-
-    /// Whether `bits`, as `latched` returns them, include this fault.
-    pub fn is_in(self, bits: u32) -> bool {
-        bits & self as u32 != 0
-    }
-
-    /// The names of the faults latched in `bits`, as `latched` returns them.
-    pub fn names(bits: u32) -> impl Iterator<Item = &'static str> {
-        Self::ALL
-            .into_iter()
-            .filter(move |fault| fault.is_in(bits))
-            .map(Self::name)
-    }
-}
 
 /// What a homing pass waits for; handed back unlatched instead of faulting.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -96,8 +41,7 @@ pub fn latched() -> u32 {
 }
 
 fn first_latched() -> Option<Fault> {
-    let bits = latched();
-    Fault::ALL.into_iter().find(|fault| fault.is_in(bits))
+    Fault::all_in(latched()).next()
 }
 
 /// Latches `fault`, logging it the first time.
@@ -153,7 +97,9 @@ pub(crate) fn endstop_levels() -> u8 {
 #[cfg(feature = "virtual-hardware")]
 pub(crate) fn endstop_levels() -> u8 {
     let triggered = crate::virtual_hardware::triggered();
-    let config = installed().map_or([EndstopConfig::UNUSED; ENDSTOPS], |endstops| endstops.config);
+    let config = installed().map_or([EndstopConfig::UNUSED; ENDSTOPS], |endstops| {
+        endstops.config
+    });
     (0..ENDSTOPS)
         .filter(|&endstop| (triggered & (1 << endstop) != 0) != config[endstop].active_low)
         .fold(0, |levels, endstop| levels | 1 << endstop)
@@ -411,12 +357,6 @@ impl FaultSupervisor {
 
     pub fn disable_drivers(&mut self) {
         with_hw(|hw| hw.disable());
-    }
-
-    /// Clears latched driver protection while the outputs stay disabled.
-    pub async fn reset_driver_fault(&mut self) {
-        self.disable_drivers();
-        Timer::after(RESET_PULSE).await;
     }
 
     pub fn diag_asserted(&self, axis: usize) -> bool {

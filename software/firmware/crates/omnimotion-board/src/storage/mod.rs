@@ -19,7 +19,6 @@ pub(crate) mod park;
 pub use flash::{last_step as last_flash_step, set_update_block};
 pub use heap::{DEFAULT_HEAP, RECLAIMED_HEAP};
 pub mod persistence;
-pub mod web;
 
 extern crate alloc;
 
@@ -69,7 +68,12 @@ impl Store {
     /// not fetch from flash meanwhile. On the board's core that stalls the
     /// supervisor too, which `TransactionalStore` keeps to idle motion.
     pub fn new(flash: FLASH<'static>) -> Result<Self, StorageError> {
-        open_nvs(flash, PARTITION_LABEL).map(|nvs| Self { nvs })
+        flash::exclusive(|| {
+            let mut storage = park::storage(flash);
+            let (offset, size) = nvs_partition(&mut storage, PARTITION_LABEL)?;
+            Nvs::new(offset, size, storage).map_err(StorageError::Nvs)
+        })
+        .map(|nvs| Self { nvs })
     }
 
     /// Raw bytes, for content that is already encoded. Blobs may span pages and
@@ -90,13 +94,12 @@ impl Store {
         namespace: &str,
         key: &str,
     ) -> Result<Option<Vec<u8>>, StorageError> {
-        read_nvs_blob(&mut self.nvs, namespace, key)
-    }
-
-    /// Removing a key that was never written is not an error.
-    pub fn delete(&mut self, namespace: &str, key: &str) -> Result<(), StorageError> {
         let (namespace, key) = names(namespace, key)?;
-        flash::exclusive(|| self.nvs.delete(&namespace, &key)).map_err(StorageError::Nvs)
+        match flash::exclusive(|| self.nvs.get::<Vec<u8>>(&namespace, &key)) {
+            Ok(bytes) => Ok(Some(bytes)),
+            Err(NvsError::KeyNotFound | NvsError::NamespaceNotFound) => Ok(None),
+            Err(error) => Err(StorageError::Nvs(error)),
+        }
     }
 }
 
@@ -105,18 +108,6 @@ pub(crate) fn names(namespace: &str, key: &str) -> Result<(Key, Key), StorageErr
         return Err(StorageError::NameTooLong);
     }
     Ok((Key::from_str(namespace), Key::from_str(key)))
-}
-
-/// Opens the NVS partition labelled `label`.
-pub(crate) fn open_nvs(
-    flash: FLASH<'static>,
-    label: &str,
-) -> Result<Nvs<FlashStorage<'static>>, StorageError> {
-    flash::exclusive(|| {
-        let mut storage = park::storage(flash);
-        let (offset, size) = nvs_partition(&mut storage, label)?;
-        Nvs::new(offset, size, storage).map_err(StorageError::Nvs)
-    })
 }
 
 /// Offset and size of the NVS partition labelled `label` in the table on `storage`.
@@ -135,18 +126,4 @@ pub(crate) fn nvs_partition(
         })
         .ok_or(StorageError::NoNvsPartition)?;
     Ok((entry.offset() as usize, entry.len() as usize))
-}
-
-/// `Ok(None)` when nothing has been stored under this key yet.
-pub(crate) fn read_nvs_blob(
-    nvs: &mut Nvs<FlashStorage<'_>>,
-    namespace: &str,
-    key: &str,
-) -> Result<Option<Vec<u8>>, StorageError> {
-    let (namespace, key) = names(namespace, key)?;
-    match flash::exclusive(|| nvs.get::<Vec<u8>>(&namespace, &key)) {
-        Ok(bytes) => Ok(Some(bytes)),
-        Err(NvsError::KeyNotFound | NvsError::NamespaceNotFound) => Ok(None),
-        Err(error) => Err(StorageError::Nvs(error)),
-    }
 }

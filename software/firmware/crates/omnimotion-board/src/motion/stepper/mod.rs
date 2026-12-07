@@ -4,9 +4,9 @@ use core::task::Poll;
 
 use atomic_waker::AtomicWaker;
 use embassy_time::{Duration as EmbassyDuration, Timer};
-use esp_hal::gpio::{AnyPin, Level, Output, OutputConfig, Pin};
+use esp_hal::gpio::AnyPin;
 use esp_hal::interrupt::Priority;
-use esp_hal::peripherals::{GPIO, TIMG0};
+use esp_hal::peripherals::TIMG0;
 use esp_hal::time::Duration;
 use esp_hal::timer::timg::{TimerGroup, Wdt};
 use esp_hal::timer::Timer as _;
@@ -19,6 +19,13 @@ use omnimotion::{
 use static_cell::StaticCell;
 
 use super::supervisor;
+pub(crate) use lines::HeldLines;
+use lines::{clear, hold_pulse, set, Bits};
+pub use samples::{sample_endstops, EndstopSample, EndstopSamples};
+use samples::{SAMPLES_LOST, SAMPLE_CONSUMER, SAMPLE_DEPTH, SAMPLE_TICKS};
+
+mod lines;
+mod samples;
 
 pub(crate) type Watchdog = Wdt<TIMG0<'static>>;
 
@@ -69,12 +76,14 @@ pub(crate) enum StopFlush {
     },
 }
 
-struct AtomicPosition {
+/// A `u64` as two relaxed halves, for want of 64-bit atomics on the ESP32-S3.
+/// Whoever shares one orders it with another atomic.
+struct SplitU64 {
     low: AtomicU32,
     high: AtomicU32,
 }
 
-impl AtomicPosition {
+impl SplitU64 {
     const fn new() -> Self {
         Self {
             low: AtomicU32::new(0),
@@ -82,19 +91,18 @@ impl AtomicPosition {
         }
     }
 
-    fn store(&self, value: i64) {
-        let bits = value as u64;
-        self.low.store(bits as u32, Ordering::Relaxed);
-        self.high.store((bits >> 32) as u32, Ordering::Relaxed);
+    fn store(&self, value: u64) {
+        self.low.store(value as u32, Ordering::Relaxed);
+        self.high.store((value >> 32) as u32, Ordering::Relaxed);
     }
 
-    fn load(&self) -> i64 {
-        ((self.high.load(Ordering::Relaxed) as u64) << 32 | self.low.load(Ordering::Relaxed) as u64)
-            as i64
+    fn load(&self) -> u64 {
+        u64::from(self.high.load(Ordering::Relaxed)) << 32
+            | u64::from(self.low.load(Ordering::Relaxed))
     }
 }
 
-static POSITION: [AtomicPosition; AXES] = [const { AtomicPosition::new() }; AXES];
+static POSITION: [SplitU64; AXES] = [const { SplitU64::new() }; AXES];
 static POSITION_SEQUENCE: AtomicU32 = AtomicU32::new(0);
 static IDLE: AtomicBool = AtomicBool::new(true);
 static ABORTS: AbortGenerations = AbortGenerations::new();
@@ -103,8 +111,7 @@ static MOVE_STOP_BASE: AtomicU32 = AtomicU32::new(0);
 static SEGMENT_GEN: AtomicU32 = AtomicU32::new(0);
 static STOP_FLUSHED: AtomicBool = AtomicBool::new(false);
 static STOP_STARTED: AtomicBool = AtomicBool::new(false);
-static STOP_LEFT_LO: AtomicU32 = AtomicU32::new(0);
-static STOP_LEFT_HI: AtomicU32 = AtomicU32::new(0);
+static STOP_LEFT: SplitU64 = SplitU64::new();
 static STOP_RATE: AtomicU32 = AtomicU32::new(0);
 static STOP_SEG_GEN: AtomicU32 = AtomicU32::new(0);
 static PERIOD_TICKS: AtomicU32 = AtomicU32::new(PERIOD_US);
@@ -121,154 +128,11 @@ static STARTED: AtomicBool = AtomicBool::new(false);
 /// tick ISR and the feeder off it for milliseconds at a time.
 static FEEDER: AtomicWaker = AtomicWaker::new();
 
-/// About 16 ms of samples at 250 us: far longer than the board's executor is
-/// ever held up.
-const SAMPLE_DEPTH: usize = 64;
-/// How often the reader drains the samples, in milliseconds.
-const SAMPLE_POLL_MS: u64 = 4;
-
-/// One reading of the endstops by the step ISR, during a move.
-#[derive(Clone, Copy, Debug)]
-pub struct EndstopSample {
-    /// Ticks that ran a move, since boot. Steps are only taken on ticks, so
-    /// however late the ISR runs, no axis moves further between two samples
-    /// than the ticks between them allow.
-    pub tick: u64,
-    /// The raw step counters, as [`super::raw_position`] reads them.
-    pub raw: [i64; AXES],
-    /// As [`supervisor::endstops_triggered`] reads them.
-    pub triggered: u8,
-}
-
-/// Ticks between two samples; zero while nobody reads them.
-static SAMPLE_TICKS: AtomicU32 = AtomicU32::new(0);
-static SAMPLES_LOST: AtomicBool = AtomicBool::new(false);
-static SAMPLES_TAKEN: AtomicBool = AtomicBool::new(false);
-/// Written once by `start`, before the timer interrupt is enabled; reached
-/// afterwards only through the one `EndstopSamples` that `SAMPLES_TAKEN` admits.
-static mut SAMPLE_CONSUMER: Option<Consumer<'static, EndstopSample>> = None;
-
-/// The endstops, read by the step ISR every `interval_us` (rounded to whole
-/// ticks) while a move runs, for as long as the returned reader lives. The ISR
-/// keeps its rate whatever the executors do, where a task sampling on a timer
-/// waits whenever its core runs something else. `None` while another reader
-/// holds them, or before the step engine starts.
-pub fn sample_endstops(interval_us: u32) -> Option<EndstopSamples> {
-    if SAMPLES_TAKEN.swap(true, Ordering::Acquire) {
-        return None;
-    }
-    // SAFETY: `SAMPLES_TAKEN` admits one reader at a time.
-    let Some(consumer) = (unsafe { (*core::ptr::addr_of_mut!(SAMPLE_CONSUMER)).as_mut() }) else {
-        SAMPLES_TAKEN.store(false, Ordering::Release);
-        return None;
-    };
-    while consumer.dequeue().is_some() {}
-    SAMPLES_LOST.store(false, Ordering::Release);
-    let ticks = (u64::from(interval_us) * u64::from(TICK_HZ) / 1_000_000).max(1);
-    SAMPLE_TICKS.store(ticks as u32, Ordering::Release);
-    Some(EndstopSamples { consumer })
-}
-
-/// See [`sample_endstops`]. Sampling stops when it is dropped.
-pub struct EndstopSamples {
-    consumer: &'static mut Consumer<'static, EndstopSample>,
-}
-
-impl EndstopSamples {
-    /// The oldest sample not yet read.
-    pub fn take(&mut self) -> Option<EndstopSample> {
-        self.consumer.dequeue()
-    }
-
-    /// Whether samples were dropped, the queue full, since the last call.
-    pub fn lost(&mut self) -> bool {
-        SAMPLES_LOST.swap(false, Ordering::AcqRel)
-    }
-
-    /// Waits for the next poll: a few samples are queued, or the poll interval
-    /// has passed. The step ISR does not wake the reader. A wake takes the
-    /// scheduler's lock, which the radio can hold for long enough to make the
-    /// tick overrun. The queue holds [`SAMPLE_DEPTH`] samples, far more than a
-    /// poll's worth. The last of a move may stay queued when it ends: read them
-    /// with `take` afterwards.
-    pub async fn wait(&mut self) {
-        Timer::after(EmbassyDuration::from_millis(SAMPLE_POLL_MS)).await;
-    }
-}
-
-impl Drop for EndstopSamples {
-    fn drop(&mut self) {
-        SAMPLE_TICKS.store(0, Ordering::Release);
-        SAMPLES_TAKEN.store(false, Ordering::Release);
-    }
-}
-
-/// One GPIO bit per axis, so a tick drives every axis with a single register
-/// write and all three step edges land on the same cycle.
-struct Bits {
-    step: [u32; AXES],
-    dir: [u32; AXES],
-    dir_all: u32,
-    /// Held only to keep the pins as outputs; the ISR writes the registers.
-    _step: [Output<'static>; AXES],
-    _dir: [Output<'static>; AXES],
-}
-
-impl Bits {
-    fn new(step: [AnyPin<'static>; AXES], dir: [AnyPin<'static>; AXES]) -> Self {
-        let step_bits = core::array::from_fn(|axis| bit(&step[axis]));
-        let dir_bits: [u32; AXES] = core::array::from_fn(|axis| bit(&dir[axis]));
-        let config = OutputConfig::default();
-
-        Self {
-            step: step_bits,
-            dir: dir_bits,
-            dir_all: dir_bits.iter().fold(0, |all, bit| all | bit),
-            _step: step.map(|pin| Output::new(pin, Level::Low, config)),
-            _dir: dir.map(|pin| Output::new(pin, Level::Low, config)),
-        }
-    }
-
-    fn mask(bits: &[u32; AXES], axes: AxisMask) -> u32 {
-        let mut mask = 0;
-        for (axis, bit) in bits.iter().enumerate() {
-            if axes & (1 << axis) != 0 {
-                mask |= bit;
-            }
-        }
-        mask
-    }
-}
-
-fn bit(pin: &AnyPin<'static>) -> u32 {
-    let number = pin.number();
-    // Every step and dir pin on this board is GPIO4-9, which keeps the ISR to
-    // the low bank and therefore to one register.
-    assert!(number < 32, "GPIO{number} is outside the low bank");
-    1 << number
-}
-
-/// `w1ts`/`w1tc` only act on the bits written, so these never disturb a pin the
-/// rest of the firmware owns.
-#[inline(always)]
-fn set(mask: u32) {
-    if mask != 0 {
-        GPIO::regs().out_w1ts().write(|w| unsafe { w.bits(mask) });
-    }
-}
-
-#[inline(always)]
-fn clear(mask: u32) {
-    if mask != 0 {
-        GPIO::regs().out_w1tc().write(|w| unsafe { w.bits(mask) });
-    }
-}
-
 fn publish_position(position: [i64; AXES]) {
     POSITION_SEQUENCE.fetch_add(1, Ordering::Relaxed);
     fence(Ordering::Release);
     for (counter, value) in POSITION.iter().zip(position) {
-        counter.store(value);
+        counter.store(value as u64);
     }
     POSITION_SEQUENCE.fetch_add(1, Ordering::Release);
 }
@@ -379,7 +243,7 @@ impl Interrupt {
 
         self.ticks += 1;
         let every = SAMPLE_TICKS.load(Ordering::Relaxed);
-        let sampled = every != 0 && self.ticks % u64::from(every) == 0;
+        let sampled = every != 0 && self.ticks.is_multiple_of(u64::from(every));
         if sampled {
             self.sample();
         }
@@ -460,42 +324,6 @@ pub(crate) struct Stepper {
     dir_bits: [u32; AXES],
 }
 
-/// One axis's STEP and DIR, driven directly for a wiring check. Both go back to
-/// their previous levels on drop, because the ISR assumes DIR still holds the
-/// level it last wrote.
-pub(crate) struct HeldLines<'a> {
-    _stepper: &'a mut Stepper,
-    #[cfg(feature = "virtual-hardware")]
-    axis: usize,
-    step: u32,
-    dir: u32,
-    saved: u32,
-}
-
-impl HeldLines<'_> {
-    pub(crate) fn drive(&mut self, step: bool, dir: bool) {
-        let high = if step { self.step } else { 0 } | if dir { self.dir } else { 0 };
-        set(high);
-        clear((self.step | self.dir) & !high);
-        #[cfg(feature = "virtual-hardware")]
-        crate::virtual_hardware::set_lines(self.axis, step, dir);
-    }
-}
-
-impl Drop for HeldLines<'_> {
-    fn drop(&mut self) {
-        let lines = self.step | self.dir;
-        set(self.saved & lines);
-        clear(lines & !self.saved);
-        #[cfg(feature = "virtual-hardware")]
-        crate::virtual_hardware::set_lines(
-            self.axis,
-            self.saved & self.step != 0,
-            self.saved & self.dir != 0,
-        );
-    }
-}
-
 /// Installs the tick ISR and starts TIMG0. Panics if called twice.
 pub(crate) fn start(
     timg0: TIMG0<'static>,
@@ -522,9 +350,7 @@ pub(crate) fn start(
     timer.enable_auto_reload(true);
 
     let t0 = TIMG0::regs().t(0);
-    let period_ticks = (((u64::from(t0.alarmhi().read().bits() & 0x3F_FFFF)) << 32)
-        | u64::from(t0.alarmlo().read().bits()))
-    .clamp(1, u64::from(u32::MAX)) as u32;
+    let period_ticks = timer_count(t0.alarmhi().read().bits(), t0.alarmlo().read().bits()).max(1);
     PERIOD_TICKS.store(period_ticks, Ordering::Release);
     MAX_LATENESS_TICKS.store(0, Ordering::Release);
     LATE_TICKS.store(0, Ordering::Release);
@@ -617,9 +443,13 @@ fn since_alarm() -> u32 {
     let timer = TIMG0::regs().t(0);
     timer.update().write(|w| w.update().set_bit());
     while timer.update().read().update().bit_is_set() {}
-    (((u64::from(timer.hi().read().bits() & 0x3F_FFFF)) << 32)
-        | u64::from(timer.lo().read().bits()))
-    .min(u64::from(u32::MAX)) as u32
+    timer_count(timer.hi().read().bits(), timer.lo().read().bits())
+}
+
+/// A 54-bit TIMG0 count from its two registers, saturated to 32 bits.
+#[inline(always)]
+fn timer_count(high: u32, low: u32) -> u32 {
+    (u64::from(high & 0x3F_FFFF) << 32 | u64::from(low)).min(u64::from(u32::MAX)) as u32
 }
 
 /// Moves the running counter to `value`. LOADLO is also what auto-reload puts
@@ -630,13 +460,6 @@ fn set_counter(value: u32) {
     timer.loadlo().write(|w| unsafe { w.load_lo().bits(value) });
     timer.load().write(|w| unsafe { w.load().bits(1) });
     timer.loadlo().write(|w| unsafe { w.load_lo().bits(0) });
-}
-
-#[inline(always)]
-fn hold_pulse() {
-    use esp_hal::xtensa_lx::timer::get_cycle_count;
-    let start = get_cycle_count();
-    while get_cycle_count().wrapping_sub(start) < PULSE_HOLD_CYCLES {}
 }
 
 pub(crate) fn aborting() -> bool {
@@ -663,7 +486,7 @@ pub(crate) fn position() -> [i64; AXES] {
         if before & 1 != 0 {
             continue;
         }
-        let position = core::array::from_fn(|axis| POSITION[axis].load());
+        let position = core::array::from_fn(|axis| POSITION[axis].load() as i64);
         fence(Ordering::Acquire);
         let after = POSITION_SEQUENCE.load(Ordering::Relaxed);
         if before == after {
@@ -716,24 +539,6 @@ impl Stepper {
         kick_timer();
     }
 
-    /// `None` unless the queue is drained and no abort is pending, so the ISR
-    /// never writes these pins while they are held.
-    pub(crate) fn hold_lines(&mut self, axis: usize) -> Option<HeldLines<'_>> {
-        if axis >= AXES || !self.drained() || aborting() {
-            return None;
-        }
-        let (step, dir) = (self.step_bits[axis], self.dir_bits[axis]);
-        let saved = GPIO::regs().out().read().bits() & (step | dir);
-        Some(HeldLines {
-            _stepper: self,
-            #[cfg(feature = "virtual-hardware")]
-            axis,
-            step,
-            dir,
-            saved,
-        })
-    }
-
     /// True once the queue has drained and the engine has finished its segment.
     pub(crate) fn drained(&self) -> bool {
         self.segments.is_empty() && IDLE.load(Ordering::Acquire)
@@ -781,10 +586,8 @@ impl Stepper {
                 if !STOP_STARTED.load(Ordering::Relaxed) {
                     return Poll::Ready(Some(StopFlush::NotStarted));
                 }
-                let move_steps_left = (u64::from(STOP_LEFT_HI.load(Ordering::Relaxed)) << 32)
-                    | u64::from(STOP_LEFT_LO.load(Ordering::Relaxed));
                 return Poll::Ready(Some(StopFlush::At {
-                    move_steps_left,
+                    move_steps_left: STOP_LEFT.load(),
                     rate: STOP_RATE.load(Ordering::Relaxed),
                     seg_gen: STOP_SEG_GEN.load(Ordering::Relaxed),
                 }));
@@ -850,8 +653,7 @@ fn on_tick() {
         if state.active_move {
             let (left, rate) = state.engine.flush_for_stop();
             STOP_STARTED.store(true, Ordering::Relaxed);
-            STOP_LEFT_LO.store(left as u32, Ordering::Relaxed);
-            STOP_LEFT_HI.store((left >> 32) as u32, Ordering::Relaxed);
+            STOP_LEFT.store(left);
             STOP_RATE.store(rate, Ordering::Relaxed);
             STOP_SEG_GEN.store(new_seg_gen, Ordering::Relaxed);
             STOP_FLUSHED.store(true, Ordering::Release);

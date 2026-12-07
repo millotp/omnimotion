@@ -4,7 +4,7 @@ use omnimotion::{
     StatusSnapshot,
 };
 
-use crate::motion::supervisor;
+use crate::motion::{self, supervisor};
 use crate::Board;
 
 pub const DEFAULT_QUEUE_DEPTH: usize = 8;
@@ -26,7 +26,7 @@ pub fn snapshot(
     let fault = supervisor::latched();
     StatusSnapshot {
         lifecycle,
-        raw_position: board.motion.raw_position(),
+        raw_position: motion::raw_position(),
         origin: board.motion.origin(),
         available_axes: board.motion.available_axes(),
         drivers_enabled: board.faults.drivers_enabled(),

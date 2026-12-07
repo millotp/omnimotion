@@ -8,7 +8,7 @@ use core::fmt::Write;
 use core::sync::atomic::{AtomicBool, Ordering};
 
 use embassy_time::Instant;
-use omnimotion::machine::log::{copy_into, push_line_into, LogBuffer};
+use omnimotion::machine::log::{copy_into, push_line_into, text_of};
 
 /// How much recent text is kept.
 pub const LOG_BYTES: usize = 4_096;
@@ -130,5 +130,5 @@ pub fn text(out: &mut [u8; LOG_BYTES]) -> &str {
     if took > 500 {
         push_fmt(format_args!("log copy took {took} us"));
     }
-    LogBuffer::<LOG_BYTES>::text_of(&out[..filled])
+    text_of(&out[..filled])
 }
