@@ -1,0 +1,13 @@
+[package]
+name = "usb-serial-bridge"
+description = "Forwards a computer's USB serial to the Omnimotion board's J5 UART, for flashing without USB-C"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+esp-hal = { version = "1.1.2", features = ["esp32s3", "unstable"] }
+esp-bootloader-esp-idf = { version = "0.5", features = ["esp32s3"] }
+esp-backtrace = { version = "0.19", default-features = false, features = ["esp32s3", "panic-handler", "println"] }
+esp-println = { version = "0.17", default-features = false, features = ["esp32s3", "jtag-serial"] }
