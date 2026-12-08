@@ -169,12 +169,12 @@ LIB = {
         "0603B103K500NT",
         "C57112",
         "0603",
-        "50 V",
+        "16 V",
         mfr="Fenghua",
         note="E0/E1 endstop filters (C48/C49), for fork optical "
         "sensors: with the 10 k pull-up the release edge is "
         "0.1 ms instead of 1 ms, so a ~1 ms pulse still reads. "
-        "The node is 3.3 V; 50 V X7R is the basic-library part.",
+        "The node is 3.3 V; 16 V minimum (50 V X7R is the JLCPCB basic part).",
     ),
     "C_220N": c(
         "220 nF",
@@ -205,10 +205,10 @@ LIB = {
         "CL10A105KB8NNNC",
         "C15849",
         "0603",
-        "50 V",
+        "16 V",
         desc="MLCC, X5R",
         note="LMR33630 VCC bypass. Datasheet value, directly between "
-        "VCC and AGND. 50 V X5R, JLCPCB basic.",
+        "VCC (~5 V) and AGND. 16 V minimum (50 V X5R is the JLCPCB basic part).",
     ),
     "C_4U7": c(
         "4.7 \u00b5F",
@@ -226,10 +226,10 @@ LIB = {
         "CL10A106MA8NRNC",
         "C96446",
         "0603",
-        "25 V",
+        "16 V",
         desc="MLCC, X5R",
-        note="5 V / 3V3 bulk, ESP32 EN and USB. 25 V X5R, \u00b1 20 %, "
-        "JLCPCB basic. No 0805 capacitors on the board.",
+        note="5 V / 3V3 bulk, ESP32 EN and USB. 16 V minimum "
+        "(25 V X5R, \u00b1 20 %, is the JLCPCB basic part). No 0805 capacitors on the board.",
     ),
     "C_10U50": c(
         "10 \u00b5F",
@@ -678,12 +678,12 @@ VALUE_MAP = {
     },
     "C": {
         "22 nF 50 V": "C_22N",
-        "10 nF 50 V": "C_10N",
+        "10 nF 16 V": "C_10N",
         "220 nF 50 V": "C_220N",
         "100 nF 50 V": "C_100N",
-        "1 \u00b5F 50 V": "C_1U16",
+        "1 \u00b5F 16 V": "C_1U16",
         "4.7 \u00b5F 50 V": "C_4U7",
-        "10 \u00b5F 25 V": "C_10U16",
+        "10 \u00b5F 16 V": "C_10U16",
         "10 \u00b5F 50 V": "C_10U50",
         "22 \u00b5F 16 V": "C_22U",
         "22 \u00b5F tant 16 V": "C_22UT",

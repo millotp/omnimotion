@@ -5026,7 +5026,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "10 µF 25 V"
+		(property "Value" "10 µF 16 V"
 			(at 188.595 274.32 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5113,7 +5113,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "10 µF 25 V"
+		(property "Value" "10 µF 16 V"
 			(at 98.425 222.25 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7122,7 +7122,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "1 µF 50 V"
+		(property "Value" "1 µF 16 V"
 			(at 153.035 158.75 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7547,7 +7547,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "10 µF 25 V"
+		(property "Value" "10 µF 16 V"
 			(at 374.015 228.6 0)
 			(show_name no)
 			(do_not_autoplace no)

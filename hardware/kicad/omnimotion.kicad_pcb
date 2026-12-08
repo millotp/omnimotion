@@ -2554,7 +2554,7 @@
 				)
 			)
 		)
-		(property "Value" "10 µF 25 V"
+		(property "Value" "10 µF 16 V"
 			(at 0 1.68 90)
 			(unlocked yes)
 			(layer "F.SilkS")
@@ -12087,7 +12087,7 @@
 				)
 			)
 		)
-		(property "Value" "10 µF 25 V"
+		(property "Value" "10 µF 16 V"
 			(at 0 1.68 270)
 			(unlocked yes)
 			(layer "F.SilkS")
@@ -21301,7 +21301,7 @@
 				)
 			)
 		)
-		(property "Value" "10 nF 50 V"
+		(property "Value" "10 nF 16 V"
 			(at 0 1.43 0)
 			(unlocked yes)
 			(layer "F.SilkS")
@@ -22643,7 +22643,7 @@
 				)
 			)
 		)
-		(property "Value" "10 µF 25 V"
+		(property "Value" "10 µF 16 V"
 			(at 0 1.68 180)
 			(unlocked yes)
 			(layer "F.SilkS")
@@ -27410,7 +27410,7 @@
 				)
 			)
 		)
-		(property "Value" "10 µF 25 V"
+		(property "Value" "10 µF 16 V"
 			(at 0 1.68 270)
 			(unlocked yes)
 			(layer "F.SilkS")
@@ -28716,7 +28716,7 @@
 				)
 			)
 		)
-		(property "Value" "10 µF 25 V"
+		(property "Value" "10 µF 16 V"
 			(at 0 1.68 180)
 			(unlocked yes)
 			(layer "F.SilkS")
@@ -30263,7 +30263,7 @@
 				)
 			)
 		)
-		(property "Value" "10 µF 25 V"
+		(property "Value" "10 µF 16 V"
 			(at 0 1.68 270)
 			(unlocked yes)
 			(layer "F.SilkS")
@@ -30415,7 +30415,7 @@
 				)
 			)
 		)
-		(property "Value" "1 µF 50 V"
+		(property "Value" "1 µF 16 V"
 			(at 0 1.43 90)
 			(unlocked yes)
 			(layer "F.SilkS")
@@ -33473,7 +33473,7 @@
 				)
 			)
 		)
-		(property "Value" "10 nF 50 V"
+		(property "Value" "10 nF 16 V"
 			(at 0 1.43 0)
 			(unlocked yes)
 			(layer "F.SilkS")
@@ -37713,7 +37713,7 @@
 				)
 			)
 		)
-		(property "Value" "10 µF 25 V"
+		(property "Value" "10 µF 16 V"
 			(at 0 1.68 270)
 			(unlocked yes)
 			(layer "F.SilkS")
@@ -39261,7 +39261,7 @@
 				)
 			)
 		)
-		(property "Value" "10 µF 25 V"
+		(property "Value" "10 µF 16 V"
 			(at 0 1.68 90)
 			(unlocked yes)
 			(layer "F.SilkS")

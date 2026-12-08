@@ -2364,7 +2364,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "10 nF 50 V"
+		(property "Value" "10 nF 16 V"
 			(at 114.935 92.71 0)
 			(effects
 				(font
@@ -2546,7 +2546,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "10 nF 50 V"
+		(property "Value" "10 nF 16 V"
 			(at 114.935 139.7 0)
 			(effects
 				(font
@@ -3458,7 +3458,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "10 µF 25 V"
+		(property "Value" "10 µF 16 V"
 			(at 329.565 176.53 0)
 			(effects
 				(font
