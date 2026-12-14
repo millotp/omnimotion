@@ -20,9 +20,25 @@ pub mod uart;
 pub struct Blocking;
 pub struct Async;
 
+pub mod clock {
+    pub struct CpuClock;
+
+    impl CpuClock {
+        pub const fn max() -> Self {
+            Self
+        }
+    }
+}
+
 #[derive(Default)]
 pub struct Config {
     _private: (),
+}
+
+impl Config {
+    pub const fn with_cpu_clock(self, _: clock::CpuClock) -> Self {
+        self
+    }
 }
 
 macro_rules! peripherals {
