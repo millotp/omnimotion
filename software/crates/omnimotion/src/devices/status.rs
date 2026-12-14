@@ -6,6 +6,8 @@ pub enum Status {
     Alive,
     /// The application has a job running: two short cyan pulses a second.
     Running,
+    /// WiFi cannot connect: red, blinking once a second.
+    Offline,
     /// A firmware or web image is arriving: blue, blinking fast.
     Updating,
 }
@@ -26,10 +28,12 @@ pub const BLINK_MS: u64 = 200;
 pub const PULSE_MS: u64 = 1_000;
 
 impl Status {
-    /// An update outranks a running job, which outranks idle.
-    pub fn of(updating: bool, running: bool) -> Self {
+    /// An update outranks offline, which outranks a running job, which outranks idle.
+    pub fn of(updating: bool, offline: bool, running: bool) -> Self {
         if updating {
             Self::Updating
+        } else if offline {
+            Self::Offline
         } else if running {
             Self::Running
         } else {
@@ -51,6 +55,14 @@ impl Status {
                     b: level,
                 }
             }
+            Self::Offline => Rgb {
+                r: if ms % PULSE_MS < PULSE_MS / 2 {
+                    PEAK
+                } else {
+                    0
+                },
+                ..Rgb::default()
+            },
             Self::Updating => Rgb {
                 b: if ms % BLINK_MS < BLINK_MS / 2 {
                     PEAK

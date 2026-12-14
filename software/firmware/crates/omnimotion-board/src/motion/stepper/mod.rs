@@ -128,6 +128,7 @@ static STARTED: AtomicBool = AtomicBool::new(false);
 /// tick ISR and the feeder off it for milliseconds at a time.
 static FEEDER: AtomicWaker = AtomicWaker::new();
 
+#[inline(always)]
 fn publish_position(position: [i64; AXES]) {
     POSITION_SEQUENCE.fetch_add(1, Ordering::Relaxed);
     fence(Ordering::Release);

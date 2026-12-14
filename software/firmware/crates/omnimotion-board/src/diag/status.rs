@@ -11,6 +11,7 @@ use esp_hal::time::Rate;
 use omnimotion::devices::status::{Rgb, Status};
 
 static RUNNING: AtomicBool = AtomicBool::new(false);
+static OFFLINE: AtomicBool = AtomicBool::new(false);
 static UPDATING: AtomicBool = AtomicBool::new(false);
 
 const FRAME: Duration = Duration::from_millis(20);
@@ -25,6 +26,10 @@ const ONE: PulseCode = PulseCode::new(Level::High, 8, Level::Low, 6);
 /// application's job runs, weaving for example.
 pub fn set_running(running: bool) {
     RUNNING.store(running, Ordering::Relaxed);
+}
+
+pub(crate) fn set_offline(offline: bool) {
+    OFFLINE.store(offline, Ordering::Relaxed);
 }
 
 pub(crate) fn set_updating(updating: bool) {
@@ -48,6 +53,7 @@ pub(crate) async fn run(rmt: RMT<'static>, pin: AnyPin<'static>) {
     loop {
         let status = Status::of(
             UPDATING.load(Ordering::Relaxed),
+            OFFLINE.load(Ordering::Relaxed),
             RUNNING.load(Ordering::Relaxed),
         );
         let _ = channel

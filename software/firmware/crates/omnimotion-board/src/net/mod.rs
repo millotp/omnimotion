@@ -111,7 +111,9 @@ pub fn start(spawner: Spawner, wifi: WIFI<'static>) -> Stack<'static> {
 #[embassy_executor::task]
 async fn connection(mut controller: WifiController<'static>) {
     loop {
+        status::set_offline(true);
         if controller.connect_async().await.is_ok() {
+            status::set_offline(false);
             while controller.is_connected() {
                 Timer::after(Duration::from_secs(2)).await;
             }

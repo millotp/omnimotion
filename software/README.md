@@ -253,9 +253,10 @@ a panic or watchdog reset.
 
 `Board::new` starts a task that drives the on-board pixel D10 over RMT on
 GPIO48: green fading in and out every 3 s while the board is up, blue blinking
-at 5 Hz while an update is received, and a cyan double pulse once a second
-while the application has called `diag::status::set_running(true)`, which it
-does for as long as its job (weaving, say) runs. D10 is the first pixel of the
+at 5 Hz while an update is received, red blinking at 1 Hz while WiFi is
+disconnected, and a cyan double pulse once a second while the application has
+called `diag::status::set_running(true)`, which it does for as long as its job
+(weaving, say) runs. D10 is the first pixel of the
 J20 chain, and each frame is only its 24 bits, so a strip on J20 keeps
 whatever it last latched. The patterns live in `omnimotion::devices::status`
 and are tested on the host; `PEAK` caps the brightness.

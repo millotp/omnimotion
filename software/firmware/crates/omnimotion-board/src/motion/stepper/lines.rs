@@ -32,6 +32,7 @@ impl Bits {
         }
     }
 
+    #[inline(always)]
     pub(super) fn mask(bits: &[u32; AXES], axes: AxisMask) -> u32 {
         let mut mask = 0;
         for (axis, bit) in bits.iter().enumerate() {

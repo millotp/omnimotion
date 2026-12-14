@@ -57,10 +57,12 @@ impl StepEngine {
         }
     }
 
+    #[inline(always)]
     pub fn idle(&self) -> bool {
         self.steps_left == 0
     }
 
+    #[inline(always)]
     pub fn load(&mut self, segment: Segment) -> Result<(), EngineError> {
         if segment.rate == 0 || segment.steps == 0 {
             return Err(EngineError::InvalidSegment);
@@ -98,6 +100,7 @@ impl StepEngine {
         Ok(())
     }
 
+    #[inline(always)]
     pub fn tick(&mut self) -> Result<Tick, EngineError> {
         let mut tick = Tick {
             step: 0,
@@ -139,6 +142,7 @@ impl StepEngine {
         Ok(tick)
     }
 
+    #[inline(always)]
     pub fn position(&self) -> [i64; AXES] {
         self.position
     }
