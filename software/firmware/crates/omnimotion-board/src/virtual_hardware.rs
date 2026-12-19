@@ -2,7 +2,7 @@
 //!
 //! The TMC2209s are `omnimotion::devices::tmc2209::emulator::TmcEmulator`, in the sockets the application
 //! names with [`fit_drivers`], which reads back the STEP and DIR levels the wiring check drives ([`pins`]),
-//! VMOTOR reads [`MOTOR_MV`] and the e-stop is closed. The
+//! and VMOTOR reads [`MOTOR_MV`]. The
 //! endstops come from a [`Sensors`] model the application installs: it gets the step counters, which the
 //! step engine keeps whether or not a motor is connected, and says which endstops would be triggered with
 //! the machine at that position.

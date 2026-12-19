@@ -1,7 +1,7 @@
 # The KiCad project
 
 This folder is the source of truth for the Omnimotion board: a nine-sheet
-schematic and a routed four-layer, 90 × 90 mm PCB. Everything else in
+schematic and a routed four-layer, 73 × 78 mm PCB. Everything else in
 [`hardware/`](../README.md) (the BOM, the assembly guide, the renders) is
 generated from these files.
 
@@ -119,13 +119,12 @@ Notes for editing the PCB from Python in KiCad 10:
   connection with thermals on through-hole pads avoids starved-thermal errors on
   SMD pads. Every pour uses it except islands under 30 mm² (J2's DC_IN pad),
   which cannot sink heat and are too small for spokes. Power pours use 0.8 mm
-  spokes. Mounting holes and exposed-pad thermal vias stay solid through their
-  footprint override.
+  spokes. Exposed-pad thermal vias stay solid through their footprint override.
 - The full-board F/B GND fills are the exception: they use
-  `ZONE_CONNECTION_THERMAL`, so two-pad passives can be hand-soldered. Every
+  `ZONE_CONNECTION_THERMAL`, so both pads of a two-pad passive reflow together. Every
   other footprint is set solid with `fp.SetLocalZoneConnection(...FULL)`: ICs,
-  D1–D4, F1, C1/C9/C17, C27–C30 and C33–C39. Any pad that DRC reports as a
-  starved thermal also goes solid.
+  D1–D4, F1, the cans C8/C16/C24/C25/C26, and the 1210 caps C36–C38, C41–C46.
+  Any pad that DRC reports as a starved thermal also goes solid.
 
 ## Autorouting with Freerouting
 
@@ -190,14 +189,16 @@ After importing the `.ses` file:
 - **USB pair:** 0.25 mm traces with a 0.205 mm gap on F.Cu over L2. That is
   about 90 Ω on JLCPCB's JLC04161H-7628 stackup (0.203 mm 7628 prepreg,
   εr 4.4).
-- **Hand-soldering:** about 50 passives keep 2 mm clear past each pad's outer
-  end before any IC or inductor body, so a soldering iron can reach them.
-- **Silkscreen:** titles (connector, axis and button names) are 1.0 mm bold
-  with a 0.2 mm stroke. References and pin names are 0.75 mm with a 0.15 mm
-  stroke. That is below JLCPCB's advice but readable on the delivered boards;
-  the project's `min_text_height` is set to match. At this size a text bounding
-  box is about 1.4 mm tall because it includes line spacing, so shrink it by
-  about 0.2 mm per side when checking for overlaps.
+- **Assembly:** the board is reflowed on a hot plate. Passives are oriented
+  for the shortest connection, with no iron clearance past their pads.
+- **Silkscreen:** titles (axis and endstop names, DC IN, USB) are 0.8–1.0 mm
+  bold with a 0.2 mm stroke. References are 0.7 mm, or 0.6 mm where the parts
+  are packed tight; pin names, button and header titles are 0.6–0.7 mm. All use
+  a 0.15 mm stroke, which is below JLCPCB's advice but readable on the
+  delivered boards; the project's `min_text_height` is set to match. Bold needs
+  0.75 mm or more, or its stroke drops under 0.15 mm. Check overlaps against
+  the glyph outline (`GetEffectiveTextShape().BBox()`): a text's
+  `GetBoundingBox()` includes line spacing and is about twice the glyph height.
 - **Expected DRC warnings:** 6 `lib_footprint_issues`, 1 `lib_footprint_mismatch`
   (U7) and 6 `silk_edge_clearance` from connector outlines drawn past the edge.
   Errors must be 0, and so must unconnected items.

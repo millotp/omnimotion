@@ -21,7 +21,7 @@ pub enum CheckError {
 }
 
 impl Board {
-    /// Checks the wiring without energising a motor: power, e-stop, OLED,
+    /// Checks the wiring without energising a motor: power, OLED,
     /// endstop idle levels, and for each driver that answers, that its STEP,
     /// DIR, DIAG, ENN and address straps reach it and that it reports no fault.
     ///
@@ -49,7 +49,6 @@ impl Board {
         });
         Ok(BoardReport {
             rails,
-            estop_closed: self.faults.estop_closed(),
             oled: inventory::find_oled(&mut self.i2c).await,
             endstop_config,
             endstops: read_endstops(&endstop_config, endstop_levels()),

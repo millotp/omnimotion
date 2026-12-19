@@ -2466,13 +2466,6 @@
 	)
 	(wire
 		(pts
-			(xy 490.22 171.45)
-			(xy 494.03 171.45)
-		)
-		(uuid "f27b60ae-b037-4a02-a50e-232d62ab40be")
-	)
-	(wire
-		(pts
 			(xy 490.22 181.61)
 			(xy 494.03 181.61)
 		)
@@ -3027,17 +3020,6 @@
 		)
 		(uuid "06915cfb-2dd0-48cb-a848-a2f07d60f897")
 	)
-	(global_label "ESTOP_SENSE"
-		(shape input)
-		(at 494.03 171.45 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "b96347b8-5acd-4923-823e-4a7b761c4eb9")
-	)
 	(global_label "TMC1_STEP"
 		(shape input)
 		(at 494.03 181.61 0)
@@ -3085,7 +3067,7 @@
     (effects (font (size 2.05 2.05) (bold yes)) (justify left bottom))
     (uuid "84536139-7463-4526-99d2-7704f76c8c72")
   )
-  (text "Fit D1 and D2 for inductive loads. OUT2 remains powered when the driver stop opens.\nProbe TP1 through TP4 to check the power rails. TP5 and TP6 provide probe grounds."
+  (text "Fit D2 and D3 for inductive loads.\nProbe TP1 through TP4 to check the power rails. TP5 and TP6 provide probe grounds."
     (at 66 286 0)
     (effects (font (size 1.45 1.45)) (justify left bottom))
     (uuid "a4d2b0bb-a9fc-474d-930e-b0266f6a786d")
@@ -3097,7 +3079,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "52f2cc68-8b57-48a4-af39-1c235b44fe6a")
-		(property "Reference" "R23"
+		(property "Reference" "R21"
 			(at 86.36 82.55 90)
 			(effects
 				(font
@@ -3143,7 +3125,7 @@
 		(instances
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/a983d6a9-14c6-4b46-a004-92da63ecc973"
-					(reference "R23")
+					(reference "R21")
 					(unit 1)
 				)
 			)
@@ -3233,7 +3215,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "0a9d0b83-babf-4699-923b-a28c03d546e1")
-		(property "Reference" "D10"
+		(property "Reference" "D5"
 			(at 354.33 118.11 0)
 			(effects
 				(font
@@ -3279,7 +3261,7 @@
 		(instances
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/a983d6a9-14c6-4b46-a004-92da63ecc973"
-					(reference "D10")
+					(reference "D5")
 					(unit 1)
 				)
 			)
@@ -3293,7 +3275,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "c829230e-86b2-463a-9ecf-89bfdb91d405")
-		(property "Reference" "R66"
+		(property "Reference" "R25"
 			(at 369.57 123.19 90)
 			(effects
 				(font
@@ -3339,7 +3321,7 @@
 		(instances
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/a983d6a9-14c6-4b46-a004-92da63ecc973"
-					(reference "R66")
+					(reference "R25")
 					(unit 1)
 				)
 			)
@@ -3358,7 +3340,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "39da6c42-0bcc-4b87-856c-1cdfc05f1fd6")
-		(property "Reference" "R24"
+		(property "Reference" "R22"
 			(at 116.84 95.25 0)
 			(effects
 				(font
@@ -3404,7 +3386,7 @@
 		(instances
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/a983d6a9-14c6-4b46-a004-92da63ecc973"
-					(reference "R24")
+					(reference "R22")
 					(unit 1)
 				)
 			)
@@ -3480,7 +3462,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "a162ff3a-e51f-472c-b98a-b383f4f95e6b")
-		(property "Reference" "R25"
+		(property "Reference" "R23"
 			(at 86.36 172.72 90)
 			(effects
 				(font
@@ -3526,7 +3508,7 @@
 		(instances
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/a983d6a9-14c6-4b46-a004-92da63ecc973"
-					(reference "R25")
+					(reference "R23")
 					(unit 1)
 				)
 			)
@@ -3540,7 +3522,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "c9dba9a3-7dab-43a9-9a76-06cb7b456974")
-		(property "Reference" "R26"
+		(property "Reference" "R24"
 			(at 116.84 186.69 0)
 			(effects
 				(font
@@ -3586,7 +3568,7 @@
 		(instances
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/a983d6a9-14c6-4b46-a004-92da63ecc973"
-					(reference "R26")
+					(reference "R24")
 					(unit 1)
 				)
 			)
@@ -3662,7 +3644,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "6922d4ed-f6d7-4b8b-afd7-b952570215a7")
-		(property "Reference" "C26"
+		(property "Reference" "C27"
 			(at 315.595 68.58 0)
 			(effects
 				(font
@@ -3710,7 +3692,7 @@
 		(instances
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/a983d6a9-14c6-4b46-a004-92da63ecc973"
-					(reference "C26")
+					(reference "C27")
 					(unit 1)
 				)
 			)
@@ -3724,7 +3706,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "469fd0c2-3b91-47a3-aa37-a85fdc32341a")
-		(property "Reference" "R49"
+		(property "Reference" "R53"
 			(at 323.85 95.25 90)
 			(effects
 				(font
@@ -3770,7 +3752,7 @@
 		(instances
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/a983d6a9-14c6-4b46-a004-92da63ecc973"
-					(reference "R49")
+					(reference "R53")
 					(unit 1)
 				)
 			)
@@ -3784,7 +3766,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "66688d09-967d-465c-bf49-053240c2b596")
-		(property "Reference" "R61"
+		(property "Reference" "R42"
 			(at 270.51 167.64 90)
 			(effects
 				(font
@@ -3830,7 +3812,7 @@
 		(instances
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/a983d6a9-14c6-4b46-a004-92da63ecc973"
-					(reference "R61")
+					(reference "R42")
 					(unit 1)
 				)
 			)
@@ -3844,7 +3826,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "336f7fcd-8a04-4721-b6ca-355431db1f8f")
-		(property "Reference" "R62"
+		(property "Reference" "R43"
 			(at 270.51 187.96 90)
 			(effects
 				(font
@@ -3890,7 +3872,7 @@
 		(instances
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/a983d6a9-14c6-4b46-a004-92da63ecc973"
-					(reference "R62")
+					(reference "R43")
 					(unit 1)
 				)
 			)
@@ -3904,7 +3886,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "13cfe412-c820-44a1-bb5e-0ee0edec45f4")
-		(property "Reference" "R63"
+		(property "Reference" "R44"
 			(at 270.51 207.01 90)
 			(effects
 				(font
@@ -3950,7 +3932,7 @@
 		(instances
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/a983d6a9-14c6-4b46-a004-92da63ecc973"
-					(reference "R63")
+					(reference "R44")
 					(unit 1)
 				)
 			)
@@ -4568,67 +4550,6 @@
 	)
 	(symbol
 		(lib_id "Connector:TestPoint")
-		(at 490.22 171.45 90)
-		(unit 1)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(uuid "736eb80d-e572-4828-9063-f2c1f2b8e733")
-		(property "Reference" "TP13"
-			(at 494.03 168.91 90)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "Test point"
-			(at 485.14 171.45 0)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" "TestPoint:TestPoint_Pad_D1.0mm"
-			(at 490.22 171.45 0)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 490.22 171.45 0)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "test point"
-			(at 490.22 171.45 0)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(instances
-			(project "omnimotion"
-				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/a983d6a9-14c6-4b46-a004-92da63ecc973"
-					(reference "TP13")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Connector:TestPoint")
 		(at 490.22 181.61 90)
 		(unit 1)
 		(in_bom yes)
@@ -4696,7 +4617,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "5ce2418b-f514-4ff5-a4dc-8eea14ab106b")
-		(property "Reference" "D1"
+		(property "Reference" "D2"
 			(at 166.37 72.39 0)
 			(effects
 				(font
@@ -4742,7 +4663,7 @@
 		(instances
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/a983d6a9-14c6-4b46-a004-92da63ecc973"
-					(reference "D1")
+					(reference "D2")
 					(unit 1)
 				)
 			)
@@ -4816,7 +4737,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "03b6faf8-3b78-4119-b00f-054cb9386bd1")
-		(property "Reference" "D2"
+		(property "Reference" "D3"
 			(at 166.37 162.56 0)
 			(effects
 				(font
@@ -4862,7 +4783,7 @@
 		(instances
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/a983d6a9-14c6-4b46-a004-92da63ecc973"
-					(reference "D2")
+					(reference "D3")
 					(unit 1)
 				)
 			)
@@ -4936,7 +4857,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "9ec501ef-65c6-4599-9847-c195a7572de8")
-		(property "Reference" "D3"
+		(property "Reference" "D4"
 			(at 265.43 67.31 0)
 			(effects
 				(font
@@ -4982,7 +4903,7 @@
 		(instances
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/a983d6a9-14c6-4b46-a004-92da63ecc973"
-					(reference "D3")
+					(reference "D4")
 					(unit 1)
 				)
 			)
@@ -5056,7 +4977,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "1b28ab22-0d71-42ce-a93a-112c7909ad1f")
-		(property "Reference" "D6"
+		(property "Reference" "D8"
 			(at 293.37 173.99 0)
 			(effects
 				(font
@@ -5113,7 +5034,7 @@
 		(instances
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/a983d6a9-14c6-4b46-a004-92da63ecc973"
-					(reference "D6")
+					(reference "D8")
 					(unit 1)
 				)
 			)
@@ -5127,7 +5048,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "708a47c9-3616-493e-b44f-20cc4d3b5d9e")
-		(property "Reference" "D7"
+		(property "Reference" "D9"
 			(at 293.37 194.31 0)
 			(effects
 				(font
@@ -5184,7 +5105,7 @@
 		(instances
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/a983d6a9-14c6-4b46-a004-92da63ecc973"
-					(reference "D7")
+					(reference "D9")
 					(unit 1)
 				)
 			)
@@ -5198,7 +5119,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "16fedb59-1525-46f9-b81e-d78797f74299")
-		(property "Reference" "D8"
+		(property "Reference" "D10"
 			(at 293.37 213.36 0)
 			(effects
 				(font
@@ -5255,7 +5176,7 @@
 		(instances
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/a983d6a9-14c6-4b46-a004-92da63ecc973"
-					(reference "D8")
+					(reference "D10")
 					(unit 1)
 				)
 			)

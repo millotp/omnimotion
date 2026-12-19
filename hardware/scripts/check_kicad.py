@@ -25,8 +25,6 @@ def compare(root):
     # ------------------------------------------------- schematic vs BOM
     wrong_fp = collections.defaultdict(list)
     for ref in sorted(parts, key=gen_bom.split):
-        if ref.startswith("MH"):
-            continue
         value = parts[ref]["value"]
         key = gen_bom.VALUE_MAP.get(gen_bom.split(ref)[0], {}).get(value)
         if not key:

@@ -10,7 +10,7 @@ them. The KiCad project in [`kicad/`](kicad/) is the source of truth for the
 design.
 
 The board is built around a deliberate simplicity constraint: a hobbyist has to
-be able to hand-solder it, source it from one distributor order, and reason
+be able to assemble it with one stencil and a hot plate, source it from one distributor order, and reason
 about it without a block diagram. Five IC part numbers, one FET part number,
 one Schottky part number. ["Known risks and open items"](#known-risks-and-open-items) is the
 honest accounting of what that constraint costs.
@@ -20,7 +20,7 @@ honest accounting of what that constraint costs.
 | Sheet | Contents |
 | --- | --- |
 | 1 | Root sheet: title block and the eight sheets below |
-| 2 | DC input protection: fuse, TVS, 2-pole e-stop, VMOTOR monitor |
+| 2 | DC input protection: fuse, TVS, VMOTOR monitor |
 | 3 | LMR33630 5 V buck, TPS2116 priority mux, AMS1117 3.3 V LDO |
 | 4 | ESP32-S3-WROOM-1-N16R8, USB-C, reset, boot strap, UART0 console |
 | 5 | Axis M0 TMC2209 channel, shared UART bus, ENN fail-safe chain, DIAG pull-downs |
@@ -32,7 +32,7 @@ honest accounting of what that constraint costs.
 ## The whole board in five IC part numbers
 
 That is the headline of the whole design: seven IC packages from five part
-numbers, plus the USBLC6-2 ESD array, which the BOM files as a diode (D9).
+numbers, plus the USBLC6-2 ESD array, which the BOM files as a diode (D6).
 
 | Ref | Part | Job |
 | --- | --- | --- |
@@ -108,13 +108,13 @@ so the SMCJ26A has to be opened in a browser.
    whatever a floating pin picks up.
 6. **WS2812 input thresholds depend on the exact revision.** Older pixels
    want up to 0.7 × V_DD, more than the ESP32's 3.3 V. So the first pixel is
-   on the board: D10, a WS2812B-V5 rated V_IH 2.7 V at 5 V, takes the 3.3 V
+   on the board: D5, a WS2812B-V5 rated V_IH 2.7 V at 5 V, takes the 3.3 V
    data and re-drives it at its own supply (RGB_5V, one Schottky drop under
-   5V_SYS) through R66 to J20. Any strip pixel then sees a near-5 V signal.
-7. **A 2-pole e-stop needs no active circuitry.** Pole A pulls GPIO15 so
-   firmware knows; pole B sits in the TMC2209 ENN return so the drivers
-   release in copper. That replaced a controller, two power FETs, two signal
-   FETs and a diode. See ["E-stop architecture"](#e-stop-architecture).
+   5V_SYS) through R25 to J20. Any strip pixel then sees a near-5 V signal.
+7. **There is no e-stop input.** The board has no emergency-stop terminal;
+   firmware alone enables the drivers, through one FET on the shared TMC2209
+   ENN. See ["Driver enable"](#driver-enable) for how to add a stop outside
+   the board.
 8. **The outputs are discrete FETs.** An AO3400A with a 1 k gate series and a
    10 k gate pull-down is a 1 A low-side switch for the cost of three
    passives, and it is the same FET as the ENN chain uses. The TBD62064AFG
@@ -126,16 +126,15 @@ so the SMCJ26A has to be opened in a browser.
 10. **The AMS1117 output capacitor is deliberately tantalum.** The loop wants
     some ESR and can ring on a pure MLCC.
 11. **External inputs have no clamp diodes, and that is deliberate.** Every
-    endstop, the e-stop sense line (R19, C25) and the J17 analogue input
-    carries a 1 kΩ series resistor and a cap to ground, which is a strong ESD
+    endstop and the J17 analogue input carries a 1 kΩ series resistor and a cap to ground, which is a strong ESD
     network in its own right: an 8 kV human-body strike carries only
     100 pF × 8 kV = 0.8 µC, which lifts a 100 nF node by 8 V, and the 1 kΩ
     holds peak current to a few amps for roughly 150 ns. The ESP32-S3's own
-    pin clamps absorb that comfortably. E0 and E1 carry 10 nF 50 V instead (C48,
-    C49, for fork sensors), which that charge would lift by 80 V, so there
+    pin clamps absorb that comfortably. E0 and E1 carry 10 nF 50 V instead (C28,
+    C29, for fork sensors), which that charge would lift by 80 V, so there
     the pin clamp takes most of the strike through the 1 kΩ: the pin's own
     2 kV HBM rating (about 1.3 A through 1.5 kΩ) is reached at roughly 3 kV.
-    Dedicated SOD-323 TVS clamps on these eight lines would cost about 1 EUR
+    Dedicated SOD-323 TVS clamps on these seven lines would cost about 1 EUR
     each, a disproportionate share of the BOM for protection the RC network
     largely already provides. What they would add is miswiring tolerance,
     which is covered in the known-risks section.
@@ -158,8 +157,8 @@ low through the 1 kΩ, and only the 10 kΩ pulls it back up:
 
 | Inputs | Cap | Assert (τ) | Release (τ) | For |
 | --- | --- | --- | --- | --- |
-| E2–E5 (J13–J16) | 100 nF 50 V (C50–C53) | 90 µs | 1 ms, 1.3 ms to V_IH | Switches: the slow release debounces them |
-| E0, E1 (J11, J12) | 10 nF 50 V (C48, C49) | 9 µs | 0.1 ms, 0.13 ms to V_IH | Fork optical sensors and other fast pulses: a 1.4 ms pulse keeps 90 % of its length |
+| E2–E5 (J13–J16) | 100 nF 50 V (C30–C33) | 90 µs | 1 ms, 1.3 ms to V_IH | Switches: the slow release debounces them |
+| E0, E1 (J11, J12) | 10 nF 50 V (C28, C29) | 9 µs | 0.1 ms, 0.13 ms to V_IH | Fork optical sensors and other fast pulses: a 1.4 ms pulse keeps 90 % of its length |
 
 - **Switch.** Contact between pin 3 (SIG) and pin 2 (GND); pin 1 unused.
   Any input, but E2–E5 debounce it in copper.
@@ -192,42 +191,20 @@ would stop the board on every turn. A rotary axis has no hard stop to push
 against, so an index sensor on one of J11–J16 is the only way to home it: the
 sensorless path needs something solid to detect.
 
-## E-stop architecture
+## Driver enable
 
-This is a hobby-grade motor stop, not an emergency-stop or certified safety
-function.
+The three TMC2209s share one ENN line, pulled up to 3V3 by R20. A TMC2209 with
+ENN high floats its outputs, so the drivers are disabled by default. Q1 pulls
+ENN to ground while firmware drives `DRV_EN` (GPIO21) high. R19 is a mandatory
+10 kΩ gate-to-source pull-down on Q1: it keeps the drivers off while GPIO21 is
+high-impedance during reset, boot, or on an unprogrammed MCU.
 
-J3 is a 4-pin screw terminal for a 2-pole normally-closed button:
-
-| Pole | Wiring | Effect |
-| --- | --- | --- |
-| A | pins A1–A2, pulls `ESTOP_SENSE` (GPIO15) low through R19 (1 kΩ, with C25 and the R20 pull-up the same filter as an E2–E5 endstop) when closed | Firmware sees the button and latches `Fault::EStop` |
-| B | pins B1–B2, in series with `ENN_RTN` | Breaks Q1's source return, so the shared TMC2209 ENN cannot be pulled low |
-
-ENN is pulled up to 3V3 by R22, and a TMC2209 with ENN high floats its outputs.
-So the drivers are disabled by default and can only be enabled when firmware
-asserts `DRV_EN` (GPIO21, into Q1's gate) **and** pole B is closed. Opening the
-button releases motor torque in copper, with no firmware involvement and no
-dependency on the ESP32 still running. R21 is a mandatory 10 kΩ gate-to-source
-pull-down on Q1, keeping it off while GPIO21 is high-impedance during reset,
-boot or with an unprogrammed MCU.
-
-What this deliberately does *not* do:
-
-- **It does not cut the motor rail.** VMOTOR is permanently live to the
-  TMC2209 VS pins and to the 24 V output; nothing switches it.
-  If a solenoid, brake or electromagnet must drop mechanically
-  when the button is pressed, fit a 3-pole button and break its supply with the
-  third pole, or use an external contactor. Firmware turning Q3 off is not the
-  same guarantee.
-- **It does not brake.** Releasing ENN lets the motors coast. A loaded vertical
-  axis will back-drive.
-- **There is no independent watchdog**, redundant contactor, force-guided
-  relay, certified diagnostic coverage or guaranteed panic-time cut. The ESP
-  watchdog and the firmware fault supervisor are best effort.
-
-If no button is fitted, both poles need wire links across J3. Without the pole-B
-link the drivers never enable at all, which is the intended failure direction.
+The board has no emergency stop, and nothing on it is a safety function.
+VMOTOR is permanently live to the TMC2209 VS pins and to the 24 V output.
+Releasing ENN lets the motors coast, so a loaded vertical axis will
+back-drive. The ESP watchdog and the firmware fault supervisor are best
+effort. If the machine needs a stop button, put it outside the board: a
+contactor or a switch rated for the supply current, breaking the DC input.
 
 ## Power budget
 
@@ -238,7 +215,7 @@ link the drivers never enable at all, which is the intended failure direction.
 | 5V_SYS | TPS2116 mux of 5V_BUCK (priority) and 5V_USB | 2.5 A on bulk power; 500 mA total on USB only | 3V3 LDO, 5 V output on J18, WS2812 strip |
 | 3V3 | AMS1117 | ~0.5 A usable (0.85 W at the tab) | ESP32-S3 (500 mA peak), 3 × VCC_IO, OLED, endstops (behind F2) |
 
-The buck taps VMOTOR directly, downstream of F1 and D4, with no fuse or TVS of
+The buck taps VMOTOR directly, downstream of F1 and D1, with no fuse or TVS of
 its own. On 12–24 V the 2.5 A mux, not the 3 A buck, is the ceiling on 5V_SYS;
 size any big 5 V load against 2.5 A and give a long LED strip its own supply.
 Because the mux is a FET pair and not a diode-OR, 5V_SYS is a full 5.0 V on
@@ -261,36 +238,35 @@ powered from its own supply, with only DATA and GND coming back to the board.
 | --- | --- |
 | STEP 0–2 | 4, 5, 6 |
 | DIR 0–2 | 7, 8, 9 |
-| DIAG 0–2 | 10, 11, 12 (100 k pull-downs R51–R53) |
+| DIAG 0–2 | 10, 11, 12 (100 k pull-downs R57–R59) |
 | Endstops E0–E5 (J11–J16) | 38, 39, 40, 41, 13, 14 |
-| `ESTOP_SENSE` | 15 |
 | `DRV_EN` | 21 |
 | TMC UART TX / RX | 16, 47 |
 | I²C SDA / SCL | 17, 18 (400 kHz, OLED at 0x3C/0x3D) |
 | OUT1 5 V (J18) / OUT2 24 V (J19) | 42, 2 (both PWM-capable) |
 | VMON | 1 (ADC1_CH0, 100 k / 10 k off VMOTOR) |
 | J17 analogue in | 3 (ADC1_CH2) |
-| WS2812 DATA | 48 (via RMT): status pixel D10, then J20 |
+| WS2812 DATA | 48 (via RMT): status pixel D5, then J20 |
 
 Reserved: GPIO0 is the boot strap behind SW2, GPIO19/20 are USB, GPIO43/44 are
-the debug UART on J5. **GPIO45 and GPIO46 are the only spare pins**, and both
-are strapping pins, so anything hung on them must not drive them at reset.
+the debug UART on J5. **GPIO15, GPIO45 and GPIO46 are the spare pins.** GPIO45
+and GPIO46 are strapping pins, so anything hung on them must not drive them at reset.
 
 TMC2209 UART addresses are 0–2 via the MS1/MS2 straps.
 
-DIAG is a push-pull output, so the 100 k pull-downs (R51–R53, sheet 5) only
+DIAG is a push-pull output, so the 100 k pull-downs (R57–R59, sheet 5) only
 matter when a driver site is left empty: they keep that GPIO low instead of
 floating into the fault supervisor. They stay fitted on a 2-axis build.
 Firmware also enables the internal pull-down on each DIAG input, and the
-internal pull-up on each endstop and on `ESTOP_SENSE`; the board's own 10 k
+internal pull-up on each endstop; the board's own 10 k
 pull-ups set those levels, so the internal ones only add a weak parallel path.
 
-Firmware drives the whole motion path: STEP/DIR, TMC UART, endstops, DIAG,
-e-stop sense and driver enable. It homes either sensorlessly on StallGuard via
+Firmware drives the whole motion path: STEP/DIR, TMC UART, endstops, DIAG
+and driver enable. It homes either sensorlessly on StallGuard via
 DIAG, or against a reference endstop on J11–J16, and it can run the step ISR and
 the motion task on the second core so an application can have the first to
 itself. At startup it surveys what is fitted: it reads VMON to report VMOTOR,
-probes the OLED addresses, checks the e-stop, and asks each of the three UART
+probes the OLED addresses and asks each of the three UART
 addresses for its `IOIN.version`.
 
 Because VMOTOR is permanently live, that driver probe happens in a single pass
@@ -298,7 +274,7 @@ during construction rather than having to wait on a rail coming up. The I²C bus
 carries nothing but the OLED header, so firmware hands the bus straight to the
 application.
 
-The status pixel D10 is driven by firmware: green fading in and out while
+The status pixel D5 is driven by firmware: green fading in and out while
 the board is up, blue blinking fast during an update, and a cyan double pulse
 while the application reports a job running. OUT1, OUT2 and the strip on J20
 are wired and waiting; they are the obvious next contributor tasks, not
@@ -318,17 +294,17 @@ Resistor vocabulary, all 0603 except the 2512 sense parts:
 
 | Value | Used for |
 | --- | --- |
-| 470 Ω | WS2812 data series: R49 into D10, R66 out to J20 |
-| 1 kΩ | Endstop and e-stop sense RC series, UART TX, FET gate series |
-| 4.7 kΩ | I²C pull-ups, PGOOD LED (R60) |
+| 470 Ω | WS2812 data series: R53 into D5, R25 out to J20 |
+| 1 kΩ | Endstop RC series, UART TX, FET gate series |
+| 4.7 kΩ | I²C pull-ups, PGOOD LED (R41) |
 | 5.1 kΩ | USB-C CC (spec, do not substitute) |
-| 10 kΩ | Most pull-ups/downs, VREF lower, ENN pull-up (R22), MS1/MS2 straps, VMOTOR monitor lower (R59) |
-| 22 kΩ | 3V3 rail LED (R63) |
+| 10 kΩ | Most pull-ups/downs, VREF lower, ENN pull-up (R20), MS1/MS2 straps, VMOTOR monitor lower (R64) |
+| 22 kΩ | 3V3 rail LED (R44) |
 | 24.9 kΩ | LMR33630 FB lower (datasheet 5.0 V) |
 | 33 kΩ | VREF top, mux PR1 lower |
-| 47 kΩ | 5 V rail LED (R62) |
-| 100 kΩ | Buck FB top, UVLO lower, mux PR1 top, VMOTOR monitor top (R58), DIAG pull-downs (R51–R53) |
-| 470 kΩ | VMOTOR rail LED (R61) |
+| 47 kΩ | 5 V rail LED (R43) |
+| 100 kΩ | Buck FB top, UVLO lower, mux PR1 top, VMOTOR monitor top (R63), DIAG pull-downs (R57–R59) |
+| 470 kΩ | VMOTOR rail LED (R42) |
 | 680 kΩ | LMR33630 UVLO top (~9.6 V start) |
 | 0.11 Ω 2512 | TMC sense, keep this one |
 
@@ -336,9 +312,9 @@ Capacitor vocabulary:
 
 | Value | Package | Used for |
 | --- | --- | --- |
-| 10 nF 50 V | 0603 | E0/E1 endstop RC only (C48, C49) |
+| 10 nF 50 V | 0603 | E0/E1 endstop RC only (C28, C29) |
 | 22 nF 50 V | 0603 | TMC charge pump only |
-| 100 nF 50 V | 0603 | Decoupling, E2–E5 endstop and e-stop sense RC, C_BOOT |
+| 100 nF 50 V | 0603 | Decoupling, E2–E5 endstop RC, C_BOOT |
 | 220 nF 50 V | 0603 | LMR33630 high-frequency input bypass |
 | 1 µF 50 V | 0603 | LMR33630 VCC bypass |
 | 4.7 µF 50 V | 1210 | TMC2209 5VOUT bypass (1210 so it keeps ≥ 2.2 µF at 5 V) |
@@ -366,7 +342,7 @@ confirms the PCB carries the schematic's parts, footprints and pad nets.
 ### Before you place anything
 
 - Use the manufacturer footprint for every IC, not a generic QFN / SOT-583.
-  C44 and D9 are the exception that fits: they use the KiCad hand-soldering
+  C52 and D6 are the exception that fits: they use the KiCad hand-soldering
   land (longer pads, same body). The other chip parts are placed too close
   together for that land, so they stay on the nominal footprint.
 - AMS1117 SOT-223 tab is **VOUT**, not ground. The copper pour under it is a
@@ -375,12 +351,10 @@ confirms the PCB carries the schematic's parts, footprints and pad nets.
   terminals, measured on the fitted part. KiCad has no footprint for it; the
   project's `Omnimotion.pretty/L_Bourns_SRP1265A` gives it 4.4 × 3.8 mm
   hand-solder lands (0.6 mm toe outside the body). The F.Cu keepout under it
-  matches the body, 12.8 mm square.
-- Hand soldering: past the outer end of each passive's pads, keep 2 mm clear
-  before any IC or inductor body. That is where the iron goes. Next to a chip,
-  a passive therefore lies parallel to the chip's edge, not pointing at it.
-  The sense resistors sit 1.5 mm further from their driver than the minimum,
-  so their joints can take a lot of heat without reaching the QFN.
+  matches the body, 12.8 mm square, less one notch at the output corner: the
+  5V_BUCK pad leaves through it on a 1 mm trace straight onto C46.
+- The board is reflowed on a hot plate, so passives sit wherever their
+  connection is shortest, oriented for routing, with no iron clearance.
 
 ### Stackup
 
@@ -388,14 +362,12 @@ confirms the PCB carries the schematic's parts, footprints and pad nets.
 | --- | --- |
 | L1 | Parts and signals + GND fill. Many top-side GND pads join GND through this fill alone. |
 | L2 | Solid GND. Do not cut it for traces. |
-| L3 | Power: VMOTOR, 5V_SYS, 3V3 |
+| L3 | Power: VMOTOR, 5V_SYS, 3V3, plus two narrow runs through the 3V3 plane (below) |
 | L4 | Signals + GND fill |
 
 1.6 mm FR-4, 1 oz outer / 1 oz inner, ENIG (QFN pads and the module).
-Plated M3 holes MH1–MH4 are tied to GND. MH3 and MH4 sit on the antenna
-edge, about 33 mm either side of the antenna; prefer nylon hardware there
-if the chassis is metal. MH1 and MH2, on the motor edge, provide the chassis
-connections for the motor-cable EMI return.
+The board is 73 × 78 mm with no mounting holes: it mounts by its edges or
+in a printed cradle. Keep any metal bracket clear of the antenna edge.
 
 ### Zoning — place in this order
 
@@ -408,17 +380,21 @@ connections for the motor-cable EMI return.
    Pulling that clearance back onto the board would cover the module's own
    pads, which end 1 mm short of the edge.
    Each edge has one job: motor connectors on the top edge, power input and
-   USB on the right, every other connector on the left, and the antenna
-   alone on the bottom. Keep cable harnesses off the bottom edge.
+   USB on the right, every Phoenix terminal and the UART/OLED/I²C headers on
+   the left, and the antenna alone on the bottom. The endstop headers
+   (J11–J17) are one aligned row in the middle of the board, 3 mm below the
+   drivers' bulk capacitors so the plugs clear the cans. BOOT sits left of
+   the module and RESET on the right edge beside it. Keep cable harnesses off the bottom
+   edge.
 2. **U1–U3 + J8–J10.** Drivers along the motor-connector edge, ≥ 15 mm
    between exposed pads. L1 and the three TMC2209s sit on the far side of
    the board from the antenna.
-3. **J1 / J2 / F1 / D4 / C36–C39.** Short, fat 6 A path. Barrel jack and screw
+3. **J1 / J2 / F1 / D1 / C25, C26, C38, C42.** Short, fat 6 A path. Barrel jack and screw
    terminal in parallel.
 4. **U4 + L1.** Away from the antenna and away from the VMON divider.
-5. **The VMON divider (R58/R59) and J17's RC.** Keep them off the buck SW node
+5. **The VMON divider (R63/R64) and J17's RC.** Keep them off the buck SW node
    and off motor traces; they feed a 12-bit ADC.
-6. Everything else fills in. J3 on an edge, not buried.
+6. Everything else fills in.
 
 ### Must-follow (the board fails if you skip these)
 
@@ -441,25 +417,31 @@ connections for the motor-cable EMI return.
   0.3 mm.
 - Sense-resistor grounds go back to **that** driver's EP, not through
   the motor-connector return.
+- The pin rows leave no room to route out of: STEP, DIR and DIAG each leave
+  on a short fixed stub to a via, the VREF/VCC_IO passives stand 5.55 mm
+  right of the package to leave an escape alley, and AD1 runs under DIAG's
+  via to its strap on the right while AD0's strap sits left of DIAG. VS
+  (pin 22) drops its own via into the L3 VMOTOR plane beside its 100 nF.
 
 **LMR33630 (copy the TI layout)**
 
 - C_IN on the same side as the IC. VIN–PGND loop < 4 mm².
 - SW node kept small. No top-layer copper under L1: its keepout covers F.Cu
-  only, so the L2 ground plane stays solid under the inductor.
-- C33 (220 nF 50 V) is the VIN high-frequency bypass, right at the VIN pins.
-  C32 (100 nF 50 V) is C_BOOT, from BOOT to SW. Same part as every other
+  only, so the L2 ground plane stays solid under the inductor. The caps sit
+  between U4 and L1: C_BOOT across BOOT and SW, the VCC cap at its pin.
+- C37 (220 nF 50 V) is the VIN high-frequency bypass, right at the VIN pins.
+  C40 (100 nF 50 V) is C_BOOT, from BOOT to SW. Same part as every other
   100 nF.
 - Exposed pad to L2 with ≥ 9 thermal vias. EP is AGND and the heatsink.
 
 **ESP32-S3-WROOM-1 + USB**
 
-- C57/C60 within 3 mm of module pin 2.
+- C61/C62 within 3 mm of module pin 2.
 - USB D+/D− as a 90 Ω pair, < 40 mm, referenced to L2: 0.25 mm traces
   with a 0.205 mm gap on L1, and the GND pours held 0.5 mm back (a
   `.kicad_dru` rule) so the pair is not loaded by coplanar ground. The
   module's pin order makes D− cross D+ once: D− hops to L4 through two
-  vias right at D9, which is harmless at 12 Mbit/s full speed. Avoid any
+  vias right at D6, which is harmless at 12 Mbit/s full speed. Avoid any
   other vias. TP7/TP8 touch the outside of the pair instead of splitting it.
   Lengths: D+ 24.6 mm, D− 26.5 mm plus two 1.6 mm via barrels, about 5 mm
   or 30 ps of skew. Full speed tolerates nanoseconds, so it isn't tuned.
@@ -472,38 +454,34 @@ connections for the motor-cable EMI return.
 
 **Discretes on the power path**
 
-- D4 is both the surge clamp and the reverse-polarity crowbar. Give it a short,
+- D1 is both the surge clamp and the reverse-polarity crowbar. Give it a short,
   wide path to the input pins and to GND — it has to be able to blow F1.
 - U5 carries the whole 5 V load through an 8-pin SOT-583 the size of a grain of rice.
-  Its thermal path is the copper on VIN1/VIN2/VOUT, so pour those three nets
-  rather than routing them as traces.
-- Q1 is the ENN chain FET. Its source goes to `ENN_RTN`, which leaves the board
-  at J3 pins B1–B2. That trace is a signal, but breaking it is what stops the
-  motors, so route it as a deliberate pair to the connector rather than
-  incidentally.
+  Its thermal path is the copper on its 5V_BUCK, 5V_USB and 5V_SYS pins, so
+  give those nets as much copper as the 0.5 mm pitch allows. Its two 5V_BUCK
+  pins sit on opposite rows with PR1 and 5V_USB between them: each drops a
+  via, and a 0.8 mm L3 run through the 3V3 plane joins them and carries them
+  to TP2 on the main 5V_BUCK run. The 3V3 plane stays whole below it.
+- Q1 is the ENN chain FET, source to GND. Keep R19 at its gate.
 - Q2/Q3 are SOT-23 at up to 1 A. Give each drain and source pad as much copper
   as the footprint allows and keep the gate pull-downs at the FET.
-- Keep D1/D2 (the output flybacks) at their connectors. With the TBD62064 gone
+- Keep D2/D3 (the output flybacks) at their connectors. With the TBD62064 gone
   they are the only clamp on either channel.
-- AMS1117: ≥ 300 mm² of 3V3 copper on the tab. C44 (tantalum) close to
+- AMS1117: ≥ 300 mm² of 3V3 copper on the tab. C52 (tantalum) close to
   VOUT. A pure MLCC there can make the LDO sing.
 
 **Connectors and analogue**
 
-- Put R35–R40 and R41 hard against their connectors rather than near the MCU.
+- Put R26–R31 and R32 hard against their connectors rather than near the MCU.
   With no clamp diodes fitted, the series resistor is the only thing between
   an external wire and a GPIO, so the unprotected trace ahead of it should be
-  as short as the layout allows. R19 (e-stop sense) sits on the first free
-  stretch of J3 pin A2's trace, which runs under the terminal block body, and
-  just ahead of C25 and R20.
+  as short as the layout allows.
 - Endstop pin 1 is the F2 branch, not the raw rail. Silk must say
   `3V3 / GND / SIG` so nobody wires a PNP or 24 V sensor into it.
-- Keep F2 and C55 next to the endstop connector block, not back at the LDO.
+- Keep F2 and C35 next to the endstop connector block, not back at the LDO.
 - J8–J10 silk: `A+ A− B+ B−`. A cross-coil swap makes the motor buzz.
-- J3 silk: `E-STOP  A: sense  B: ENN — link both if unused`. Getting the two
-  pairs swapped is the one wiring mistake that leaves the board looking dead.
-- R49 (WS2812 series) stays at the MCU end. D10 sits on the way to J20 with
-  R66 at its output, and D3 in the strip's 5 V feed near J20.
+- R53 (WS2812 series) stays at the MCU end. D5 sits on the way to J20 with
+  R25 at its output, and D4 in the strip's 5 V feed near J20.
 
 ### Trace widths (1 oz, good enough)
 
@@ -522,17 +500,23 @@ each driver. Power vias: several 0.3 mm rather than one heroic via.
 Every pour joins through-hole pads with thermal spokes, so connectors and
 terminals solder without a heat sink fight: 0.5 mm on GND, 0.8 mm on power
 pours. On the L1 and L4 GND fills, two-pad SMD passives get the same 0.5 mm
-spokes, so an iron can bring each joint up to temperature. The following
+spokes, so both pads of a passive melt together and it does not tombstone. The following
 join solid, because they carry current or heat:
 - ICs and their exposed pads;
 - the big diodes D1–D4;
-- the 6 A input path: F1 and C36–C39;
-- the buck power-stage caps C27–C30 and C33–C35;
-- the axis bulk caps C1, C9 and C17.
+- the 6 A input path: F1 and C25, C26, C38, C42;
+- the buck power-stage caps C43–C46 and C36, C37, C41;
+- the axis bulk caps C8, C16 and C24.
 
-SMD pads in the power pours join solid. J2's small DC_IN island, the
-mounting holes and the exposed-pad thermal vias also stay solid. No via sits
-in an SMD pad.
+SMD pads in the power pours join solid. J2's small DC_IN island and the
+exposed-pad thermal vias also stay solid. No via sits
+in an SMD pad, except TP1's: the test pad carries no paste, and both outer
+layers around it are full.
+
+TP1 and the VMON divider top (R63) sit past the VMOTOR plane. Each takes a
+0.3 mm L3 run from the plane: TP1 straight up into the plane above it,
+R63 along the bottom edge from its bottom-left lobe, low enough to leave the 3V3
+plane in one piece. Four vias stitch the top-layer VMOTOR pour to the L3 plane.
 
 ### After routing, before Gerbers
 
@@ -547,7 +531,7 @@ in an SMD pad.
 ## Known risks and open items
 
 - **No overvoltage protection on the motor rail.** This is the headline risk of
-  the whole design. TMC2209 V_VS abs max is 32 V; D4 (SMCJ26A) does not conduct
+  the whole design. TMC2209 V_VS abs max is 32 V; D1 (SMCJ26A) does not conduct
   meaningfully until 28.9 V and clamps at 42.1 V at full surge current, so a
   fast input transient or motor-regeneration event can exceed both the drivers'
   32 V limit and the buck's 38 V limit before the TVS contains it. Nothing on
@@ -555,10 +539,10 @@ in an SMD pad.
   Mitigate by supply choice: a bench supply or a quality 24 V brick on a short
   lead is fine, a long inductive feed or a shared supply with contactors is
   not. If your application needs that, put surge suppression upstream.
-- **Reverse polarity blows F1** rather than being blocked: D4 crowbars the
+- **Reverse polarity blows F1** rather than being blocked: D1 crowbars the
   input. F1 is a replaceable cartridge, so the cost is a fuse, but feed the
   board 12–24 V and nothing else.
-- **The buck shares the input protection.** F1 and D4 are all that stand
+- **The buck shares the input protection.** F1 and D1 are all that stand
   between a 24 V transient and the LMR33630's 38 V absolute maximum; the buck
   branch has no fuse or TVS of its own.
 - **F1 is fast-acting, and inrush is the reason to watch it.** The 154-series
@@ -571,16 +555,16 @@ in an SMD pad.
   hatch is cheap: the holder accepts any Nano2, so a 6.3 A Slo-Blo
   (045406.3MR, 75 A²s) is a fuse swap rather than a board change and gives up
   no current rating.
-- **USB inrush is not compliance-qualified.** C41 and C63 (10 µF 25 V each)
+- **USB inrush is not compliance-qualified.** C54 and C53 (10 µF 25 V each)
   put about 20 µF nominal directly on 5V_USB, before the mux output
   capacitance is considered.
   F3 is a thermal fuse, not controlled inrush limiting. Treat USB as a
   development-power fallback with a 500 mA total budget, no motors and no
   output loads, unless this is measured against the intended host or an
   inrush limiter is added.
-- **The e-stop does not de-energise the 24 V output.** Covered in
-  ["E-stop architecture"](#e-stop-architecture); worth repeating because it is
-  the most likely thing for a builder to assume wrongly.
+- **No emergency stop on the board.** Disabling the drivers leaves VMOTOR and
+  the 24 V output live. Covered in ["Driver enable"](#driver-enable); a machine
+  that needs a stop button breaks the DC input outside the board.
 - **Thermal, TMC2209.** The main heat path runs from each exposed pad through
   at least 16 thermal vias into the solid inner ground plane. Above about
   1.2 A RMS per axis, add the optional top-mounted heatsinks HS1–HS3 listed
@@ -589,17 +573,17 @@ in an SMD pad.
   0.11 Ω, 1 %, 2512, 1 W. The continuous board rating is 1.4 A RMS per axis,
   contingent on validating driver temperature with all required thermal vias,
   copper, enclosure, airflow and ambient conditions.
-- **The rail LEDs are approximate indicators.** D5 ("5 V rail bad") runs off
+- **The rail LEDs are approximate indicators.** D7 ("5 V rail bad") runs off
   5V_BUCK itself, so it lights only while the buck is up but out of regulation
   (start-up, overload, PGOOD fault); a buck with no input or a dead output
   leaves it dark. Feeding it from 5V_SYS would make it useful with USB attached
   but leaves its state undefined when VMOTOR is absent, so that is a design
   decision still to make. The three green LEDs run at indicator level,
-  about 50 µA each (R61 470 k, R62 47 k, R63 22 k); at 2 mA and then 0.2 mA
-  they were still too bright. D5 runs about 0.7 mA through R60 (4.7 k), and
-  only in a fault. D8 (3V3) has under 1.5 V across R63, so its brightness
-  follows the LED's V_F spread more than the others; drop R63 to 10 k if it
-  reads dim next to D7. D6 runs at half that current on a 12 V supply.
+  about 50 µA each (R42 470 k, R43 47 k, R44 22 k); at 2 mA and then 0.2 mA
+  they were still too bright. D7 runs about 0.7 mA through R41 (4.7 k), and
+  only in a fault. D10 (3V3) has under 1.5 V across R44, so its brightness
+  follows the LED's V_F spread more than the others; drop R44 to 10 k if it
+  reads dim next to D9. D8 runs at half that current on a 12 V supply.
 - **AMS1117 headroom.** 0.85 W worst case in a SOT-223. If a future project
   adds 3.3 V peripherals, replace it with a small buck rather than pushing the
   LDO.
@@ -607,10 +591,10 @@ in an SMD pad.
   left, so there is no expansion headroom to speak of; a project needing more
   I/O wants an I²C expander on J7 rather than a board respin.
 - **Output flybacks are the only clamp.** The AO3400A is a 30 V part driving a
-  24 V rail, so D1/D2 are load-bearing, not optional. Do not fit an inductive
+  24 V rail, so D2/D3 are load-bearing, not optional. Do not fit an inductive
   load without one.
-- **No clamp diodes on the external inputs.** The 1 kΩ and 100 nF 50 V on E2–E5,
-  the e-stop sense line and J17 handle ESD well; E0 and E1, with 10 nF 50 V for
+- **No clamp diodes on the external inputs.** The 1 kΩ and 100 nF 50 V on E2–E5
+  and J17 handle ESD well; E0 and E1, with 10 nF 50 V for
   fast sensors, rely mostly on the 1 kΩ and the pin's own clamp and are good
   for about 3 kV rather than 8 kV, so keep their sensors on short cables
   inside the machine. Nothing clamps a sustained wrong voltage. 5 V into SIG is harmless, because the 1 kΩ holds injection into the

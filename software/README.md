@@ -1,12 +1,12 @@
 # Omnimotion firmware
 
 Motion control for the Omnimotion board: an ESP32-S3-WROOM-1-N16R8 driving three
-TMC2209 axes (M0-M2) over a shared single-wire UART bus. Endstops, DIAG, e-stop
-and the driver enable are all on direct GPIOs — there is no port expander and no
+TMC2209 axes (M0-M2) over a shared single-wire UART bus. Endstops, DIAG and the
+driver enable are all on direct GPIOs — there is no port expander and no
 external ADC.
 
 The board this drives is in [`../hardware/`](../hardware/README.md). Its
-operating limits (the e-stop, supply, current and USB budget) are listed once,
+operating limits (supply, current and USB budget) are listed once,
 in [Known risks and open items](../hardware/DESIGN_NOTES.md#known-risks-and-open-items).
 
 The firmware is written in Rust. The motion logic runs and is tested on any
@@ -39,7 +39,7 @@ async fn board_task(pins: BoardPins) {
 }
 ```
 
-`Board::start` surveys what is fitted, checks the e-stop, configures every
+`Board::start` surveys what is fitted, checks the supply, configures every
 driver that answered, zeroes the axes and enables the outputs. `Config::default()`
 is a 200-step motor on 16 microsteps driving a 40 mm/rev belt with no endstops
 fitted, so override only what differs:
@@ -64,7 +64,7 @@ Config {
 enable; `board.enable()` does the rest later and can be retried, which `start`
 cannot (the step ISR can only be installed once). `board.configure()` is
 `enable` without turning the outputs on, and `configure_when_ready` retries it
-every second for a machine that may boot on USB alone or with the e-stop open.
+every second for a machine that may boot on USB alone.
 
 ## Workspaces
 
@@ -134,8 +134,8 @@ about a "LOAD segment with RWX permissions" is how ESP32 IRAM works.
 
 Building `omnimotion-board` with the `virtual-hardware` feature runs an
 application on a board with nothing attached: the TMC2209s are emulated
-(`virtual_hardware::fit_drivers` picks the sockets), VMOTOR reads 24 V, the
-e-stop is closed, and the endstops come from a `virtual_hardware::Sensors`
+(`virtual_hardware::fit_drivers` picks the sockets), VMOTOR reads 24 V, and
+the endstops come from a `virtual_hardware::Sensors`
 model fed the step counters. The self-check passes. Never enable it for a board
 that drives real motors.
 
@@ -201,7 +201,7 @@ because only a local binding can be partially moved out of.
 ## Faults, endstops and homing
 
 `boot` spawns a supervisor that polls every 2 ms while `DRV_EN` is high and
-feeds a five-second watchdog. `EStop`, `Endstop`, `Diag`, `Underrun`,
+feeds a five-second watchdog. `Endstop`, `Diag`, `Underrun`,
 `MotionEngine`, `Driver` and `Supply` faults latch, abort the queue and drop
 `DRV_EN`; `board.faults.clear` releases the latch only once the outputs are off
 and the cause is gone. Await `board.faults.wait_for_fault()` beside a motion
@@ -228,7 +228,6 @@ up, by watching `SG_RESULT` through rising speeds or accelerations.
 ```text
 board inventory
   power      bulk 23.99 V
-  e-stop     closed
   oled       0x3c responding
   drivers    M0 tmc2209, M1 tmc2209, M2 silent
 ```
@@ -251,12 +250,12 @@ a panic or watchdog reset.
 
 ## Status pixel
 
-`Board::new` starts a task that drives the on-board pixel D10 over RMT on
+`Board::new` starts a task that drives the on-board pixel D5 over RMT on
 GPIO48: green fading in and out every 3 s while the board is up, blue blinking
 at 5 Hz while an update is received, red blinking at 1 Hz while WiFi is
 disconnected, and a cyan double pulse once a second while the application has
 called `diag::status::set_running(true)`, which it does for as long as its job
-(weaving, say) runs. D10 is the first pixel of the
+(weaving, say) runs. D5 is the first pixel of the
 J20 chain, and each frame is only its 24 bits, so a strip on J20 keeps
 whatever it last latched. The patterns live in `omnimotion::devices::status`
 and are tested on the host; `PEAK` caps the brightness.

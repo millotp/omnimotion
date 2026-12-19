@@ -5,7 +5,6 @@ pub const STEP: [u8; 3] = [4, 5, 6];
 pub const DIR: [u8; 3] = [7, 8, 9];
 pub const DIAG: [u8; 3] = [10, 11, 12];
 pub const ENDSTOPS: [u8; 6] = [38, 39, 40, 41, 13, 14];
-pub const ESTOP: u8 = 15;
 pub const DRV_EN: u8 = 21;
 const PINS: usize = 49;
 /// ISR entries at one instant before the simulator gives up: a handler that never clears its interrupt,

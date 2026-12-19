@@ -4,14 +4,13 @@ A three-axis stepper controller: one PCB and the firmware that runs on it.
 
 ![Omnimotion Rev B, 3D render of the PCB](hardware/generated/omnimotion_pcb_angle.jpg)
 
-<sub>Rev B, 90 × 90 mm, four layers. Rendered from the KiCad file with
+<sub>Rev B, 73 × 78 mm, four layers. Rendered from the KiCad file with
 [`render_pcb.py`](hardware/scripts/render_pcb.py); a few 3D models are stand-ins,
 so connector shapes are approximate. A [top view](hardware/generated/omnimotion_pcb_top.jpg)
 is alongside it.</sub>
 
 The board is an ESP32-S3-WROOM-1-N16R8 driving three TMC2209 stepper drivers.
-It has six endstop inputs, a two-pole emergency stop, two low-side switched
-outputs, one analogue input, I²C headers and a USB-C port. The supply is
+It has six endstop inputs, two low-side switched outputs, one analogue input, I²C headers and a USB-C port. The supply is
 12–24 V DC. Specifications and the connector list are in
 [`hardware/README.md`](hardware/README.md).
 
@@ -46,9 +45,10 @@ Rev B has not been fabricated.
 
 ## Limits
 
-The emergency stop removes motor torque in hardware. It does not remove power
-from the output rail, it does not brake a loaded axis, and it is not a
-certified safety function. The supply, current and USB limits are in
+The board has no emergency stop. Disabling the drivers releases motor torque
+but leaves the motor and output rails live, and nothing on the board is a
+certified safety function; a machine that needs a stop button breaks the DC
+input outside the board. The supply, current and USB limits are in
 [Known risks and open items](hardware/DESIGN_NOTES.md#known-risks-and-open-items).
 
 ## License

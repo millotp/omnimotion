@@ -48,7 +48,6 @@ pub struct Board {
 #[derive(Clone, Serialize, Deserialize)]
 pub struct Env {
     pub supply_on: bool,
-    pub estop_closed: bool,
 }
 
 pub struct World {
@@ -140,10 +139,7 @@ pub fn install(
                 hw: hw::Hw::default(),
                 drivers,
                 plant: plant(None),
-                env: Env {
-                    supply_on: true,
-                    estop_closed: true,
-                },
+                env: Env { supply_on: true },
                 nvs: BTreeMap::new(),
                 boots: 1,
             }

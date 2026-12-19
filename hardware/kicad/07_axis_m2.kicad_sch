@@ -3046,7 +3046,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "21dd31be-0613-464e-86de-2b634b59a713")
-		(property "Reference" "R15"
+		(property "Reference" "R18"
 			(at 99.06 273.05 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3108,13 +3108,13 @@
 		(instances
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/8ce426c2-196b-441f-bc04-e7fa31a2ab4f"
-					(reference "R15")
+					(reference "R18")
 					(unit 1)
 				)
 			)
 			(project "07_axis_m2"
 				(path "/b1f423a7-3fc5-458d-ac50-1b7d41ca1396"
-					(reference "R15")
+					(reference "R18")
 					(unit 1)
 				)
 			)
@@ -3131,7 +3131,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "224a877a-5584-4ad2-a3ca-710f4bafe3ba")
-		(property "Reference" "C22"
+		(property "Reference" "C23"
 			(at 318.135 83.82 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3195,13 +3195,13 @@
 		(instances
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/8ce426c2-196b-441f-bc04-e7fa31a2ab4f"
-					(reference "C22")
+					(reference "C23")
 					(unit 1)
 				)
 			)
 			(project "07_axis_m2"
 				(path "/b1f423a7-3fc5-458d-ac50-1b7d41ca1396"
-					(reference "C22")
+					(reference "C23")
 					(unit 1)
 				)
 			)
@@ -3467,7 +3467,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "5da8788d-ae32-4c2b-bd30-441675c9ef8b")
-		(property "Reference" "R17"
+		(property "Reference" "R16"
 			(at 124.46 193.04 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3529,13 +3529,13 @@
 		(instances
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/8ce426c2-196b-441f-bc04-e7fa31a2ab4f"
-					(reference "R17")
+					(reference "R16")
 					(unit 1)
 				)
 			)
 			(project "07_axis_m2"
 				(path "/b1f423a7-3fc5-458d-ac50-1b7d41ca1396"
-					(reference "R17")
+					(reference "R16")
 					(unit 1)
 				)
 			)
@@ -3552,7 +3552,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "5e407743-1e39-4ec3-a456-e24767dd3549")
-		(property "Reference" "R16"
+		(property "Reference" "R15"
 			(at 134.62 290.83 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3614,13 +3614,13 @@
 		(instances
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/8ce426c2-196b-441f-bc04-e7fa31a2ab4f"
-					(reference "R16")
+					(reference "R15")
 					(unit 1)
 				)
 			)
 			(project "07_axis_m2"
 				(path "/b1f423a7-3fc5-458d-ac50-1b7d41ca1396"
-					(reference "R16")
+					(reference "R15")
 					(unit 1)
 				)
 			)
@@ -3637,7 +3637,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "6a3bc50c-d1b5-4383-af3f-ff3557211760")
-		(property "Reference" "C23"
+		(property "Reference" "C19"
 			(at 159.385 76.2 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3701,13 +3701,13 @@
 		(instances
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/8ce426c2-196b-441f-bc04-e7fa31a2ab4f"
-					(reference "C23")
+					(reference "C19")
 					(unit 1)
 				)
 			)
 			(project "07_axis_m2"
 				(path "/b1f423a7-3fc5-458d-ac50-1b7d41ca1396"
-					(reference "C23")
+					(reference "C19")
 					(unit 1)
 				)
 			)
@@ -4056,7 +4056,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "97d438a7-665a-4f7d-906e-593607a50638")
-		(property "Reference" "C24"
+		(property "Reference" "C22"
 			(at 356.235 73.66 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4120,13 +4120,13 @@
 		(instances
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/8ce426c2-196b-441f-bc04-e7fa31a2ab4f"
-					(reference "C24")
+					(reference "C22")
 					(unit 1)
 				)
 			)
 			(project "07_axis_m2"
 				(path "/b1f423a7-3fc5-458d-ac50-1b7d41ca1396"
-					(reference "C24")
+					(reference "C22")
 					(unit 1)
 				)
 			)
@@ -4143,7 +4143,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "9f7fe500-2209-490b-b3ef-a43d60d90cdf")
-		(property "Reference" "C19"
+		(property "Reference" "C18"
 			(at 107.315 71.12 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4207,13 +4207,13 @@
 		(instances
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/8ce426c2-196b-441f-bc04-e7fa31a2ab4f"
-					(reference "C19")
+					(reference "C18")
 					(unit 1)
 				)
 			)
 			(project "07_axis_m2"
 				(path "/b1f423a7-3fc5-458d-ac50-1b7d41ca1396"
-					(reference "C19")
+					(reference "C18")
 					(unit 1)
 				)
 			)
@@ -4485,7 +4485,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "aa9dcf3b-9e56-4090-885f-c27cb2080458")
-		(property "Reference" "C17"
+		(property "Reference" "C24"
 			(at 83.185 71.12 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4549,13 +4549,13 @@
 		(instances
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/8ce426c2-196b-441f-bc04-e7fa31a2ab4f"
-					(reference "C17")
+					(reference "C24")
 					(unit 1)
 				)
 			)
 			(project "07_axis_m2"
 				(path "/b1f423a7-3fc5-458d-ac50-1b7d41ca1396"
-					(reference "C17")
+					(reference "C24")
 					(unit 1)
 				)
 			)
@@ -4993,7 +4993,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "ef1858a3-b0ab-4f33-a401-60a3336102d1")
-		(property "Reference" "C18"
+		(property "Reference" "C17"
 			(at 130.175 71.12 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5057,13 +5057,13 @@
 		(instances
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/8ce426c2-196b-441f-bc04-e7fa31a2ab4f"
-					(reference "C18")
+					(reference "C17")
 					(unit 1)
 				)
 			)
 			(project "07_axis_m2"
 				(path "/b1f423a7-3fc5-458d-ac50-1b7d41ca1396"
-					(reference "C18")
+					(reference "C17")
 					(unit 1)
 				)
 			)
@@ -5080,7 +5080,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "f3395b9c-f398-448f-b633-73a571585b95")
-		(property "Reference" "R18"
+		(property "Reference" "R17"
 			(at 124.46 204.47 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5142,13 +5142,13 @@
 		(instances
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/8ce426c2-196b-441f-bc04-e7fa31a2ab4f"
-					(reference "R18")
+					(reference "R17")
 					(unit 1)
 				)
 			)
 			(project "07_axis_m2"
 				(path "/b1f423a7-3fc5-458d-ac50-1b7d41ca1396"
-					(reference "R18")
+					(reference "R17")
 					(unit 1)
 				)
 			)

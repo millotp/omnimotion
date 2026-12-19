@@ -3,15 +3,14 @@
 //! GPIO33-37 never appear: 35/36/37 are the N16R8's octal PSRAM and 33/34 are
 //! not bonded out on the WROOM-1. GPIO0 is the boot strap, GPIO19/20 are USB
 //! and GPIO43/44 are the debug UART, so none of them are available either.
-//! GPIO45 and GPIO46 are the only spare pins left.
+//! GPIO15, GPIO45 and GPIO46 are the only spare pins left.
 //!
 //! | Signal        | GPIO           |
 //! |---------------|----------------|
 //! | STEP 0-2      | 4, 5, 6        |
 //! | DIR 0-2       | 7, 8, 9        |
-//! | DIAG 0-2      | 10, 11, 12 (R51-R53 pull-downs) |
+//! | DIAG 0-2      | 10, 11, 12 (R57-R59 pull-downs) |
 //! | E0-E5         | 38, 39, 40, 41, 13, 14 |
-//! | ESTOP_SENSE   | 15             |
 //! | DRV_EN        | 21             |
 //! | TMC UART TX/RX| 16, 47         |
 //! | I2C SDA/SCL   | 17, 18         |
@@ -19,7 +18,7 @@
 //! | OUT1_EN       | 42             |
 //! | OUT2_EN       | 2              |
 //! | AIN           | 3 (ADC1_CH2)   |
-//! | RGB_DATA      | 48 (status pixel D10, then J20) |
+//! | RGB_DATA      | 48 (status pixel D5, then J20) |
 
 use esp_hal::gpio::AnyPin;
 use esp_hal::peripherals::{ADC1, GPIO1, I2C0, RMT, TIMG0, UART1};
@@ -59,8 +58,6 @@ pub struct BoardPins {
     pub diag: [AnyPin<'static>; AXES],
     #[doc(hidden)]
     pub endstops: [AnyPin<'static>; ENDSTOPS],
-    #[doc(hidden)]
-    pub estop: AnyPin<'static>,
     #[doc(hidden)]
     pub drv_en: AnyPin<'static>,
     #[doc(hidden)]
@@ -122,7 +119,6 @@ macro_rules! split {
                     $peripherals.GPIO13.into(),
                     $peripherals.GPIO14.into(),
                 ],
-                estop: $peripherals.GPIO15.into(),
                 drv_en: $peripherals.GPIO21.into(),
                 out1: $peripherals.GPIO42.into(),
                 out2: $peripherals.GPIO2.into(),

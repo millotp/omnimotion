@@ -4,7 +4,7 @@ use std::task::{Poll, Waker};
 
 use omnimotion::devices::power::MOTOR_RATIO;
 
-use crate::hw::{self, Pull, DIAG, DRV_EN, ENDSTOPS, ESTOP};
+use crate::hw::{self, Pull, DIAG, DRV_EN, ENDSTOPS};
 use crate::{clock, heap, log, tmc, with, World};
 
 pub fn gpio_out() -> u64 {
@@ -36,12 +36,9 @@ pub fn configure_input(pin: u8, pull: Pull) {
     with(|w| w.hw.pull[pin as usize] = pull);
 }
 
-/// What an input pin reads: the e-stop, the drivers' DIAG outputs (low: no StallGuard), the sensors on the
-/// endstop connectors, and otherwise its pull (or, with none, the output latch read back).
+/// What an input pin reads: the drivers' DIAG outputs (low: no StallGuard), the sensors on the endstop
+/// connectors, and otherwise its pull (or, with none, the output latch read back).
 pub fn level(w: &World, pin: u8, now: u64) -> bool {
-    if pin == ESTOP {
-        return !w.env.estop_closed;
-    }
     if DIAG.contains(&pin) {
         return false;
     }

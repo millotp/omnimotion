@@ -34,7 +34,6 @@ pub struct Inventory {
     /// The address a display answered on, since SSD1306 modules strap either.
     pub oled: Option<u8>,
     pub rails: Rails,
-    pub estop_closed: bool,
     pub drivers: [DriverPresence; AXES],
 }
 
@@ -57,7 +56,7 @@ impl Inventory {
     }
 
     pub fn can_run_motors(&self) -> bool {
-        self.rails.source() == PowerSource::Bulk && self.estop_closed
+        self.rails.source() == PowerSource::Bulk
     }
 }
 
@@ -85,9 +84,6 @@ impl fmt::Display for Inventory {
                 Volts(self.rails.motor_mv)
             )?,
         }
-
-        let estop = if self.estop_closed { "closed" } else { "open" };
-        writeln!(f, "  e-stop     {estop}")?;
 
         match self.oled {
             Some(address) => writeln!(f, "  oled       {address:#04x} responding")?,

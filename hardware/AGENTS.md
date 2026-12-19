@@ -9,15 +9,15 @@ commands pass to each other.
 - [`kicad/README.md`](kicad/README.md): KiCad in Docker, the `pcbnew` API notes,
   preparing a DSN for Freerouting, and the checklist before committing a board.
 - [`DESIGN_NOTES.md`](DESIGN_NOTES.md): the layout rules (stackup, zoning, trace
-  widths, hand-soldering clearances).
+  widths).
 - [`scripts/`](scripts/): the generators. `check_kicad.py` must exit 0,
   `render_pcb.py` regenerates the renders, `export_fabrication.py` writes the
   JLCPCB zip.
 
 ## Rules
 
-- Never create files or folders in the home directory. Scratch goes in `/tmp`
-  or in `tools/cache/`.
+- Never create files or folders in the home directory. Scratch goes in
+  `tools/cache/`.
 - `build/` is git-ignored and holds only generated caches: the 3D models
   (`scripts/render_pcb.py`), the downloaded footprints
   (`scripts/gen_footprint_sheet.py`) and fabrication zips. Don't put scripts there.
@@ -27,8 +27,12 @@ commands pass to each other.
 - Don't change the schematic as part of a board change, and don't touch
   `software/` as part of hardware work.
 - A long job runs in the background; poll its output instead of blocking on it.
-- Delete any `hardware/core` file. The KiCad Python interpreter segfaults on
-  exit and leaves a ~500 MB dump when `ulimit -c 0` was forgotten.
+- Start every container with `docker run --ulimit core=0`, as `tools/pcb.py`
+  does. The KiCad Python interpreter segfaults on exit, and without the limit
+  it leaves a ~500 MB `hardware/core` dump.
+- Never delete files from a command (`rm`, `rm -f core`, `rm` before `ln -s`):
+  deletions need the user's approval every time. Overwrite in place
+  (`cp`, `ln -sfn`) and keep scratch files under `tools/cache/`, not `/tmp`.
 - KiCad rotates counter-clockwise with y pointing down, so a 90° footprint maps
   a local point (x, y) to (y, −x). The other sign mirrors a pin header, whose
   origin is pin 1.
@@ -36,9 +40,21 @@ commands pass to each other.
   keep-out, which hangs off the board.
 - The TMC2209 phase pins run B2, B1, A1, A2 left to right. The motor header
   needs pin 1 on the right, so only A1 and A2 cross.
-- The six endstop headers (J11–J16) stay one aligned column, each with its
-  series resistor. The four mounting holes stay in the corners, with 4 mm clear
-  around each centre for an M3 button-head bolt.
+- Edges: the three motor headers on the top edge, every Phoenix terminal on
+  the left edge except J2, which stays beside the barrel jack. The endstop
+  headers (J11–J17) form one aligned row in the middle of the board, each with
+  its series resistor beneath it, and keep a 3 mm strip from the motor cans
+  for the E0–AIN labels. BOOT sits left of U7, RESET on the right edge beside it. The
+  board has no mounting holes.
+- Silkscreen: every label is on the top side except the test-point names,
+  and every reference is visible. Check overlaps against the glyph outline
+  (`GetEffectiveTextShape().BBox()`): `GetBoundingBox()` adds line spacing.
+  Bold needs a height of 0.75 mm or more, or the stroke drops below 0.15 mm.
+- The board is reflowed on a hot plate, not hand-soldered: orient passives for
+  the shortest connection, with no extra clearance past their pads.
+- pcbnew fills zones with the rules of the `.kicad_pro`/`.kicad_dru` beside the
+  board it loaded. Copy both from `kicad/` next to a cache board before a script
+  fills it, or the USB pair's 0.5 mm pour clearance is lost.
 - Run one Freerouting container at a time. A second shares the 4 Docker cores
   and halves the speed of both, and a tool call that reports a failure may
   still have started one. Check `docker ps` first.

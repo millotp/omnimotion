@@ -120,7 +120,6 @@ pub fn read_endstops(config: &[EndstopConfig; ENDSTOPS], inputs: u8) -> [Endstop
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct BoardReport {
     pub rails: Rails,
-    pub estop_closed: bool,
     pub oled: Option<u8>,
     pub endstop_config: [EndstopConfig; ENDSTOPS],
     pub endstops: [EndstopReading; ENDSTOPS],
@@ -130,7 +129,6 @@ pub struct BoardReport {
 impl BoardReport {
     pub fn failures(&self) -> usize {
         let power = usize::from(self.rails.source() == PowerSource::BulkOutOfRange);
-        let estop = usize::from(!self.estop_closed);
         let endstops = self
             .endstops
             .iter()
@@ -145,7 +143,7 @@ impl BoardReport {
                 DriverResult::NoMotorSupply | DriverResult::Silent => false,
             })
             .count();
-        power + estop + endstops + drivers
+        power + endstops + drivers
     }
 
     /// Worth a look but possibly intended: a datum the machine is parked on,
@@ -205,11 +203,6 @@ impl fmt::Display for BoardReport {
                 Volts(MOTOR_MIN_MV),
                 Volts(MOTOR_MAX_MV)
             )?,
-        }
-
-        match self.estop_closed {
-            true => writeln!(f, "  e-stop  {OK} closed")?,
-            false => writeln!(f, "  e-stop  {FAIL} open, or J3 unwired")?,
         }
 
         match self.oled {

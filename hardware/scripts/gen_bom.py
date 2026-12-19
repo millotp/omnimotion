@@ -69,14 +69,14 @@ LIB = {
         "470 \u03a9",
         "0603WAF4700T5E",
         "C23179",
-        note="WS2812 series resistors: R49 into the on-board status "
-        "pixel D10, R66 from D10 out to J20. JLCPCB basic.",
+        note="WS2812 series resistors: R53 into the on-board status "
+        "pixel D5, R25 from D5 out to J20. JLCPCB basic.",
     ),
     "R_1K": r(
         "1 k\u03a9",
         "0603WAF1001T5E",
         "C21190",
-        note="Endstop, e-stop sense (R19) and analogue RC series, TMC "
+        note="Endstop and analogue RC series, TMC "
         "UART TX series and output-FET "
         "gate series. JLCPCB basic.",
     ),
@@ -84,8 +84,8 @@ LIB = {
         "4.7 k\u03a9",
         "0603WAF4701T5E",
         "C23162",
-        note="I\u00b2C bus pull-ups (R55/R56) and PGOOD LED ballast "
-        "(R60). JLCPCB basic.",
+        note="I\u00b2C bus pull-ups (R60/R61) and PGOOD LED ballast "
+        "(R41). JLCPCB basic.",
     ),
     "R_5K1": r(
         "5.1 k\u03a9 1 %",
@@ -98,7 +98,7 @@ LIB = {
         "10 k\u03a9",
         "0603WAF1002T5E",
         "C25804",
-        note="E-stop, EN, BOOT, ENN, UART-idle, PGOOD and mux-ST "
+        note="EN, BOOT, ENN, UART-idle, PGOOD and mux-ST "
         "pull-ups; endstop pull-ups; TMC2209 VREF lower leg and "
         "MS1/MS2 address straps; VMOTOR monitor lower leg; "
         "Q1 gate-source and the two "
@@ -108,7 +108,7 @@ LIB = {
         "22 k\u03a9",
         "0603WAF2202T5E",
         "C31850",
-        note="3V3 rail LED ballast (R63), about 60 \u00b5A. JLCPCB basic.",
+        note="3V3 rail LED ballast (R44), about 60 \u00b5A. JLCPCB basic.",
     ),
     "R_24K9": r(
         "24.9 k\u03a9 1 %",
@@ -128,7 +128,7 @@ LIB = {
         "47 k\u03a9",
         "0603WAF4702T5E",
         "C25819",
-        note="5 V rail LED ballast (R62), about 60 \u00b5A. JLCPCB basic.",
+        note="5 V rail LED ballast (R43), about 60 \u00b5A. JLCPCB basic.",
     ),
     "R_100K": r(
         "100 k\u03a9",
@@ -136,14 +136,14 @@ LIB = {
         "C25803",
         note="Buck FB top, buck EN/UVLO lower leg, TPS2116 PR1 top, "
         "the VMOTOR monitor divider into GPIO1, and the three "
-        "DIAG pull-downs R51-R53, which stay fitted when a "
+        "DIAG pull-downs R57-R59, which stay fitted when a "
         "driver is left off. JLCPCB basic.",
     ),
     "R_470K": r(
         "470 k\u03a9",
         "0603WAF4703T5E",
         "C23178",
-        note="VMOTOR rail LED ballast (R61): about 45 \u00b5A at "
+        note="VMOTOR rail LED ballast (R42): about 45 \u00b5A at "
         "24 V, 20 \u00b5A at 12 V. JLCPCB basic.",
     ),
     "R_680K": r(
@@ -171,7 +171,7 @@ LIB = {
         "0603",
         "16 V",
         mfr="Fenghua",
-        note="E0/E1 endstop filters (C48/C49), for fork optical "
+        note="E0/E1 endstop filters (C28/C29), for fork optical "
         "sensors: with the 10 k pull-up the release edge is "
         "0.1 ms instead of 1 ms, so a ~1 ms pulse still reads. "
         "The node is 3.3 V; 16 V minimum (50 V X7R is the JLCPCB basic part).",
@@ -194,7 +194,7 @@ LIB = {
         "0603",
         "50 V",
         mfr="Yageo",
-        note="Universal decoupling, the E2-E5 endstop, e-stop sense "
+        note="Universal decoupling, the E2-E5 endstop "
         "and analogue-input RC filters, and C_BOOT. The 50 V "
         "rating is needed only on the VMOTOR side; the other "
         "100 nF capacitors have no voltage constraint but share "
@@ -283,7 +283,7 @@ LIB = {
         "pkg": "DO-214AB (SMC)",
         "desc": "Unidirectional TVS diode, 1500 W",
         "rating": "V_BR 28.9-31.9 V, V_C 42.1 V",
-        "note": "D4 is the only input protection device on the board "
+        "note": "D1 is the only input protection device on the board "
         "and does two jobs. Surge clamp: 26 V standoff clears a "
         "24 V rail. Reverse-polarity crowbar: because it is "
         "unidirectional, a backwards input forward-biases it "
@@ -301,10 +301,10 @@ LIB = {
         "pkg": "DO-214AB (SMC)",
         "desc": "Schottky rectifier, 60 V / 3 A",
         "rating": "60 V, I_F 3 A",
-        "note": "D1/D2 are the OUT1 and OUT2 flybacks, and the only "
+        "note": "D2/D3 are the OUT1 and OUT2 flybacks, and the only "
         "clamp on either channel: the discrete AO3400A "
-        "switches have no internal clamp. D3 sits in series in the "
-        "WS2812 5 V feed, behind which D10 and the strip run. "
+        "switches have no internal clamp. D4 sits in series in the "
+        "WS2812 5 V feed, behind which D5 and the strip run. "
         "60 V covers the 24 V rail; "
         "using the same part on 5 V means one line item.",
     },
@@ -326,11 +326,11 @@ LIB = {
         "pkg": "0805",
         "desc": "Red SMD LED",
         "rating": "0805 red indicator",
-        "note": "D5 only: lights when the buck's PGOOD pin is LOW, "
+        "note": "D7 only: lights when the buck's PGOOD pin is LOW, "
         'i.e. "5 V rail bad". It runs off 5V_BUCK, so it '
         "only lights while the buck is up but out of "
         "regulation; a dead buck leaves it dark. Firmware "
-        "status is the on-board pixel D10.",
+        "status is the on-board pixel D5.",
     },
     "D_LEDG": {
         "value": "LED green",
@@ -341,7 +341,7 @@ LIB = {
         "desc": "Green SMD LED",
         "rating": "0805 green indicator",
         "note": "The three rail indicators only: VMOTOR, 5 V and "
-        "3V3. Firmware status is the on-board pixel D10.",
+        "3V3. Firmware status is the on-board pixel D5.",
     },
     "D_WS2812": {
         "value": "WS2812B-V5",
@@ -351,12 +351,12 @@ LIB = {
         "pkg": "5050 PLCC4",
         "desc": "RGB LED with integrated controller",
         "rating": "V_DD 3.7-5.3 V, V_IH 2.7 V min",
-        "note": "D10, the board status pixel and pixel 0 of the "
+        "note": "D5, the board status pixel and pixel 0 of the "
         "J20 chain. V5 because its 2.7 V V_IH takes the "
         "ESP32's 3.3 V data; it then re-drives the strip at "
-        "its own supply level. Fed from RGB_5V behind D3. "
+        "its own supply level. Fed from RGB_5V behind D4. "
         "The datasheet needs no decoupling capacitor; "
-        "C26 sits on the same rail.",
+        "C27 sits on the same rail.",
     },
     # -------------------------------------------------------- transistors
     "Q_AO3400A": {
@@ -367,14 +367,13 @@ LIB = {
         "pkg": "SOT-23",
         "desc": "N-channel MOSFET, 30 V / 5.7 A, logic level",
         "rating": "V_DS 30 V, V_GS(th) 1.45 V max, R_DS(on) 31 m\u03a9 at 4.5 V",
-        "note": "Q1 is the TMC2209 ENN pull-down: its source is "
-        "ENN_RTN, so it can only pull the shared ENN low "
-        "when DRV_EN is high AND e-stop pole B closes "
-        "that return. Q2 and Q3 are the two low-side "
+        "note": "Q1 is the TMC2209 ENN pull-down: it pulls the "
+        "shared ENN low while DRV_EN is high, and R20 holds "
+        "the drivers off through reset. Q2 and Q3 are the two low-side "
         "output switches (5 V on J18, 24 V on J19), each "
         "with a 1 k gate series and a 10 k gate "
         "pull-down. Note 30 V V_DS on the 24 V channel: "
-        "keep D2's flyback loop short. JLCPCB basic "
+        "keep D3's flyback loop short. JLCPCB basic "
         "C20917.",
     },
     # --------------------------------------------------------------- ICs
@@ -586,7 +585,7 @@ LIB = {
         "pkg": "2.54 mm, 4 pos",
         "desc": "PCB screw terminal block, tension sleeve",
         "rating": "160 V / 6 A, 0.14-0.5 mm\u00b2 (26-20 AWG)",
-        "note": "J3 2-pole e-stop (A1/A2 to firmware, B1/B2 in the ENN return), J21 auxiliary power take-off.",
+        "note": "J21 auxiliary power take-off.",
     },
     "J_USBC": {
         "value": "USB-C 2.0",
@@ -807,13 +806,6 @@ EXTRA = [
         ),
     ),
     (
-        "MH1-MH4",
-        4,
-        "M3",
-        "M3 mounting holes, 6.5 mm keepout",
-        ("Plated and tied to GND; the chassis is the EMI return for the motor cables."),
-    ),
-    (
         "HS1-HS3",
         3,
         "heatsink (opt)",
@@ -838,13 +830,12 @@ def split(ref):
 
 
 def placed(root=kicadlib.SCH):
-    """{ref: (value, sheet number)} of every part on the schematic but the
-    mounting holes, which EXTRA lists. The root sheet is sheet 1."""
+    """{ref: (value, sheet number)} of every part on the schematic. The root
+    sheet is sheet 1."""
     parts, _, _ = kicadlib.schematic(root)
     return {
         ref: (p["value"], int(p["sheet"][:2]) if p["sheet"][:2].isdigit() else 1)
         for ref, p in parts.items()
-        if not ref.startswith("MH")
     }
 
 

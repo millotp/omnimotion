@@ -2706,7 +2706,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "05cd27c9-859b-4c8d-9aef-cf501c364dfe")
-		(property "Reference" "C9"
+		(property "Reference" "C16"
 			(at 83.185 71.12 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2770,13 +2770,13 @@
 		(instances
 			(project "06_axis_m1"
 				(path "/3b39f128-b96f-43f8-b2e9-6269327e94eb"
-					(reference "C9")
+					(reference "C16")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/6691ad9f-1b48-4961-a832-bcaa9843d28b"
-					(reference "C9")
+					(reference "C16")
 					(unit 1)
 				)
 			)
@@ -2884,7 +2884,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "131bfe1b-2718-4364-b57b-a6fcd23d9c3d")
-		(property "Reference" "C14"
+		(property "Reference" "C15"
 			(at 318.135 83.82 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2948,13 +2948,13 @@
 		(instances
 			(project "06_axis_m1"
 				(path "/3b39f128-b96f-43f8-b2e9-6269327e94eb"
-					(reference "C14")
+					(reference "C15")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/6691ad9f-1b48-4961-a832-bcaa9843d28b"
-					(reference "C14")
+					(reference "C15")
 					(unit 1)
 				)
 			)
@@ -2971,7 +2971,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "1356fd41-706d-4391-85d6-63d564cfb331")
-		(property "Reference" "C11"
+		(property "Reference" "C10"
 			(at 107.315 71.12 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3035,13 +3035,13 @@
 		(instances
 			(project "06_axis_m1"
 				(path "/3b39f128-b96f-43f8-b2e9-6269327e94eb"
-					(reference "C11")
+					(reference "C10")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/6691ad9f-1b48-4961-a832-bcaa9843d28b"
-					(reference "C11")
+					(reference "C10")
 					(unit 1)
 				)
 			)
@@ -3141,7 +3141,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "26c544b3-2a30-410e-a534-9c1de71d56f4")
-		(property "Reference" "R11"
+		(property "Reference" "R10"
 			(at 124.46 193.04 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3203,13 +3203,13 @@
 		(instances
 			(project "06_axis_m1"
 				(path "/3b39f128-b96f-43f8-b2e9-6269327e94eb"
-					(reference "R11")
+					(reference "R10")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/6691ad9f-1b48-4961-a832-bcaa9843d28b"
-					(reference "R11")
+					(reference "R10")
 					(unit 1)
 				)
 			)
@@ -3226,7 +3226,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "3fbd0513-3445-41a3-99ba-cd48b76dfe7a")
-		(property "Reference" "C10"
+		(property "Reference" "C9"
 			(at 130.175 71.12 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3290,13 +3290,13 @@
 		(instances
 			(project "06_axis_m1"
 				(path "/3b39f128-b96f-43f8-b2e9-6269327e94eb"
-					(reference "C10")
+					(reference "C9")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/6691ad9f-1b48-4961-a832-bcaa9843d28b"
-					(reference "C10")
+					(reference "C9")
 					(unit 1)
 				)
 			)
@@ -4230,7 +4230,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "7f6dec67-de40-4610-a91d-70b5dc6cbeb7")
-		(property "Reference" "R12"
+		(property "Reference" "R11"
 			(at 124.46 204.47 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4292,13 +4292,13 @@
 		(instances
 			(project "06_axis_m1"
 				(path "/3b39f128-b96f-43f8-b2e9-6269327e94eb"
-					(reference "R12")
+					(reference "R11")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/6691ad9f-1b48-4961-a832-bcaa9843d28b"
-					(reference "R12")
+					(reference "R11")
 					(unit 1)
 				)
 			)
@@ -4566,7 +4566,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "8e503eda-0806-4b0b-85ee-f96b31dc5154")
-		(property "Reference" "C16"
+		(property "Reference" "C14"
 			(at 356.235 73.66 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4630,13 +4630,13 @@
 		(instances
 			(project "06_axis_m1"
 				(path "/3b39f128-b96f-43f8-b2e9-6269327e94eb"
-					(reference "C16")
+					(reference "C14")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/6691ad9f-1b48-4961-a832-bcaa9843d28b"
-					(reference "C16")
+					(reference "C14")
 					(unit 1)
 				)
 			)
@@ -4653,7 +4653,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "b0db6d25-f334-4a15-a4e4-1f3dffadeedb")
-		(property "Reference" "C15"
+		(property "Reference" "C11"
 			(at 159.385 76.2 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4717,13 +4717,13 @@
 		(instances
 			(project "06_axis_m1"
 				(path "/3b39f128-b96f-43f8-b2e9-6269327e94eb"
-					(reference "C15")
+					(reference "C11")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/6691ad9f-1b48-4961-a832-bcaa9843d28b"
-					(reference "C15")
+					(reference "C11")
 					(unit 1)
 				)
 			)
@@ -5078,7 +5078,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "f676b799-2bd6-4998-926b-8e058901ce30")
-		(property "Reference" "R10"
+		(property "Reference" "R9"
 			(at 134.62 290.83 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5140,13 +5140,13 @@
 		(instances
 			(project "06_axis_m1"
 				(path "/3b39f128-b96f-43f8-b2e9-6269327e94eb"
-					(reference "R10")
+					(reference "R9")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/6691ad9f-1b48-4961-a832-bcaa9843d28b"
-					(reference "R10")
+					(reference "R9")
 					(unit 1)
 				)
 			)
@@ -5163,7 +5163,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "fbfbc678-bce6-434b-a543-54d2f96ab38d")
-		(property "Reference" "R9"
+		(property "Reference" "R12"
 			(at 99.06 273.05 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5225,13 +5225,13 @@
 		(instances
 			(project "06_axis_m1"
 				(path "/3b39f128-b96f-43f8-b2e9-6269327e94eb"
-					(reference "R9")
+					(reference "R12")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/6691ad9f-1b48-4961-a832-bcaa9843d28b"
-					(reference "R9")
+					(reference "R12")
 					(unit 1)
 				)
 			)

@@ -61,7 +61,6 @@ pub enum StartError {
     AlreadyEnabled,
     /// A fault is latched; `faults.clear` first.
     FaultLatched,
-    EStopOpen,
     PowerNotReady(PowerSource),
     /// No driver answered despite VMOTOR being inside the motor-ready window.
     NoDrivers,
@@ -73,9 +72,9 @@ pub enum StartError {
 }
 
 impl StartError {
-    /// Whether waiting can cure it: the e-stop closing or the supply arriving.
+    /// Whether waiting can cure it: the supply arriving.
     pub fn is_waiting(&self) -> bool {
-        matches!(self, Self::EStopOpen | Self::PowerNotReady(_))
+        matches!(self, Self::PowerNotReady(_))
     }
 }
 
@@ -84,7 +83,6 @@ impl core::fmt::Display for StartError {
         match self {
             Self::AlreadyEnabled => f.write_str("the motor drivers are already enabled"),
             Self::FaultLatched => f.write_str("a fault is latched"),
-            Self::EStopOpen => f.write_str("e-stop open"),
             Self::PowerNotReady(PowerSource::UsbOnly) => {
                 f.write_str("no motor supply, the board runs on USB alone")
             }
@@ -106,9 +104,9 @@ pub struct Board {
     pub motion: Motion,
     pub tmc: TmcBus,
     pub faults: FaultSupervisor,
-    /// J18 (`OUT1`, GPIO42): 5 V low-side switch Q2 with flyback D1, active high.
+    /// J18 (`OUT1`, GPIO42): 5 V low-side switch Q2 with flyback D2, active high.
     pub out1: Output<'static>,
-    /// J19 (`OUT2`, GPIO2): VMOTOR low-side switch Q3 with flyback D2, active high.
+    /// J19 (`OUT2`, GPIO2): VMOTOR low-side switch Q3 with flyback D3, active high.
     pub out2: Output<'static>,
     /// Free for the application: the only thing on it is the OLED header.
     pub i2c: I2c<'static, Async>,
@@ -124,15 +122,15 @@ impl Board {
     /// generation off the core the application is using.
     ///
     /// The board is dropped on error and the step ISR cannot be installed twice,
-    /// so an application that wants to wait, say for the e-stop to close or the
-    /// bulk supply to arrive, uses `new` and then `configure_when_ready`.
+    /// so an application that wants to wait, say for the bulk supply to arrive,
+    /// uses `new` and then `configure_when_ready`.
     pub async fn start(pins: BoardPins, config: Config) -> Result<Self, StartError> {
         let mut board = Self::new(pins, &config).await;
         board.enable().await?;
         Ok(board)
     }
 
-    /// Checks the e-stop and supply, configures again every driver the survey
+    /// Checks the supply, configures again every driver the survey
     /// found (`configure` surveys first if none has answered yet), then
     /// enables the outputs. Returns the axes whose driver had reset since it
     /// was last configured (a supply drop does that, even with the outputs
@@ -181,8 +179,8 @@ impl Board {
         self.check_power()
     }
 
-    /// Writes each surveyed driver's configuration, then checks the e-stop and
-    /// supply again. Returns the axes whose driver had reset.
+    /// Writes each surveyed driver's configuration, then checks the supply
+    /// again. Returns the axes whose driver had reset.
     async fn apply_drivers(&mut self) -> Result<AxisMask, StartError> {
         let mut reset = 0;
         for axis in 0..AXES {
@@ -202,9 +200,8 @@ impl Board {
         Ok(reset)
     }
 
-    /// `configure`, tried again every second while the e-stop is open or the
-    /// motor supply is missing; `waiting` hears each such refusal. Any other
-    /// error ends it.
+    /// `configure`, tried again every second while the motor supply is
+    /// missing; `waiting` hears each such refusal. Any other error ends it.
     pub async fn configure_when_ready(
         &mut self,
         mut waiting: impl FnMut(&StartError),
@@ -220,10 +217,6 @@ impl Board {
 
     fn check_power(&mut self) -> Result<(), StartError> {
         self.inventory.rails = self.faults.rails();
-        self.inventory.estop_closed = self.faults.estop_closed();
-        if !self.inventory.estop_closed {
-            return Err(StartError::EStopOpen);
-        }
         if !self.inventory.can_run_motors() {
             return Err(StartError::PowerNotReady(self.inventory.source()));
         }
@@ -240,7 +233,7 @@ impl Board {
     ///
     /// The step ISR is installed here, on the calling core.
     pub async fn new(peripherals: BoardPins, config: &Config) -> Self {
-        // DIAG is push-pull, so only an unfitted channel relies on a pull. R51-R53
+        // DIAG is push-pull, so only an unfitted channel relies on a pull. R57-R59
         // hold it low on the board; the internal pull covers boards built
         // without them.
         let pulled_down = InputConfig::default().with_pull(Pull::Down);
@@ -283,8 +276,6 @@ impl Board {
         let mut vmon = Vmon::new(peripherals.adc1, peripherals.vmon);
         let rails = vmon.read();
 
-        let estop = Input::new(peripherals.estop, pulled_up);
-        let estop_closed = estop.is_low();
         let drv_en = Output::new(peripherals.drv_en, Level::Low, OutputConfig::default());
         let out1 = Output::new(peripherals.out1, Level::Low, OutputConfig::default());
         let out2 = Output::new(peripherals.out2, Level::Low, OutputConfig::default());
@@ -300,7 +291,6 @@ impl Board {
         let inventory = Inventory {
             oled,
             rails,
-            estop_closed,
             drivers,
         };
 
@@ -309,7 +299,6 @@ impl Board {
             tmc,
             faults: FaultSupervisor::new(
                 watchdog,
-                estop,
                 drv_en,
                 peripherals.diag.map(|pin| Input::new(pin, pulled_down)),
                 peripherals.endstops.map(|pin| Input::new(pin, pulled_up)),

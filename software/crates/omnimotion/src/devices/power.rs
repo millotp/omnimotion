@@ -1,6 +1,6 @@
 use core::fmt;
 
-/// R58 100 k / R59 10 k divider on VMOTOR.
+/// R63 100 k / R64 10 k divider on VMOTOR.
 pub const MOTOR_RATIO: i32 = 11;
 
 const MOTOR_PRESENT_MV: i32 = 1_000;

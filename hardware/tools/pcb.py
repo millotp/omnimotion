@@ -9,6 +9,7 @@ git-ignored and also holds the files the commands pass to each other.
 
     drc <board>                     violations by type, then the unconnected count
     route <board> <out> [passes]    route with Freerouting and refill the zones
+                                    (ROUTE_ONLY=<regex> routes only matching nets)
 
 After parts have moved, or after a fresh route:
 
@@ -27,6 +28,7 @@ import json
 import math
 import os
 import re
+import shutil
 import subprocess
 import sys
 import urllib.request
@@ -47,14 +49,21 @@ def tweak_dsn(src, dst):
     with open(src) as f:
         text = f.read()
 
-    MOVE = {
-        '"/Buck, priority mux and 3V3/5V_BUCK"': ("Sense5V", 300),
-        "VMOTOR": ("BranchVM", 800),
-        "5V_USB": ("UsbPower", 800),
-        '"/Outputs and test points/OUT1_SW"': ("Switched", 1000),
-        '"/Outputs and test points/OUT2_SW"': ("Switched", 1000),
-        '"/Outputs and test points/RGB_5V"': ("Switched", 1000),
-    }
+    # routing widths in µm by net name; widen takes them up to full width later
+    WIDTHS = [
+        (r"^VMOTOR$", "BranchVM", 250),
+        (r"^5V_USB$", "UsbPower", 300),
+        (r"/(OUT1_SW|OUT2_SW|RGB_5V)$", "Switched", 1000),
+        (r"/M\d_[AB][12]$", "Phase", 300),
+        (r"/M\d_BR[AB]$", "Sense", 300),
+        (r"/5V_BUCK$", "Buck5V", 300),
+    ]
+    MOVE = {}
+    for m in re.finditer(r'^    \(net ("[^"]*"|\S+)\n      \(pins', text, flags=re.M):
+        for pattern, cls, width in WIDTHS:
+            if re.search(pattern, m.group(1).strip('"')):
+                MOVE[m.group(1)] = (cls, width)
+                break
 
     def drop_from_classes(text, name):
         found = 0
@@ -103,6 +112,15 @@ def tweak_dsn(src, dst):
     # the pre-routed copper is fixed
     i = text.index("  (wiring")
     text = text[:i] + text[i:].replace("(type route)", "(type protect)")
+    only = os.environ.get("ROUTE_ONLY")
+    if only:
+        keep_net = re.compile(only)
+
+        def drop_net(m):
+            name = m.group(1).strip('"')
+            return m.group(0) if keep_net.search(name) else ""
+
+        text = re.sub(r'    \(net ("[^"]*"|\S+)\n      \(pins [^)]*\)\n    \)\n', drop_net, text)
     with open(dst, "w") as f:
         f.write(text)
     print("wrote", dst)
@@ -131,6 +149,32 @@ def k_import(args):
     sys.argv = ["k", *list(args)]
     b = pcbnew.LoadBoard(sys.argv[1])
     assert pcbnew.ImportSpecctraSES(b, sys.argv[2])
+    # the session replaces all copper: put back the nets this run left out
+    only = os.environ.get("ROUTE_ONLY")
+    if only:
+        src = pcbnew.LoadBoard(sys.argv[1])
+        kept = 0
+        for t in list(b.GetTracks()):
+            if not re.search(only, t.GetNetname()):
+                b.Delete(t)
+        for t in src.GetTracks():
+            if re.search(only, t.GetNetname()):
+                continue
+            if t.Type() == pcbnew.PCB_VIA_T:
+                n = pcbnew.PCB_VIA(b)
+                n.SetPosition(t.GetPosition())
+                n.SetWidth(t.GetWidth(pcbnew.F_Cu))
+                n.SetDrill(t.GetDrill())
+            else:
+                n = pcbnew.PCB_TRACK(b)
+                n.SetStart(t.GetStart())
+                n.SetEnd(t.GetEnd())
+                n.SetWidth(t.GetWidth())
+                n.SetLayer(t.GetLayer())
+            n.SetNet(b.FindNet(t.GetNetname()))
+            b.Add(n)
+            kept += 1
+        print("kept", kept, "tracks and vias of other nets")
     pcbnew.ZONE_FILLER(b).Fill(b.Zones())
     b.Save(sys.argv[3])
     print("saved", sys.argv[3])
@@ -154,11 +198,11 @@ def k_place(args):
     fps = {f.GetReference(): f for f in b.GetFootprints()}
 
     WALL_PREFIX = ("U", "L")
-    WALL_REFS = {"D1", "D2", "D3", "D4", "F1", "D9"}
+    WALL_REFS = {"D1", "D2", "D3", "D4", "D6", "F1"}
     # Kept where they are: the USB ESD part sits on the pair by design; LEDs and
     # their resistors are a deliberate row; the endstop RCs face THT headers that
     # go on after them.
-    SKIP = {"D9", "JP1"}
+    SKIP = {"D6", "JP1"}
 
     def is_wall(ref):
         return ref.startswith(WALL_PREFIX) or ref in WALL_REFS
@@ -541,8 +585,9 @@ def k_finish(args):
     sys.argv = ["k", *list(args)]
     SRC, DST = sys.argv[1:3]
     OX, OY = 50.0, 50.0
-    W = H = 90.0
     b = pcbnew.LoadBoard(SRC)
+    edge = b.GetBoardEdgesBoundingBox()
+    W, H = pcbnew.ToMM(edge.GetWidth()), pcbnew.ToMM(edge.GetHeight())
     GND = b.FindNet("GND")
 
     def nm(v):
@@ -749,7 +794,8 @@ def k_finish(args):
             for p, layer, _ in SMD
             if p.GetNetCode() == net and p.HitTest(pos)
         ]
-        if not hosts:
+        # test pads carry no paste, so a via there wicks nothing away
+        if not [p for p, _ in hosts if not p.GetParentFootprint().GetReference().startswith("TP")]:
             continue
         L = near(x0, y0)
         # layers the via joins by track; the host pads' layers need a bridge too
@@ -1066,14 +1112,16 @@ def k_widen(args):
     import pcbnew
 
     sys.argv = ["k", *list(args)]
-    RAIL = re.compile(r"(^|/)(GND|\+3V3|VMOTOR|5V_SYS|5V_USB|5V_BUCK|RGB_5V|DC_IN)$")
+    RAIL = re.compile(
+        r"(^|/)(GND|\+3V3|VMOTOR|5V_SYS|5V_USB|5V_BUCK|RGB_5V|DC_IN)$|/M\d_([AB][12]|BR[AB])$"
+    )
     CLS = {
         "GND": 0.5,
         "+3V3": 0.6,
         "VMOTOR": 0.8,
         "5V_SYS": 1.0,
         "5V_USB": 0.8,
-        "5V_BUCK": 0.3,
+        "5V_BUCK": 1.0,
         "RGB_5V": 1.0,
         "DC_IN": 2.0,
     }
@@ -1091,10 +1139,14 @@ def k_widen(args):
     old = {key(t) for t in a.GetTracks() if t.Type() != pcbnew.PCB_VIA_T}
     pads = [p for f in b.GetFootprints() for p in f.Pads()]
     items = list(b.GetTracks())
+    keepouts = [z for z in b.Zones() if z.GetIsRuleArea() and z.GetDoNotAllowTracks()]
 
     def clear(t):
         layer = t.GetLayer()
         sh = t.GetEffectiveShape(layer)
+        for z in keepouts:
+            if z.IsOnLayer(layer) and z.Outline().Collide(sh, 0):
+                return False
         for u in items:
             if (
                 u.GetNetCode() != t.GetNetCode()
@@ -1116,9 +1168,17 @@ def k_widen(args):
             continue
         name = t.GetNetname().split("/")[-1]
         if not RAIL.search(t.GetNetname()):
+            # Freerouting's pin neck-downs can dip under the 0.15 mm board minimum
+            w0 = t.GetWidth()
+            if w0 < pcbnew.FromMM(0.15):
+                t.SetWidth(pcbnew.FromMM(0.15))
+                if clear(t):
+                    print(f"{name:<7} {pcbnew.ToMM(w0):.2f} -> 0.15 neck")
+                else:
+                    t.SetWidth(w0)
             continue
         w0 = t.GetWidth()
-        want = pcbnew.FromMM(CLS[name])
+        want = pcbnew.FromMM(CLS.get(name) or (1.0 if "_BR" in name else 1.5))
         best = w0
         w = w0 + pcbnew.FromMM(0.05)
         while w <= want:
@@ -1149,20 +1209,20 @@ def k_relief(args):
         "D2",
         "D3",
         "D4",
-        "C1",
-        "C9",
-        "C17",
-        "C27",
-        "C28",
-        "C29",
-        "C30",
-        "C33",
-        "C34",
-        "C35",
+        "C8",
+        "C16",
+        "C24",
+        "C25",
+        "C26",
         "C36",
         "C37",
         "C38",
-        "C39",
+        "C41",
+        "C42",
+        "C43",
+        "C44",
+        "C45",
+        "C46",
     }
     b = pcbnew.LoadBoard(sys.argv[1])
     GND = b.FindNet("GND").GetNetCode()
@@ -1359,8 +1419,12 @@ def in_kicad(command, args):
             "docker",
             "run",
             "--rm",
+            "--ulimit",
+            "core=0",
             "--platform",
             "linux/amd64",
+            "-e",
+            "ROUTE_ONLY",
             "-v",
             f"{HW}:/hw",
             "-w",
@@ -1371,9 +1435,6 @@ def in_kicad(command, args):
             "ulimit -c 0; python3 tools/pcb.py --kicad " + quoted,
         ]
     )
-    core = os.path.join(HW, "core")
-    if os.path.exists(core):
-        os.remove(core)
 
 
 def freerouting():
@@ -1397,6 +1458,8 @@ def drc(board):
             "docker",
             "run",
             "--rm",
+            "--ulimit",
+            "core=0",
             "--platform",
             "linux/amd64",
             "-v",
@@ -1426,14 +1489,22 @@ def drc(board):
 
 def route(board, out, passes):
     os.makedirs(CACHE, exist_ok=True)
-    in_kicad("export", [board])
+    # export from a copy with no project beside it, so every net starts in the
+    # default class and tweak_dsn alone sets the routing widths
+    shutil.copy(board, os.path.join(CACHE, "route_export.kicad_pcb"))
+    in_kicad("export", ["tools/cache/route_export.kicad_pcb"])
     tweak_dsn(os.path.join(CACHE, "board.dsn"), os.path.join(CACHE, "route.dsn"))
     exe = os.path.relpath(freerouting(), CACHE)
-    r = subprocess.run(
+    name = f"freerouting-{os.getpid()}"
+    p = subprocess.Popen(
         [
             "docker",
             "run",
             "--rm",
+            "--name",
+            name,
+            "--ulimit",
+            "core=0",
             "--platform",
             "linux/arm64",
             "-v",
@@ -1454,22 +1525,37 @@ def route(board, out, passes):
             passes,
             "--router.optimizer.enabled",
             "false",
+            "--router.autorouter.explore_fallback_strategies",
+            "false",
         ],
-        check=False,
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
         text=True,
     )
-    for line in r.stdout.splitlines():
-        if (
-            "unrouted connection" in line
-            or line.strip().startswith("- ")
-            or "Saving" in line
-        ):
-            print(line.strip())
-    if r.returncode:
-        sys.exit(r.returncode)
-    in_kicad("import", [board, "tools/cache/route.ses", out])
+    # a stuck run looks like a slow one: log as it goes, and stop it after ROUTE_TIMEOUT s
+    timeout = float(os.environ.get("ROUTE_TIMEOUT", "1200"))
+    timer = __import__("threading").Timer(
+        timeout, lambda: subprocess.run(["docker", "kill", name], capture_output=True)
+    )
+    timer.start()
+    with open(os.path.join(CACHE, "freerouting.log"), "w") as log:
+        for line in p.stdout:
+            log.write(line)
+            log.flush()
+            if (
+                "unrouted connection" in line
+                or line.strip().startswith("- ")
+                or "Saving" in line
+            ):
+                print(line.strip(), flush=True)
+    timer.cancel()
+    if p.wait():
+        sys.exit(f"Freerouting stopped (exit {p.returncode}); see tools/cache/freerouting.log")
+    # the zone fill on import needs the project's net classes and custom rules
+    shutil.copy(board, os.path.join(CACHE, "route_import.kicad_pcb"))
+    for ext in ("kicad_pro", "kicad_dru"):
+        shutil.copy(f"kicad/omnimotion.{ext}", os.path.join(CACHE, "route_import." + ext))
+    in_kicad("import", ["tools/cache/route_import.kicad_pcb", "tools/cache/route.ses", out])
 
 
 KICAD = {

@@ -70,7 +70,7 @@ NOTES = {
 
 
 def expand(refs):
-    """'R20 R59' -> [R20, R59]; 'MH1-MH4' -> [MH1, MH2, MH3, MH4]."""
+    """'R20 R59' -> [R20, R59]; 'D5-D8' -> [D5, D6, D7, D8]."""
     out = []
     for r in refs.split():
         m = re.fullmatch(r"([A-Z]+)(\d+)-\1?(\d+)", r)

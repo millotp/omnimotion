@@ -639,7 +639,7 @@
       },
       {
         "netclass": "MotorSupply",
-        "pattern": "/Input protection and motor stop/DC_IN"
+        "pattern": "/Input protection/DC_IN"
       },
       {
         "netclass": "MotorSupply",

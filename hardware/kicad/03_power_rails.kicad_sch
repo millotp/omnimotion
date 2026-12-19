@@ -3414,7 +3414,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "0fba962b-e148-4e4b-928c-8c20be2fcbd5")
-		(property "Reference" "C32"
+		(property "Reference" "C40"
 			(at 277.495 99.06 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3478,13 +3478,13 @@
 		(instances
 			(project "03_power_rails"
 				(path "/2239c085-c7fb-4e55-b863-965d3fb5454f"
-					(reference "C32")
+					(reference "C40")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/9d777f49-a8e3-4126-877c-69e73a75d207"
-					(reference "C32")
+					(reference "C40")
 					(unit 1)
 				)
 			)
@@ -3750,7 +3750,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "1db33823-f584-4f67-b8c2-aa5ffc4218cf")
-		(property "Reference" "R27"
+		(property "Reference" "R48"
 			(at 462.28 140.97 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3812,13 +3812,13 @@
 		(instances
 			(project "03_power_rails"
 				(path "/2239c085-c7fb-4e55-b863-965d3fb5454f"
-					(reference "R27")
+					(reference "R48")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/9d777f49-a8e3-4126-877c-69e73a75d207"
-					(reference "R27")
+					(reference "R48")
 					(unit 1)
 				)
 			)
@@ -4001,7 +4001,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "2af39ea7-03ef-4197-a6b1-1d935ae7470e")
-		(property "Reference" "R31"
+		(property "Reference" "R47"
 			(at 303.53 127 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4063,13 +4063,13 @@
 		(instances
 			(project "03_power_rails"
 				(path "/2239c085-c7fb-4e55-b863-965d3fb5454f"
-					(reference "R31")
+					(reference "R47")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/9d777f49-a8e3-4126-877c-69e73a75d207"
-					(reference "R31")
+					(reference "R47")
 					(unit 1)
 				)
 			)
@@ -4418,7 +4418,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "37c38773-0029-49a3-9cd2-5a68b0f30a69")
-		(property "Reference" "C29"
+		(property "Reference" "C46"
 			(at 387.985 100.33 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4482,13 +4482,13 @@
 		(instances
 			(project "03_power_rails"
 				(path "/2239c085-c7fb-4e55-b863-965d3fb5454f"
-					(reference "C29")
+					(reference "C46")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/9d777f49-a8e3-4126-877c-69e73a75d207"
-					(reference "C29")
+					(reference "C46")
 					(unit 1)
 				)
 			)
@@ -4588,7 +4588,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "404efbf7-c41b-4e76-8972-d30d43e8966d")
-		(property "Reference" "C34"
+		(property "Reference" "C36"
 			(at 132.715 81.28 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4652,13 +4652,13 @@
 		(instances
 			(project "03_power_rails"
 				(path "/2239c085-c7fb-4e55-b863-965d3fb5454f"
-					(reference "C34")
+					(reference "C36")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/9d777f49-a8e3-4126-877c-69e73a75d207"
-					(reference "C34")
+					(reference "C36")
 					(unit 1)
 				)
 			)
@@ -4758,7 +4758,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "45809416-1e39-4766-a469-ed6cacdef64f")
-		(property "Reference" "R28"
+		(property "Reference" "R49"
 			(at 462.28 114.3 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4820,13 +4820,13 @@
 		(instances
 			(project "03_power_rails"
 				(path "/2239c085-c7fb-4e55-b863-965d3fb5454f"
-					(reference "R28")
+					(reference "R49")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/9d777f49-a8e3-4126-877c-69e73a75d207"
-					(reference "R28")
+					(reference "R49")
 					(unit 1)
 				)
 			)
@@ -5015,7 +5015,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "53cc0459-5f36-476d-a545-b302356b2e3e")
-		(property "Reference" "C41"
+		(property "Reference" "C54"
 			(at 188.595 269.24 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5079,13 +5079,13 @@
 		(instances
 			(project "03_power_rails"
 				(path "/2239c085-c7fb-4e55-b863-965d3fb5454f"
-					(reference "C41")
+					(reference "C54")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/9d777f49-a8e3-4126-877c-69e73a75d207"
-					(reference "C41")
+					(reference "C54")
 					(unit 1)
 				)
 			)
@@ -5102,7 +5102,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "56bcf268-aecb-4eb7-b8f6-9ecd43ecfc27")
-		(property "Reference" "C40"
+		(property "Reference" "C49"
 			(at 98.425 217.17 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5166,13 +5166,13 @@
 		(instances
 			(project "03_power_rails"
 				(path "/2239c085-c7fb-4e55-b863-965d3fb5454f"
-					(reference "C40")
+					(reference "C49")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/9d777f49-a8e3-4126-877c-69e73a75d207"
-					(reference "C40")
+					(reference "C49")
 					(unit 1)
 				)
 			)
@@ -5355,7 +5355,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "5e81bb58-2687-4f6e-ae6f-2f18aabc6a0b")
-		(property "Reference" "C28"
+		(property "Reference" "C45"
 			(at 362.585 100.33 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5419,13 +5419,13 @@
 		(instances
 			(project "03_power_rails"
 				(path "/2239c085-c7fb-4e55-b863-965d3fb5454f"
-					(reference "C28")
+					(reference "C45")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/9d777f49-a8e3-4126-877c-69e73a75d207"
-					(reference "C28")
+					(reference "C45")
 					(unit 1)
 				)
 			)
@@ -5442,7 +5442,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "61d7dc79-0213-4f96-9570-395cea77558e")
-		(property "Reference" "R33"
+		(property "Reference" "R50"
 			(at 119.38 223.52 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5504,13 +5504,13 @@
 		(instances
 			(project "03_power_rails"
 				(path "/2239c085-c7fb-4e55-b863-965d3fb5454f"
-					(reference "R33")
+					(reference "R50")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/9d777f49-a8e3-4126-877c-69e73a75d207"
-					(reference "R33")
+					(reference "R50")
 					(unit 1)
 				)
 			)
@@ -5610,7 +5610,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "7eef3559-5744-4e50-b81d-29d63833c535")
-		(property "Reference" "C27"
+		(property "Reference" "C44"
 			(at 335.915 100.33 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5674,13 +5674,13 @@
 		(instances
 			(project "03_power_rails"
 				(path "/2239c085-c7fb-4e55-b863-965d3fb5454f"
-					(reference "C27")
+					(reference "C44")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/9d777f49-a8e3-4126-877c-69e73a75d207"
-					(reference "C27")
+					(reference "C44")
 					(unit 1)
 				)
 			)
@@ -5697,7 +5697,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "895a0490-4b34-421e-b339-7e31d56c1280")
-		(property "Reference" "C42"
+		(property "Reference" "C55"
 			(at 263.525 220.98 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5761,13 +5761,13 @@
 		(instances
 			(project "03_power_rails"
 				(path "/2239c085-c7fb-4e55-b863-965d3fb5454f"
-					(reference "C42")
+					(reference "C55")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/9d777f49-a8e3-4126-877c-69e73a75d207"
-					(reference "C42")
+					(reference "C55")
 					(unit 1)
 				)
 			)
@@ -6055,7 +6055,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "9ccde242-bc1b-4534-a3b7-e2a890bbbc2f")
-		(property "Reference" "C43"
+		(property "Reference" "C50"
 			(at 229.235 220.98 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6119,13 +6119,13 @@
 		(instances
 			(project "03_power_rails"
 				(path "/2239c085-c7fb-4e55-b863-965d3fb5454f"
-					(reference "C43")
+					(reference "C50")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/9d777f49-a8e3-4126-877c-69e73a75d207"
-					(reference "C43")
+					(reference "C50")
 					(unit 1)
 				)
 			)
@@ -6225,7 +6225,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "a576d989-a3f2-4567-8207-bd5b0e2e3c35")
-		(property "Reference" "R29"
+		(property "Reference" "R45"
 			(at 177.8 90.17 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6287,13 +6287,13 @@
 		(instances
 			(project "03_power_rails"
 				(path "/2239c085-c7fb-4e55-b863-965d3fb5454f"
-					(reference "R29")
+					(reference "R45")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/9d777f49-a8e3-4126-877c-69e73a75d207"
-					(reference "R29")
+					(reference "R45")
 					(unit 1)
 				)
 			)
@@ -6310,7 +6310,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "a7d9d753-5043-486a-bafa-599b2974d485")
-		(property "Reference" "C33"
+		(property "Reference" "C37"
 			(at 153.035 81.28 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6374,13 +6374,13 @@
 		(instances
 			(project "03_power_rails"
 				(path "/2239c085-c7fb-4e55-b863-965d3fb5454f"
-					(reference "C33")
+					(reference "C37")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/9d777f49-a8e3-4126-877c-69e73a75d207"
-					(reference "C33")
+					(reference "C37")
 					(unit 1)
 				)
 			)
@@ -6397,7 +6397,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "a8addc83-d3b6-4f9a-b1cf-2d790d1d4a7e")
-		(property "Reference" "C44"
+		(property "Reference" "C52"
 			(at 480.695 223.52 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6461,13 +6461,13 @@
 		(instances
 			(project "03_power_rails"
 				(path "/2239c085-c7fb-4e55-b863-965d3fb5454f"
-					(reference "C44")
+					(reference "C52")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/9d777f49-a8e3-4126-877c-69e73a75d207"
-					(reference "C44")
+					(reference "C52")
 					(unit 1)
 				)
 			)
@@ -6484,7 +6484,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "abef4218-ecc6-476e-89a3-b55c4327d238")
-		(property "Reference" "D5"
+		(property "Reference" "D7"
 			(at 311.15 147.32 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6557,13 +6557,13 @@
 		(instances
 			(project "03_power_rails"
 				(path "/2239c085-c7fb-4e55-b863-965d3fb5454f"
-					(reference "D5")
+					(reference "D7")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/9d777f49-a8e3-4126-877c-69e73a75d207"
-					(reference "D5")
+					(reference "D7")
 					(unit 1)
 				)
 			)
@@ -6663,7 +6663,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "b9c339d7-ad6d-4059-a240-a98aba667dc3")
-		(property "Reference" "C47"
+		(property "Reference" "C48"
 			(at 503.555 223.52 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6727,13 +6727,13 @@
 		(instances
 			(project "03_power_rails"
 				(path "/2239c085-c7fb-4e55-b863-965d3fb5454f"
-					(reference "C47")
+					(reference "C48")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/9d777f49-a8e3-4126-877c-69e73a75d207"
-					(reference "C47")
+					(reference "C48")
 					(unit 1)
 				)
 			)
@@ -6856,7 +6856,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "bb46999f-a224-4fe8-ab9c-f348a773da3e")
-		(property "Reference" "R30"
+		(property "Reference" "R46"
 			(at 177.8 124.46 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6918,13 +6918,13 @@
 		(instances
 			(project "03_power_rails"
 				(path "/2239c085-c7fb-4e55-b863-965d3fb5454f"
-					(reference "R30")
+					(reference "R46")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/9d777f49-a8e3-4126-877c-69e73a75d207"
-					(reference "R30")
+					(reference "R46")
 					(unit 1)
 				)
 			)
@@ -7024,7 +7024,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "bebc3883-b83b-474b-bf03-f009ddd16037")
-		(property "Reference" "C35"
+		(property "Reference" "C41"
 			(at 112.395 81.28 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7088,13 +7088,13 @@
 		(instances
 			(project "03_power_rails"
 				(path "/2239c085-c7fb-4e55-b863-965d3fb5454f"
-					(reference "C35")
+					(reference "C41")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/9d777f49-a8e3-4126-877c-69e73a75d207"
-					(reference "C35")
+					(reference "C41")
 					(unit 1)
 				)
 			)
@@ -7111,7 +7111,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "c1af5040-df8f-4d7a-be94-a75aa9068321")
-		(property "Reference" "C31"
+		(property "Reference" "C39"
 			(at 153.035 153.67 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7175,13 +7175,13 @@
 		(instances
 			(project "03_power_rails"
 				(path "/2239c085-c7fb-4e55-b863-965d3fb5454f"
-					(reference "C31")
+					(reference "C39")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/9d777f49-a8e3-4126-877c-69e73a75d207"
-					(reference "C31")
+					(reference "C39")
 					(unit 1)
 				)
 			)
@@ -7281,7 +7281,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "c5b99859-0c8a-42ec-b286-825543239c9e")
-		(property "Reference" "C30"
+		(property "Reference" "C43"
 			(at 414.655 100.33 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7345,13 +7345,13 @@
 		(instances
 			(project "03_power_rails"
 				(path "/2239c085-c7fb-4e55-b863-965d3fb5454f"
-					(reference "C30")
+					(reference "C43")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/9d777f49-a8e3-4126-877c-69e73a75d207"
-					(reference "C30")
+					(reference "C43")
 					(unit 1)
 				)
 			)
@@ -7536,7 +7536,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "cbebf8ff-72e6-436f-93fd-1b478c7736fb")
-		(property "Reference" "C45"
+		(property "Reference" "C47"
 			(at 374.015 223.52 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7600,13 +7600,13 @@
 		(instances
 			(project "03_power_rails"
 				(path "/2239c085-c7fb-4e55-b863-965d3fb5454f"
-					(reference "C45")
+					(reference "C47")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/9d777f49-a8e3-4126-877c-69e73a75d207"
-					(reference "C45")
+					(reference "C47")
 					(unit 1)
 				)
 			)
@@ -7706,7 +7706,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "d4891b28-19a1-4fb1-9533-acfeee723626")
-		(property "Reference" "R34"
+		(property "Reference" "R52"
 			(at 325.12 224.79 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7768,13 +7768,13 @@
 		(instances
 			(project "03_power_rails"
 				(path "/2239c085-c7fb-4e55-b863-965d3fb5454f"
-					(reference "R34")
+					(reference "R52")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/9d777f49-a8e3-4126-877c-69e73a75d207"
-					(reference "R34")
+					(reference "R52")
 					(unit 1)
 				)
 			)
@@ -8123,7 +8123,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "e8a1c525-3d2f-41cc-991d-fc028aece82f")
-		(property "Reference" "C46"
+		(property "Reference" "C51"
 			(at 394.335 223.52 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8187,13 +8187,13 @@
 		(instances
 			(project "03_power_rails"
 				(path "/2239c085-c7fb-4e55-b863-965d3fb5454f"
-					(reference "C46")
+					(reference "C51")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/9d777f49-a8e3-4126-877c-69e73a75d207"
-					(reference "C46")
+					(reference "C51")
 					(unit 1)
 				)
 			)
@@ -8210,7 +8210,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "e98d4525-e260-4ab0-b3d3-a1fa053140fd")
-		(property "Reference" "R32"
+		(property "Reference" "R51"
 			(at 119.38 246.38 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8272,13 +8272,13 @@
 		(instances
 			(project "03_power_rails"
 				(path "/2239c085-c7fb-4e55-b863-965d3fb5454f"
-					(reference "R32")
+					(reference "R51")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/9d777f49-a8e3-4126-877c-69e73a75d207"
-					(reference "R32")
+					(reference "R51")
 					(unit 1)
 				)
 			)
@@ -8295,7 +8295,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "ea9e925f-a4e8-4939-9078-2ec217633b0b")
-		(property "Reference" "R60"
+		(property "Reference" "R41"
 			(at 336.55 146.05 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8357,13 +8357,13 @@
 		(instances
 			(project "03_power_rails"
 				(path "/2239c085-c7fb-4e55-b863-965d3fb5454f"
-					(reference "R60")
+					(reference "R41")
 					(unit 1)
 				)
 			)
 			(project "omnimotion"
 				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd/9d777f49-a8e3-4126-877c-69e73a75d207"
-					(reference "R60")
+					(reference "R41")
 					(unit 1)
 				)
 			)

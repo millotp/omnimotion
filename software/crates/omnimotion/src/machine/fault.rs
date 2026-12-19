@@ -3,7 +3,6 @@
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(u32)]
 pub enum Fault {
-    EStop = 1 << 0,
     Endstop = 1 << 1,
     Diag = 1 << 2,
     Underrun = 1 << 3,
@@ -17,8 +16,7 @@ pub enum Fault {
 }
 
 impl Fault {
-    const ALL: [Self; 7] = [
-        Self::EStop,
+    const ALL: [Self; 6] = [
         Self::Endstop,
         Self::Diag,
         Self::Underrun,
@@ -29,7 +27,6 @@ impl Fault {
 
     pub fn name(self) -> &'static str {
         match self {
-            Self::EStop => "emergency stop",
             Self::Endstop => "limit switch",
             Self::Diag => "driver diagnostic",
             Self::Underrun => "step underrun",

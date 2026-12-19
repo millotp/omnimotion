@@ -206,33 +206,33 @@ SECTIONS = [
         "needs": "Section 0.",
         "steps": [
             (
-                "R58 R59 R61 C37 C59",
+                "R42 R63 R64 C38 C58",
                 (
-                    "Small parts first. R58 and R59 are the VMOTOR "
+                    "Small parts first. R63 and R64 are the VMOTOR "
                     "divider. These pads sit 1 to 1.5 mm from "
                     "the ESP32 module: use a fine tip."
                 ),
             ),
-            ("D6", "Green LED. Anode toward R61, cathode to GND."),
-            ("C36", "Ceramic, no polarity."),
+            ("D8", "Green LED. Anode toward R42, cathode to GND."),
+            ("C42", "Ceramic, no polarity."),
             (
-                "D4",
+                "D1",
                 (
                     "SMCJ26A. Band (cathode) toward VMOTOR, the J1/J2 side. "
                     "Fit it before the cans, which are close to it."
                 ),
             ),
             ("F1", "Fuse holder only. Leave the 6.3 A fuse out until test 2."),
-            ("C38 C39", ("220 µF cans, the tallest SMD parts. + mark toward VMOTOR.")),
+            ("C25 C26", ("220 µF cans, the tallest SMD parts. + mark toward VMOTOR.")),
             (
-                "J2 J1",
+                "J1 J2",
                 ("Through-hole, last. Seat each flat on the board before soldering."),
             ),
         ],
         "test": [
             (
                 "Power off. Multimeter from VMOTOR (TP1) to GND (TP5): high "
-                "resistance, rising as C38 and C39 charge. Not near <b>0 Ω</b>."
+                "resistance, rising as C26 and C25 charge. Not near <b>0 Ω</b>."
             ),
             "Insert the 6.3 A fuse F1.",
             (
@@ -240,16 +240,16 @@ SECTIONS = [
                 "− marks)."
             ),
             "TP1 reads within <b>0.1 V</b> of the supply voltage.",
-            "D6 (green) lights.",
+            "D8 (green) lights.",
             (
-                "Supply current stays in the <b>low milliamps</b>. Only D6 and the "
-                "R58/R59 divider draw current."
+                "Supply current stays in the <b>low milliamps</b>. Only D8 and the "
+                "R63/R64 divider draw current."
             ),
             (
-                "VMON (junction of R58 and R59; probe the R59 pad) reads about "
+                "VMON (junction of R63 and R64; probe the R64 pad) reads about "
                 "<b>1.1 V at 12 V</b> (2.18 V at 24 V)."
             ),
-            "Power off. D4, C38 and F1 are cool.",
+            "Power off. D1, C26 and F1 are cool.",
         ],
         "stop": [
             (
@@ -257,7 +257,7 @@ SECTIONS = [
                 "before replacing it)."
             ),
             "TP1 well below the supply voltage.",
-            "D4 or the bulk caps get warm.",
+            "D1 or the bulk caps get warm.",
         ],
     },
     {
@@ -269,38 +269,38 @@ SECTIONS = [
                 "L1",
                 (
                     "8.2 µH, no polarity. <b>First, before any capacitor.</b> "
-                    "Its pads are 0.7 mm from C31 and C32 and 1 mm from "
-                    "C27-C29, so they are hard to reach once those are on. "
+                    "Its pads are 0.7 mm from C39 and C40 and 1 mm from "
+                    "C44-C46, so they are hard to reach once those are on. "
                     "Flux, a wide tip, and heat each terminal until a fillet "
                     "shows."
                 ),
             ),
             (
-                "R27 R28 R29 R30 R31 R60",
+                "R41 R45 R46 R47 R48 R49",
                 (
-                    "Small parts. R29 and R30 set the UVLO, R28 "
-                    "and R27 the output voltage. Check the "
+                    "Small parts. R45 and R46 set the UVLO, R49 "
+                    "and R48 the output voltage. Check the "
                     "values."
                 ),
             ),
             (
-                "C31 C32 C33 C40",
-                ("Ceramics, no polarity. C31 (VCC) and C32 (BOOT) sit right at U4."),
+                "C37 C39 C40 C49",
+                ("Ceramics, no polarity. C39 (VCC) and C40 (BOOT) sit right at U4."),
             ),
-            ("D5", "Red LED. Cathode toward U4 (PGOOD pin), anode toward R60."),
-            ("C34 C35", "1210, 50 V, no polarity."),
-            ("C27 C28 C29 C30", "1210, the buck output. No polarity."),
+            ("D7", "Red LED. Cathode toward U4 (PGOOD pin), anode toward R41."),
+            ("C36 C41", "1210, 50 V, no polarity."),
+            ("C43 C44 C45 C46", "1210, the buck output. No polarity."),
         ],
         "test": [
             (
                 "Power off. VMOTOR to GND: still high resistance, no short from U4, "
-                "C35 or C34. U4 pin 1 (PGND) to board GND: about 0 &Omega;."
+                "C41 or C36. U4 pin 1 (PGND) to board GND: about 0 &Omega;."
             ),
             (
                 "12 V, current limit 0.3 A, no load on 5V_BUCK. TP2 reads "
                 "<b>5.0 V within 2 %</b> (4.90-5.10 V)."
             ),
-            "D5 (red) is <b>off</b> once the buck has started.",
+            "D7 (red) is <b>off</b> once the buck has started.",
             (
                 "Scope on TP2 with a short ground lead: ripple is visible, but "
                 "there is <b>no sustained ringing</b> on the switching edges. The "
@@ -315,7 +315,7 @@ SECTIONS = [
                 "TP2 stuck near 0.7 V with the supply under 1 mA: the "
                 "exposed pad of U4 is not soldered. Redo U4 (section 0)."
             ),
-            "D5 stays lit.",
+            "D7 stays lit.",
             "Sustained ringing on TP2, or U4 hot to touch.",
         ],
     },
@@ -327,17 +327,17 @@ SECTIONS = [
             (
                 "U6",
                 (
-                    "AMS1117-3.3, SOT-223. <b>First:</b> C45, C46 and C44 are "
+                    "AMS1117-3.3, SOT-223. <b>First:</b> C47, C51 and C52 are "
                     "within 0.8 mm of its pads. The tab is 3V3: its copper "
                     "pour must be there. Flux, tack one pin, then the tab."
                 ),
             ),
-            ("F3", "PPTC 1206, no polarity. Fit it before C63, next to it."),
-            ("R32 R33 R34 R62 R63 R64 R65 JP1", ("Small parts. JP1 is a 0 Ω link.")),
-            ("C41 C42 C45 C46 C47 C63", "Ceramics, no polarity."),
-            ("C43", "1210, no polarity. It is 0.35 mm from C42 and U5."),
-            ("D7 D8", "Green LEDs. Anode toward R62 and R63."),
-            ("C44", "Tantalum: the + end (marked) to the +3V3 pad."),
+            ("F3", "PPTC 1206, no polarity. Fit it before C53, next to it."),
+            ("R39 R40 R43 R44 R50 R51 R52 JP1", ("Small parts. JP1 is a 0 Ω link.")),
+            ("C47 C48 C51 C53 C54 C55", "Ceramics, no polarity."),
+            ("C50", "1210, no polarity. It is 0.35 mm from C55 and U5."),
+            ("D9 D10", "Green LEDs. Anode toward R43 and R44."),
+            ("C52", "Tantalum: the + end (marked) to the +3V3 pad."),
             (
                 "J4",
                 (
@@ -349,7 +349,7 @@ SECTIONS = [
         "test": [
             "12 V on J2, USB unplugged. TP3 (5V_SYS) reads <b>5.0 V</b>.",
             "TP4 (+3V3) reads <b>3.3 V</b>.",
-            "D7 and D8 are lit.",
+            "D9 and D10 are lit.",
             (
                 "Unplug the supply. Plug the USB cable into J4. TP3 still reads "
                 "5.0 V, and TP15 (mux ST output) goes <b>LOW</b>: the mux reports "
@@ -369,15 +369,15 @@ SECTIONS = [
         "needs": "Section 3 (3V3 and USB power working).",
         "steps": [
             (
-                "R48 R55 R56 R57",
+                "R56 R60 R61 R62",
                 (
                     "Small parts. The module is already on the "
                     "board, 1 to 2 mm away: use a fine tip."
                 ),
             ),
-            ("C56 C57 C58 C60 C61 C62", "Ceramics, no polarity."),
+            ("C56 C57 C59 C60 C61 C62", "Ceramics, no polarity."),
             (
-                "D9",
+                "D6",
                 (
                     "USBLC6-2, SOT-23-6, next to J4. Check the pin 1 mark on "
                     "the footprints sheet."
@@ -391,7 +391,7 @@ SECTIONS = [
         ],
         "test": [
             (
-                "Power off. Magnifier check: no bridges on U7, D9, SW1 or SW2. "
+                "Power off. Magnifier check: no bridges on U7, D6, SW1 or SW2. "
                 "Resistance from TP4 (3V3) to TP5 (GND) is not near <b>0 Ω</b>."
             ),
             "USB-C cable only, to the computer (no barrel). TP4 reads 3.3 V.",
@@ -408,8 +408,8 @@ SECTIONS = [
             (
                 "Flash the check example (commands below). Its report appears in "
                 "the terminal. At this stage: the power line warns 'USB only' on "
-                "USB alone, or shows the bulk voltage on the barrel supply. The "
-                "e-stop line fails (section 5 not fitted). No endstop reads "
+                "USB alone, or shows the bulk voltage on the barrel supply. No "
+                "endstop reads "
                 "'held low'. The drivers read 'silent' or 'not checked'."
             ),
             (
@@ -428,55 +428,35 @@ SECTIONS = [
         "stop": [
             (
                 "board-info cannot connect: check the BOOT and RESET buttons, then "
-                "inspect the pads of U7 and D9."
+                "inspect the pads of U7 and D6."
             ),
             "U7 or U4 hot to touch.",
             "Any power, 3V3 or USB line in the report that fails.",
         ],
     },
     {
-        "title": "Emergency stop and driver enable",
-        "tps": "TP13",
+        "title": "Driver enable",
+        "tps": "",
         "needs": "Section 4 (the MCU is fitted; it does not need to run).",
         "steps": [
-            ("R19 R20 R21 R22", "Small parts."),
-            ("C25", "Ceramic, no polarity."),
+            ("R19 R20", "Small parts."),
             ("Q1", ("AO3400A, SOT-23: check the pinout on the footprints sheet.")),
-            ("J3", "4-pin screw terminal, last."),
         ],
         "test": [
+            "12 V on J2, limit 0.3 A.",
             (
-                "12 V on J2, limit 0.3 A. Nothing wired to J3. TP13 (ESTOP_SENSE) "
-                "reads <b>3.3 V</b>, pulled up by R20."
-            ),
-            (
-                "Bench link A1 to A2 on J3 (pole A closed). TP13 falls to about "
-                "<b>0.30 V</b> (R19 and R20 divide it)."
-            ),
-            "Remove the link. TP13 returns to 3.3 V.",
-            (
-                "Press and hold SW1 (MCU in reset). Probe the free pad of R22 (not "
+                "Press and hold SW1 (MCU in reset). Probe the free pad of R20 (not "
                 "the 3V3 pad): it reads <b>3.3 V</b>, drivers disabled."
             ),
             (
-                "Pole B (ENN) is tested with firmware that drives DRV_EN high "
-                "(design step 6): DRV_ENN falls only while B1 to B2 is linked. Pole "
-                "A has no effect on it. Leave this item open until then."
+                "The enable itself is tested with firmware that drives DRV_EN high "
+                "(design step 6): DRV_ENN falls to 0 V. Leave this item open until "
+                "then."
             ),
             "Power off.",
         ],
-        "note": [
-            (
-                "An unused e-stop: both poles stay linked permanently. Without "
-                "pole B linked, the drivers never enable."
-            )
-        ],
         "stop": [
-            (
-                "TP13 does not fall when A is closed, or stays low with A open "
-                "(a short)."
-            ),
-            "DRV_ENN low while SW1 holds reset (Q1 leaking, or R21 missing).",
+            "DRV_ENN low while SW1 holds reset (Q1 leaking, or R19 missing).",
         ],
     },
     {
@@ -487,18 +467,18 @@ SECTIONS = [
             (
                 "F2",
                 (
-                    "PPTC 0.1 A, 1206, no polarity. <b>First:</b> C55 is 0.6 mm "
+                    "PPTC 0.1 A, 1206, no polarity. <b>First:</b> C35 is 0.6 mm "
                     "from its pads."
                 ),
             ),
-            ("R35-R47", "Small parts, 0603."),
-            ("C48 C49", "10 nF 50 V, for E0 and E1."),
-            ("C50-C54", "100 nF 50 V."),
-            ("C55", "10 µF 25 V, sensor supply."),
+            ("R26-R38", "Small parts, 0603."),
+            ("C28 C29", "10 nF 50 V, for E0 and E1."),
+            ("C30-C34", "100 nF 50 V."),
+            ("C35", "10 µF 25 V, sensor supply."),
             ("J11-J17", ("Seven 1×3 headers, last. Solder them with the board flat.")),
         ],
         "test": [
-            "12 V on J2 (or USB). C55 pad (3V3_SNS) reads <b>3.3 V</b>.",
+            "12 V on J2 (or USB). C35 pad (3V3_SNS) reads <b>3.3 V</b>.",
             (
                 "On each endstop connector J11-J16, pin 1 is 3V3 and pin 2 is GND. "
                 "Pin 3 (SIG) reads about <b>3.3 V</b> with nothing connected."
@@ -536,22 +516,22 @@ SECTIONS = [
                 "R1 R2",
                 (
                     "0.11 Ω, 2512 sense resistors. <b>First:</b> wide "
-                    "pads, 0.5 mm from U1 and C3."
+                    "pads, 0.5 mm from U1 and C2."
                 ),
             ),
             (
-                "R3 R4 R5 R6 R50 R53 R54",
+                "R3 R4 R5 R6 R54 R55 R57",
                 (
-                    "Small parts. R54 and R50 are "
+                    "Small parts. R55 and R54 are "
                     "the shared UART bus, fitted "
                     "here once: M1 and M2 use them. "
-                    "R54, R50 and R53 are 1 mm from "
+                    "R55, R54 and R57 are 1 mm from "
                     "the ESP32 module: fine tip."
                 ),
             ),
-            ("C2 C4-C8", "Ceramics, no polarity. C8 is the 5 V pad."),
-            ("C3", "1210, 50 V, no polarity."),
-            ("C1", "220 µF can: + toward VMOTOR."),
+            ("C1 C3-C7", "Ceramics, no polarity. C6 is the 5 V pad."),
+            ("C2", "1210, 50 V, no polarity."),
+            ("C8", "220 µF can: + toward VMOTOR."),
             ("J8", "Motor header, last. Mark pin 1."),
         ],
         "test": [
@@ -560,7 +540,7 @@ SECTIONS = [
                 "(R2, R1) reads about <b>0.11 Ω</b> across its pads."
             ),
             (
-                "12 V on J2, limit 0.3 A, no motor. The driver's 5 V pad (C8, "
+                "12 V on J2, limit 0.3 A, no motor. The driver's 5 V pad (C6, "
                 "M0_5VOUT) reads about <b>5 V</b>."
             ),
             (
@@ -602,12 +582,12 @@ SECTIONS = [
         "steps": [
             ("R7 R8", "0.11 Ω, 2512 sense resistors, first."),
             (
-                "R9 R10 R11 R12 R52",
-                ("Small parts. R52 is 1 mm from the ESP32 module: fine tip."),
+                "R9 R10 R11 R12 R58",
+                ("Small parts. R58 is 1 mm from the ESP32 module: fine tip."),
             ),
-            ("C10 C12-C16", "Ceramics, no polarity."),
-            ("C11", "1210, 50 V, no polarity."),
-            ("C9", "220 µF can: + toward VMOTOR."),
+            ("C9 C11-C15", "Ceramics, no polarity."),
+            ("C10", "1210, 50 V, no polarity."),
+            ("C16", "220 µF can: + toward VMOTOR."),
             ("J9", "Motor header, last. Mark pin 1."),
         ],
         "test": [
@@ -616,7 +596,7 @@ SECTIONS = [
                 "about <b>0.11 Ω</b>."
             ),
             (
-                "12 V, limit 0.3 A, no motor. The driver's 5 V pad (C16, M1_5VOUT) "
+                "12 V, limit 0.3 A, no motor. The driver's 5 V pad (C14, M1_5VOUT) "
                 "reads about <b>5 V</b>."
             ),
             "Run check. M0 and M1 read ok. M2 reads 'silent'.",
@@ -644,12 +624,12 @@ SECTIONS = [
         "steps": [
             ("R13 R14", "0.11 Ω, 2512 sense resistors, first."),
             (
-                "R15 R16 R17 R18 R51",
-                ("Small parts. R51 is 1 mm from the ESP32 module: fine tip."),
+                "R15 R16 R17 R18 R59",
+                ("Small parts. R59 is 1 mm from the ESP32 module: fine tip."),
             ),
-            ("C18 C20-C24", "Ceramics, no polarity."),
-            ("C19", "1210, 50 V, no polarity."),
-            ("C17", "220 µF can: + toward VMOTOR."),
+            ("C17 C19-C23", "Ceramics, no polarity."),
+            ("C18", "1210, 50 V, no polarity."),
+            ("C24", "220 µF can: + toward VMOTOR."),
             ("J10", "Motor header, last. Mark pin 1."),
         ],
         "test": [
@@ -658,7 +638,7 @@ SECTIONS = [
                 "about <b>0.11 Ω</b>."
             ),
             (
-                "12 V, limit 0.3 A, no motor. The driver's 5 V pad (C24, M2_5VOUT) "
+                "12 V, limit 0.3 A, no motor. The driver's 5 V pad (C22, M2_5VOUT) "
                 "reads about <b>5 V</b>."
             ),
             "Run check. M0, M1 and M2 all read ok.",
@@ -686,24 +666,24 @@ SECTIONS = [
         "outputs.",
         "steps": [
             (
-                "R23 R24 R25 R26 R49 R66",
-                ("Small parts. R49 is 1 mm from the ESP32 module: fine tip."),
+                "R21 R22 R23 R24 R25 R53",
+                ("Small parts. R53 is 1 mm from the ESP32 module: fine tip."),
             ),
             (
                 "Q2 Q3",
-                ("AO3400A, SOT-23. Fit them before D1 and D2, which are 0.4 mm away."),
+                ("AO3400A, SOT-23. Fit them before D2 and D3, which are 0.4 mm away."),
             ),
-            ("C26", "1210, RGB reservoir, no polarity."),
+            ("C27", "1210, RGB reservoir, no polarity."),
             (
-                "D1 D2",
+                "D2 D3",
                 (
-                    "SS36. Band (cathode) to the rail: D1 toward 5V_SYS, "
-                    "D2 toward VMOTOR."
+                    "SS36. Band (cathode) to the rail: D2 toward 5V_SYS, "
+                    "D3 toward VMOTOR."
                 ),
             ),
-            ("D3", "SS36. Anode on 5V_SYS, band toward the RGB strip (J20)."),
+            ("D4", "SS36. Anode on 5V_SYS, band toward the RGB strip (J20)."),
             (
-                "D10",
+                "D5",
                 (
                     "WS2812B-V5 status pixel. Cut corner of the part on the "
                     "cut corner of the silk outline. Heat-sensitive: about "
@@ -730,9 +710,9 @@ SECTIONS = [
                 "(DESIGN_NOTES: wired and waiting). Leave this item open."
             ),
             (
-                "Flash any example (USB is enough). D10 fades green in and out "
-                "about every 3 s. Dark or another colour: check D10's "
-                "orientation and R49."
+                "Flash any example (USB is enough). D5 fades green in and out "
+                "about every 3 s. Dark or another colour: check D5's "
+                "orientation and R53."
             ),
             (
                 "RGB strip: <b>not testable yet</b>. Leave the strip unplugged until "
@@ -742,7 +722,7 @@ SECTIONS = [
         ],
         "stop": [
             ("The load is not 0 V with an output idle (Q2 or Q3 leaking or shorted)."),
-            "D10 hot to touch.",
+            "D5 hot to touch.",
             "Any screw terminal hot to touch.",
         ],
     },
@@ -814,7 +794,6 @@ def probe_rows(parts, nets, owner):
     return rows
 
 
-MECH = re.compile(r"MH\d+")  # mounting holes: in no section, always drawn as fitted
 HOLE = "#fff"
 STROKE = "1.1"  # px on the page, whatever the zoom (non-scaling-stroke)
 BODY_KINDS = ("fp_line", "fp_rect", "fp_circle", "fp_poly")
@@ -947,8 +926,6 @@ def pcb_board():
     defs, refs, boxes = [], [], {}
     for fp in k.children(t, "footprint"):
         ref = k.props(fp)["Reference"]
-        if MECH.fullmatch(ref):
-            continue
         fp_at = at3(fp)
         pads = k.children(fp, "pad")
         body = [
@@ -1220,7 +1197,7 @@ def build():
 
     board = pcb_board()
     unplaced = [r for r in owner if r not in board["refs"]]
-    stray = [r for r in board["refs"] if r not in owner and not MECH.fullmatch(r)]
+    stray = [r for r in board["refs"] if r not in owner]
     if unplaced or stray:
         raise SystemExit(
             f"PCB disagrees with the sections: not on the PCB {unplaced}, not in a "

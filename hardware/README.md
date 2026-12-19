@@ -12,7 +12,7 @@ headers for whatever a given build needs.
 
 Simplicity is a hard design constraint here rather than an afterthought: five
 IC part numbers, one FET part number, one Schottky part number, and nothing on the board
-that one person cannot hand-solder and reason about without a block diagram.
+that one person cannot reflow on a hot plate and reason about without a block diagram.
 [`DESIGN_NOTES.md`](DESIGN_NOTES.md) keeps the honest accounting of what that
 constraint costs.
 
@@ -27,7 +27,6 @@ constraint costs.
 | 5 V rail | 3 A buck off the motor rail, multiplexed against USB with the buck as priority; 2.5 A usable |
 | 3.3 V rail | Linear regulator, ~0.5 A usable |
 | Endstops | 6 direct-GPIO inputs, dry contact or 3.3 V hall sensor, with polarity and role set per connector; E0 and E1 have a fast filter for fork optical sensors |
-| Emergency stop | 2-pole normally-closed: one pole reports to firmware, the other sits in the driver-enable return |
 | Outputs | 2 discrete low-side switches, 1 A each — one on 5 V, one on the 12–24 V rail |
 | Other I/O | Analogue input, I²C OLED header, I²C expansion header, on-board status RGB pixel ahead of an addressable strip output, aux power take-off |
 | PCB | 4 layers, 1.6 mm FR-4, ENIG |
@@ -42,7 +41,6 @@ spare, and both are strapping pins, so in practice the module is full.
 | --- | --- | --- |
 | J1 | DC-005 barrel, 5.5/2.1 mm | 12–24 V DC input |
 | J2 | 2-pin screw, 2.54 mm | 12–24 V DC input, high current |
-| J3 | 4-pin screw, 2.54 mm | 2-pole NC emergency stop: sense + enable return |
 | J4 | USB-C 2.0 | USB data and 5 V |
 | J5 | 4-pin header, 2.54 mm | Console / spare UART |
 | J6 | 4-pin header, 2.54 mm | I²C OLED |
@@ -60,7 +58,7 @@ spare, and both are strapping pins, so in practice the module is full.
 
 | Path | Contents |
 | --- | --- |
-| [`kicad/`](kicad/README.md) | The KiCad 10 project, and the source of truth for the design: the nine-sheet schematic and the routed four-layer, 90 × 90 mm PCB |
+| [`kicad/`](kicad/README.md) | The KiCad 10 project, and the source of truth for the design: the nine-sheet schematic and the routed four-layer, 73 × 78 mm PCB |
 | [`DESIGN_NOTES.md`](DESIGN_NOTES.md) | Design rationale, datasheet verification, layout constraints, known risks |
 | `generated/` | The bill of materials and the PCB renders, built from `kicad/` by the scripts below |
 | `scripts/` | The Python scripts that check and generate everything in `generated/` |
@@ -232,7 +230,7 @@ things differ; check each one while you assemble:
 ## Limits worth knowing before you build
 
 No board has been assembled yet, and the board has no overvoltage protection on
-the motor rail, an e-stop that cuts torque but not power, and a current rating
+the motor rail, no emergency stop, and a current rating
 that depends on thermals. [Known risks and open items](DESIGN_NOTES.md#known-risks-and-open-items)
 is the one list of what limits what you can safely do with it; read it before
 you build.
@@ -240,8 +238,8 @@ you build.
 ## Going deeper
 
 [`DESIGN_NOTES.md`](DESIGN_NOTES.md) is the engineering record: which datasheet
-was consulted for what and where one changed the plan, the emergency-stop
-architecture in full, the power budget rail by rail, the pin map the firmware
+was consulted for what and where one changed the plan, the driver-enable
+chain, the power budget rail by rail, the pin map the firmware
 depends on, the part vocabulary for home assembly, KiCad stackup and routing
 constraints, and the open risks.
 

@@ -117,7 +117,6 @@ fn endstops_read_against_their_configuration() {
 fn report() -> BoardReport {
     BoardReport {
         rails: Rails { motor_mv: 24_000 },
-        estop_closed: true,
         oled: None,
         endstop_config: [EndstopConfig::UNUSED; ENDSTOPS],
         endstops: [EndstopReading::Empty; ENDSTOPS],
@@ -139,7 +138,6 @@ fn a_partly_populated_board_still_passes() {
 #[test]
 fn faults_and_warnings_are_counted_and_named() {
     let mut report = report();
-    report.estop_closed = false;
     report.endstops[3] = EndstopReading::UnexpectedLow;
     report.endstops[0] = EndstopReading::Triggered;
     let mut broken = wired(1);
@@ -147,13 +145,13 @@ fn faults_and_warnings_are_counted_and_named() {
     report.drivers[1] = DriverResult::Checked(DriverCheck::judge(1, &broken));
     report.drivers[2] = DriverResult::Mismatched(0x20);
 
-    assert_eq!(report.failures(), 4);
+    assert_eq!(report.failures(), 3);
     assert_eq!(report.warnings(), 1);
     let text = report.to_string();
     assert!(text.contains("DIR not seen by driver"), "{text}");
     assert!(text.contains("version 0x20"), "{text}");
     assert!(
-        text.ends_with("result: 4 failure(s), 1 warning(s)"),
+        text.ends_with("result: 3 failure(s), 1 warning(s)"),
         "{text}"
     );
 }
@@ -180,7 +178,6 @@ fn the_inventory_counts_responding_drivers_and_reads_out_whole() {
     let inventory = Inventory {
         oled: Some(0x3C),
         rails: Rails { motor_mv: 24_000 },
-        estop_closed: true,
         drivers: [
             DriverPresence::of(Some(0x21)),
             DriverPresence::of(None),
@@ -191,7 +188,7 @@ fn the_inventory_counts_responding_drivers_and_reads_out_whole() {
     assert_eq!(inventory.drivers_responding(), 1);
     assert!(inventory.can_run_motors());
     assert!(!Inventory {
-        estop_closed: false,
+        rails: Rails { motor_mv: 0 },
         ..inventory
     }
     .can_run_motors());
@@ -207,12 +204,12 @@ fn the_inventory_counts_responding_drivers_and_reads_out_whole() {
 
 #[test]
 fn latched_faults_are_named_in_order() {
-    let bits = Fault::Supply as u32 | Fault::EStop as u32;
+    let bits = Fault::Supply as u32 | Fault::Endstop as u32;
     assert!(Fault::Supply.is_in(bits));
     assert!(!Fault::Diag.is_in(bits));
     assert_eq!(
         Fault::names(bits).collect::<Vec<_>>(),
-        ["emergency stop", "motor supply lost"]
+        ["limit switch", "motor supply lost"]
     );
     assert_eq!(Fault::all_in(0).next(), None);
 }

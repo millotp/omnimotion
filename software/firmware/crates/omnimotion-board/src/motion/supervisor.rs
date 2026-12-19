@@ -116,8 +116,6 @@ pub fn endstops_triggered() -> u8 {
 
 struct Hardware {
     watchdog: stepper::Watchdog,
-    #[cfg_attr(feature = "virtual-hardware", allow(dead_code))]
-    estop: Input<'static>,
     drv_en: Output<'static>,
     diag: [Input<'static>; AXES],
     bank: EndstopBank,
@@ -129,16 +127,6 @@ struct Hardware {
 }
 
 impl Hardware {
-    #[cfg(not(feature = "virtual-hardware"))]
-    fn estop_closed(&self) -> bool {
-        self.estop.is_low()
-    }
-
-    #[cfg(feature = "virtual-hardware")]
-    fn estop_closed(&self) -> bool {
-        true
-    }
-
     fn disable(&mut self) {
         self.drv_en.set_low();
         DRIVERS_ENABLED.store(false, Ordering::Release);
@@ -180,9 +168,6 @@ fn poll_once() -> PollOutcome {
         }
         if stepper::engine_fault() {
             return PollOutcome::Tripped(Fault::MotionEngine);
-        }
-        if !hw.estop_closed() {
-            return PollOutcome::Tripped(Fault::EStop);
         }
         if hw.drv_en.is_set_high() {
             let rails = hw.vmon.read();
@@ -241,7 +226,7 @@ async fn trip_fault(fault: Fault) {
     EVENT_WAKER.wake();
 }
 
-/// Continuously supervises the motor supply, e-stop, DIAG, limit switches and
+/// Continuously supervises the motor supply, DIAG, limit switches and
 /// hardware watchdog on the board's core whenever the outputs are enabled or a
 /// caller is waiting on [`FaultSupervisor`].
 #[embassy_executor::task]
@@ -286,7 +271,6 @@ pub struct FaultSupervisor {
 impl FaultSupervisor {
     pub(crate) fn new(
         mut watchdog: stepper::Watchdog,
-        estop: Input<'static>,
         drv_en: Output<'static>,
         diag: [Input<'static>; AXES],
         endstops: [Input<'static>; ENDSTOPS],
@@ -311,7 +295,6 @@ impl FaultSupervisor {
         unsafe {
             HARDWARE = Some(Hardware {
                 watchdog,
-                estop,
                 drv_en,
                 diag,
                 bank: EndstopBank::new(config),
@@ -323,12 +306,6 @@ impl FaultSupervisor {
             });
         }
         Self { _core: PhantomData }
-    }
-
-    /// E-stop pole A idles low through the closed contact and rises when the
-    /// button opens or the cable breaks.
-    pub fn estop_closed(&self) -> bool {
-        with_hw(|hw| hw.estop_closed()).unwrap_or(false)
     }
 
     /// The rails as VMOTOR reads now.
@@ -387,7 +364,6 @@ impl FaultSupervisor {
             // Refusing on a reference would strand a machine parked on its datum.
             let limits = hw.bank.role_mask(EndstopRole::Limit);
             if hw.drv_en.is_set_high()
-                || !hw.estop_closed()
                 || hw.diag.iter().any(Input::is_high)
                 || endstops_triggered() & limits != 0
                 || !motion.clear_fault()
@@ -403,7 +379,7 @@ impl FaultSupervisor {
     }
 
     /// Limits debounce against their configured type; the motor supply debounces
-    /// over three samples; DIAG and the e-stop trip immediately. References are
+    /// over three samples; DIAG trips immediately. References are
     /// ignored: a job is expected to drive into them.
     pub async fn wait_for_fault(&mut self) -> Fault {
         self.wait_for_event(None, None)

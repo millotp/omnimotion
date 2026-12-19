@@ -1,4 +1,4 @@
-//! What the status pixel (D10) shows, as a colour for each moment.
+//! What the status pixel (D5) shows, as a colour for each moment.
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Status {
