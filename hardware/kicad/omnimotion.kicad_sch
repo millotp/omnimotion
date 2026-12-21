@@ -1,23 +1,12 @@
 (kicad_sch
-	(version 20250610)
-	(generator "konnect")
+	(version 20260306)
+	(generator "eeschema")
 	(generator_version "10.0")
 	(uuid "3dfc5586-7f28-428b-ba5a-10e4b35298fd")
 	(paper "A4")
-	(lib_symbols
-	)
-	(text "NOT YET FABRICATED - design unvalidated against hardware"
-		(at 25 20 0)
-		(effects
-			(font
-				(size 2 2)
-				(bold yes)
-			)
-			(justify left bottom)
-		)
-		(uuid "fabc6238-ccec-4efd-8d00-f18553add526")
-	)
+	(lib_symbols)
 	(text "OMNIMOTION  |  THREE-AXIS MOTION CONTROLLER"
+		(exclude_from_sim no)
 		(at 26 24 0)
 		(effects
 			(font
@@ -29,6 +18,7 @@
 		(uuid "1c1fb535-b077-4e4d-af90-057df3b8f4f8")
 	)
 	(text "Rev B  •  ESP32-S3  •  12–24 V input  •  Three TMC2209 channels"
+		(exclude_from_sim no)
 		(at 26 27.5 0)
 		(effects
 			(font
@@ -38,204 +28,32 @@
 		)
 		(uuid "cf2d851e-2fa5-4c50-b468-29370269bf23")
 	)
-	(sheet
-		(at 25 30)
-		(size 110 25)
-		(fields_autoplaced)
+	(text "NOT YET FABRICATED - design unvalidated against hardware"
 		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(stroke
-			(width 0.1524)
-			(type solid)
-		)
-		(fill
-			(color 0 0 0 0.0)
-		)
-		(uuid "6d25850d-b85f-453c-acbe-10501ca8b258")
-		(property "Sheetname" "Input protection"
-			(at 25 29.365 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left bottom)
+		(at 25 20 0)
+		(effects
+			(font
+				(size 2 2)
+				(bold yes)
 			)
+			(justify left bottom)
 		)
-		(property "Sheetfile" "02_input_protection.kicad_sch"
-			(at 25 55.635 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left top)
-			)
-		)
-		(instances
-			(project "omnimotion"
-				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd"
-					(page "2")
-				)
-			)
-		)
-	)
-	(sheet
-		(at 155 30)
-		(size 110 25)
-		(fields_autoplaced)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(stroke
-			(width 0.1524)
-			(type solid)
-		)
-		(fill
-			(color 0 0 0 0.0)
-		)
-		(uuid "9d777f49-a8e3-4126-877c-69e73a75d207")
-		(property "Sheetname" "Buck, priority mux and 3V3"
-			(at 155 29.365 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left bottom)
-			)
-		)
-		(property "Sheetfile" "03_power_rails.kicad_sch"
-			(at 155 55.635 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left top)
-			)
-		)
-		(instances
-			(project "omnimotion"
-				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd"
-					(page "3")
-				)
-			)
-		)
-	)
-	(sheet
-		(at 25 66)
-		(size 110 25)
-		(fields_autoplaced)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(stroke
-			(width 0.1524)
-			(type solid)
-		)
-		(fill
-			(color 0 0 0 0.0)
-		)
-		(uuid "73bceba9-c9e6-4524-bd11-33869f8041e5")
-		(property "Sheetname" "ESP32-S3 and native USB"
-			(at 25 65.365 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left bottom)
-			)
-		)
-		(property "Sheetfile" "04_esp32_usb.kicad_sch"
-			(at 25 91.635 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left top)
-			)
-		)
-		(instances
-			(project "omnimotion"
-				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd"
-					(page "4")
-				)
-			)
-		)
-	)
-	(sheet
-		(at 155 66)
-		(size 110 25)
-		(fields_autoplaced)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(stroke
-			(width 0.1524)
-			(type solid)
-		)
-		(fill
-			(color 0 0 0 0.0)
-		)
-		(uuid "8ed6e251-4143-43a5-9017-5da5e2ade3bb")
-		(property "Sheetname" "Axis M0 - UART address 0"
-			(at 155 65.365 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left bottom)
-			)
-		)
-		(property "Sheetfile" "05_axis_m0.kicad_sch"
-			(at 155 91.635 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left top)
-			)
-		)
-		(instances
-			(project "omnimotion"
-				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd"
-					(page "5")
-				)
-			)
-		)
+		(uuid "fabc6238-ccec-4efd-8d00-f18553add526")
 	)
 	(sheet
 		(at 25 102)
 		(size 110 25)
-		(fields_autoplaced)
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
+		(fields_autoplaced yes)
 		(stroke
 			(width 0.1524)
 			(type solid)
 		)
 		(fill
-			(color 0 0 0 0.0)
+			(color 0 0 0 0)
 		)
 		(uuid "6691ad9f-1b48-4961-a832-bcaa9843d28b")
 		(property "Sheetname" "Axis M1 - UART address 1"
@@ -269,19 +87,111 @@
 		)
 	)
 	(sheet
-		(at 155 102)
+		(at 25 30)
 		(size 110 25)
-		(fields_autoplaced)
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
+		(fields_autoplaced yes)
 		(stroke
 			(width 0.1524)
 			(type solid)
 		)
 		(fill
-			(color 0 0 0 0.0)
+			(color 0 0 0 0)
+		)
+		(uuid "6d25850d-b85f-453c-acbe-10501ca8b258")
+		(property "Sheetname" "Input protection"
+			(at 25 29.365 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "02_input_protection.kicad_sch"
+			(at 25 55.635 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "omnimotion"
+				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd"
+					(page "2")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 25 66)
+		(size 110 25)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "73bceba9-c9e6-4524-bd11-33869f8041e5")
+		(property "Sheetname" "ESP32-S3 and native USB"
+			(at 25 65.365 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "04_esp32_usb.kicad_sch"
+			(at 25 91.635 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "omnimotion"
+				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd"
+					(page "4")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 155 102)
+		(size 110 25)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
 		)
 		(uuid "8ce426c2-196b-441f-bc04-e7fa31a2ab4f")
 		(property "Sheetname" "Axis M2 - UART address 2"
@@ -315,19 +225,65 @@
 		)
 	)
 	(sheet
-		(at 25 138)
+		(at 155 66)
 		(size 110 25)
-		(fields_autoplaced)
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
+		(fields_autoplaced yes)
 		(stroke
 			(width 0.1524)
 			(type solid)
 		)
 		(fill
-			(color 0 0 0 0.0)
+			(color 0 0 0 0)
+		)
+		(uuid "8ed6e251-4143-43a5-9017-5da5e2ade3bb")
+		(property "Sheetname" "Axis M0 - UART address 0"
+			(at 155 65.365 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "05_axis_m0.kicad_sch"
+			(at 155 91.635 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "omnimotion"
+				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd"
+					(page "5")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 25 138)
+		(size 110 25)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
 		)
 		(uuid "95a204dc-b063-4f7f-b369-c44778f4c160")
 		(property "Sheetname" "Endstops, analog and I2C"
@@ -361,19 +317,65 @@
 		)
 	)
 	(sheet
-		(at 155 138)
+		(at 155 30)
 		(size 110 25)
-		(fields_autoplaced)
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
+		(fields_autoplaced yes)
 		(stroke
 			(width 0.1524)
 			(type solid)
 		)
 		(fill
-			(color 0 0 0 0.0)
+			(color 0 0 0 0)
+		)
+		(uuid "9d777f49-a8e3-4126-877c-69e73a75d207")
+		(property "Sheetname" "Buck, priority mux and 3V3"
+			(at 155 29.365 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "03_power_rails.kicad_sch"
+			(at 155 55.635 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "omnimotion"
+				(path "/3dfc5586-7f28-428b-ba5a-10e4b35298fd"
+					(page "3")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 155 138)
+		(size 110 25)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
 		)
 		(uuid "a983d6a9-14c6-4b46-a004-92da63ecc973")
 		(property "Sheetname" "Outputs and test points"
@@ -406,7 +408,6 @@
 			)
 		)
 	)
-	(embedded_fonts no)
 	(sheet_instances
 		(path "/"
 			(page "1")

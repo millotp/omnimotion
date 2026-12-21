@@ -24,7 +24,7 @@ RES = "Uni-Royal"
 CER = "MLCC, X7R"
 
 
-def r(val, mpn, lcsc, pkg="0603", desc=R, note=""):
+def r(val, mpn, pkg="0603", desc=R, note=""):
     return {
         "value": val,
         "desc": desc + ", " + pkg,
@@ -33,11 +33,10 @@ def r(val, mpn, lcsc, pkg="0603", desc=R, note=""):
         "pkg": pkg,
         "rating": "\u2265 50 V working",
         "note": note,
-        "lcsc": lcsc,
     }
 
 
-def c(val, mpn, lcsc, pkg, rating, desc=CER, mfr="Samsung", note=""):
+def c(val, mpn, pkg, rating, desc=CER, mfr="Samsung", note=""):
     """A capacitor line; its value always carries the voltage rating."""
     return {
         "value": val + " " + rating,
@@ -47,7 +46,6 @@ def c(val, mpn, lcsc, pkg, rating, desc=CER, mfr="Samsung", note=""):
         "pkg": pkg,
         "rating": rating,
         "note": note,
-        "lcsc": lcsc,
     }
 
 
@@ -58,7 +56,6 @@ LIB = {
         "mfr": "Yageo",
         "mpn": "RL2512FK-070R11L",
         "pkg": "2512",
-        "lcsc": "C876467",
         "desc": "Thick film current-sense resistor, 1 W",
         "rating": "1 W; 0.22 W at 1.4 A RMS",
         "note": "TMC2209 BRA/BRB sense. 1 %, 1 W, 2512; board "
@@ -68,14 +65,12 @@ LIB = {
     "R_470R": r(
         "470 \u03a9",
         "0603WAF4700T5E",
-        "C23179",
         note="WS2812 series resistors: R53 into the on-board status "
         "pixel D5, R25 from D5 out to J20. JLCPCB basic.",
     ),
     "R_1K": r(
         "1 k\u03a9",
         "0603WAF1001T5E",
-        "C21190",
         note="Endstop and analogue RC series, TMC "
         "UART TX series and output-FET "
         "gate series. JLCPCB basic.",
@@ -83,21 +78,18 @@ LIB = {
     "R_4K7": r(
         "4.7 k\u03a9",
         "0603WAF4701T5E",
-        "C23162",
         note="I\u00b2C bus pull-ups (R60/R61) and PGOOD LED ballast "
         "(R41). JLCPCB basic.",
     ),
     "R_5K1": r(
         "5.1 k\u03a9 1 %",
         "0603WAF5101T5E",
-        "C23186",
         note="USB-C CC1/CC2 pull-downs. One resistor per CC pin, "
         "never shared. JLCPCB basic.",
     ),
     "R_10K": r(
         "10 k\u03a9",
         "0603WAF1002T5E",
-        "C25804",
         note="EN, BOOT, ENN, UART-idle, PGOOD and mux-ST "
         "pull-ups; endstop pull-ups; TMC2209 VREF lower leg and "
         "MS1/MS2 address straps; VMOTOR monitor lower leg; "
@@ -107,13 +99,11 @@ LIB = {
     "R_22K": r(
         "22 k\u03a9",
         "0603WAF2202T5E",
-        "C31850",
         note="3V3 rail LED ballast (R44), about 60 \u00b5A. JLCPCB basic.",
     ),
     "R_24K9": r(
         "24.9 k\u03a9 1 %",
         "0603WAF2492T5E",
-        "C25962",
         note="LMR33630 FB lower. Datasheet 5.0 V table: "
         "V_OUT = 1.0 \u00d7 (1 + 100 k / 24.9 k). No basic-library "
         "24.9 k\u03a9, so this is an extended part.",
@@ -121,19 +111,16 @@ LIB = {
     "R_33K": r(
         "33 k\u03a9",
         "0603WAF3302T5E",
-        "C4216",
         note="TMC2209 VREF top leg and the TPS2116 PR1 lower leg. JLCPCB basic.",
     ),
     "R_47K": r(
         "47 k\u03a9",
         "0603WAF4702T5E",
-        "C25819",
         note="5 V rail LED ballast (R43), about 60 \u00b5A. JLCPCB basic.",
     ),
     "R_100K": r(
         "100 k\u03a9",
         "0603WAF1003T5E",
-        "C25803",
         note="Buck FB top, buck EN/UVLO lower leg, TPS2116 PR1 top, "
         "the VMOTOR monitor divider into GPIO1, and the three "
         "DIAG pull-downs R57-R59, which stay fitted when a "
@@ -142,14 +129,12 @@ LIB = {
     "R_470K": r(
         "470 k\u03a9",
         "0603WAF4703T5E",
-        "C23178",
         note="VMOTOR rail LED ballast (R42): about 45 \u00b5A at "
         "24 V, 20 \u00b5A at 12 V. JLCPCB basic.",
     ),
     "R_680K": r(
         "680 k\u03a9",
         "0603WAF6803T5E",
-        "C25822",
         note="LMR33630 EN/UVLO top. 680 k / 100 k \u2192 ~9.6 V "
         "start, matching a 12-24 V input. Preferred extended: "
         "no feeder-loading fee.",
@@ -158,7 +143,6 @@ LIB = {
     "C_22N": c(
         "22 nF",
         "CL10B223KB8NNNC",
-        "C21122",
         "0603",
         "50 V",
         note="TMC2209 charge pump CPO-CPI. Datasheet-fixed value, do "
@@ -167,7 +151,6 @@ LIB = {
     "C_10N": c(
         "10 nF",
         "0603B103K500NT",
-        "C57112",
         "0603",
         "16 V",
         mfr="Fenghua",
@@ -179,7 +162,6 @@ LIB = {
     "C_220N": c(
         "220 nF",
         "GRM188R71H224KAC4D",
-        "C669503",
         "0603",
         "50 V",
         mfr="Murata",
@@ -190,7 +172,6 @@ LIB = {
     "C_100N": c(
         "100 nF",
         "CC0603KRX7R9BB104",
-        "C14663",
         "0603",
         "50 V",
         mfr="Yageo",
@@ -203,7 +184,6 @@ LIB = {
     "C_1U16": c(
         "1 \u00b5F",
         "CL10A105KB8NNNC",
-        "C15849",
         "0603",
         "16 V",
         desc="MLCC, X5R",
@@ -213,7 +193,6 @@ LIB = {
     "C_4U7": c(
         "4.7 \u00b5F",
         "CL32B475KBJNNNE",
-        "C47783",
         "1210",
         "50 V",
         note="TMC2209 5VOUT bypass, at the top of the datasheet's "
@@ -224,7 +203,6 @@ LIB = {
     "C_10U16": c(
         "10 \u00b5F",
         "CL10A106MA8NRNC",
-        "C96446",
         "0603",
         "16 V",
         desc="MLCC, X5R",
@@ -234,7 +212,6 @@ LIB = {
     "C_10U50": c(
         "10 \u00b5F",
         "GRM32ER71H106KA12L",
-        "C77102",
         "1210",
         "50 V",
         mfr="Murata",
@@ -244,7 +221,6 @@ LIB = {
     "C_22U": c(
         "22 \u00b5F",
         "GRM32ER61C226KE20L",
-        "C86051",
         "1210",
         "16 V",
         desc="MLCC, X5R",
@@ -255,7 +231,6 @@ LIB = {
     "C_22UT": c(
         "22 \u00b5F",
         "T491B226K016AT",
-        "C110051",
         "EIA 3528-21 (B case)",
         "16 V",
         desc="Tantalum, 10 % ESR-stable",
@@ -265,21 +240,21 @@ LIB = {
     ),
     "C_220U50": c(
         "220 \u00b5F",
-        "EEE-FK1H221P",
-        "C178549",
-        "10 \u00d7 10.2 mm SMD can",
+        "XT220UF50V90RV0078",
+        "10 \u00d7 10.5 mm SMD can",
         "50 V",
-        desc="Aluminium electrolytic, low ESR, FK series",
-        mfr="Panasonic",
+        desc="Aluminium electrolytic, 105 \u00b0C 2000 h",
+        mfr="KNSCHA",
         note="The only electrolytic: two on VMOTOR and one per "
-        "TMC2209 VS. SMD can, reflow-friendly.",
+        "TMC2209 VS. SMD can, reflow-friendly. Ripple rating is "
+        "220 mA at 120 Hz; the 10 \u00b5F MLCCs beside each driver "
+        "carry the chopper ripple.",
     ),
     # ------------------------------------------------------------- diodes
     "D_TVS": {
         "value": "SMCJ26A",
         "mfr": "Littelfuse",
         "mpn": "SMCJ26A",
-        "lcsc": "C152085",
         "pkg": "DO-214AB (SMC)",
         "desc": "Unidirectional TVS diode, 1500 W",
         "rating": "V_BR 28.9-31.9 V, V_C 42.1 V",
@@ -297,7 +272,6 @@ LIB = {
         "value": "SS36",
         "mfr": "Vishay",
         "mpn": "SS36-E3/57T",
-        "lcsc": "C35722",
         "pkg": "DO-214AB (SMC)",
         "desc": "Schottky rectifier, 60 V / 3 A",
         "rating": "60 V, I_F 3 A",
@@ -312,7 +286,6 @@ LIB = {
         "value": "USBLC6-2SC6",
         "mfr": "STMicroelectronics",
         "mpn": "USBLC6-2SC6",
-        "lcsc": "C7519",
         "pkg": "SOT-23-6",
         "desc": "Dual-line USB ESD protection with V_BUS clamp",
         "rating": "5.25 V working, 15 kV air discharge",
@@ -322,7 +295,6 @@ LIB = {
         "value": "LED red",
         "mfr": "NationStar",
         "mpn": "NCD0805R1",
-        "lcsc": "C84256",
         "pkg": "0805",
         "desc": "Red SMD LED",
         "rating": "0805 red indicator",
@@ -336,7 +308,6 @@ LIB = {
         "value": "LED green",
         "mfr": "KENTO",
         "mpn": "KT-0805G",
-        "lcsc": "C2297",
         "pkg": "0805",
         "desc": "Green SMD LED",
         "rating": "0805 green indicator",
@@ -347,7 +318,6 @@ LIB = {
         "value": "WS2812B-V5",
         "mfr": "Worldsemi",
         "mpn": "WS2812B-V5",
-        "lcsc": "C2761795",
         "pkg": "5050 PLCC4",
         "desc": "RGB LED with integrated controller",
         "rating": "V_DD 3.7-5.3 V, V_IH 2.7 V min",
@@ -363,7 +333,6 @@ LIB = {
         "value": "AO3400A",
         "mfr": "Alpha & Omega Semiconductor",
         "mpn": "AO3400A",
-        "lcsc": "C20917",
         "pkg": "SOT-23",
         "desc": "N-channel MOSFET, 30 V / 5.7 A, logic level",
         "rating": "V_DS 30 V, V_GS(th) 1.45 V max, R_DS(on) 31 m\u03a9 at 4.5 V",
@@ -381,7 +350,6 @@ LIB = {
         "value": "LMR33630ADDA",
         "mfr": "Texas Instruments",
         "mpn": "LMR33630ADDAR",
-        "lcsc": "C841384",
         "pkg": "SO PowerPAD-8 (DDA)",
         "desc": "36 V, 3 A synchronous buck converter, 400 kHz",
         "rating": "V_IN 3.8-36 V (38 V abs), 3 A",
@@ -394,7 +362,6 @@ LIB = {
         "value": "TPS2116",
         "mfr": "Texas Instruments",
         "mpn": "TPS2116DRLR",
-        "lcsc": "C3235557",
         "pkg": "SOT-583 (DRL), 8 pins",
         "desc": "Priority power multiplexer, 2.5 A, low R_ON",
         "rating": "1.6-5.5 V (6 V abs), 2.5 A",
@@ -409,7 +376,6 @@ LIB = {
         "value": "AMS1117-3.3",
         "mfr": "Advanced Monolithic Systems",
         "mpn": "AMS1117-3.3",
-        "lcsc": "C6186",
         "pkg": "SOT-223",
         "desc": "1 A fixed 3.3 V LDO regulator",
         "rating": "V_IN 15 V abs, 1 A, dropout 1.3 V",
@@ -421,7 +387,6 @@ LIB = {
         "value": "ESP32-S3-WROOM-1-N16R8",
         "mfr": "Espressif Systems",
         "mpn": "ESP32-S3-WROOM-1-N16R8",
-        "lcsc": "C2913202",
         "pkg": "Module 18 \u00d7 25.5 mm",
         "desc": "Wi-Fi + BLE module, 16 MB flash, 8 MB octal PSRAM",
         "rating": "3.0-3.6 V, 500 mA peak",
@@ -433,7 +398,6 @@ LIB = {
         "value": "TMC2209-LA-T",
         "mfr": "Analog Devices (Trinamic)",
         "mpn": "TMC2209-LA-T",
-        "lcsc": "C2150710",
         "pkg": "QFN-28 5 \u00d7 5 mm, EP",
         "desc": "Stepper driver, 256 microsteps, StealthChop2, UART",
         "rating": "V_VS 4.75-29 V rec (32 V abs), 2.0 A peak",
@@ -446,7 +410,6 @@ LIB = {
         "value": "8.2 \u00b5H",
         "mfr": "Bourns",
         "mpn": "SRP1265A-8R2M",
-        "lcsc": "C2042528",
         "pkg": "12.75 \u00d7 12.75 \u00d7 6.2 mm shielded",
         "desc": "Power inductor, carbonyl powder core, 15.5 m\u03a9 max",
         "rating": "I_sat 16 A, I_rms 10.5 A",
@@ -462,7 +425,6 @@ LIB = {
         "value": "6.3 A / 125 V",
         "mfr": "Littelfuse",
         "mpn": "015406.3DR",
-        "lcsc": "C720203",
         "pkg": "OMNI-BLOK holder, 9.7 \u00d7 5 mm SMD",
         "desc": "Fast-acting cartridge fuse in a replaceable SMD holder",
         "rating": "6.3 A, 125 V AC/DC, 50 A breaking, 9.17 A\u00b2s melting I\u00b2t",
@@ -491,7 +453,6 @@ LIB = {
         "value": "0.5 A hold",
         "mfr": "Littelfuse",
         "mpn": "1206L050/15YR",
-        "lcsc": "C151162",
         "pkg": "1206",
         "desc": "PPTC resettable fuse",
         "rating": "0.5 A hold, 1.0 A trip, 15 V",
@@ -503,7 +464,6 @@ LIB = {
         "value": "0.1 A hold",
         "mfr": "Littelfuse",
         "mpn": "1206L010/60WR",
-        "lcsc": "C2153714",
         "pkg": "1206",
         "desc": "PPTC resettable fuse",
         "rating": "0.1 A hold, 0.25 A trip, 60 V, 1.5 \u03a9 min",
@@ -518,7 +478,6 @@ LIB = {
         "value": "0 \u03a9",
         "mfr": "Uni-Royal",
         "mpn": "0603WAF0000T5E",
-        "lcsc": "C21189",
         "pkg": "0603",
         "desc": "Zero-ohm jumper",
         "rating": "1 A",
@@ -530,7 +489,6 @@ LIB = {
         "value": "Tactile switch",
         "mfr": "C&K",
         "mpn": "RS-282G05A3-SMRT",
-        "lcsc": "C221930",
         "pkg": "6.0 \u00d7 3.6 \u00d7 2.5 mm SMD, 2 pins",
         "desc": "SPST-NO tactile switch, 250 gf, gull wing",
         "rating": "12 V / 50 mA, 50 k cycles",
@@ -543,7 +501,6 @@ LIB = {
         "value": "DC-005 5.5/2.1",
         "mfr": "Kycon",
         "mpn": "KLDX-0202-AC",
-        "lcsc": "C18716418",
         "pkg": "THT right-angle barrel jack",
         "desc": "DC power jack, mates standard 5.5 / 2.1 mm plugs",
         "rating": "24 Vdc / 3.5 A, 2.0 mm centre pin",
@@ -557,7 +514,6 @@ LIB = {
         "value": "2P 2.54 mm",
         "mfr": "Phoenix Contact",
         "mpn": "1725656",
-        "lcsc": "C3029316",
         "pkg": "2.54 mm, 2 pos",
         "desc": "PCB screw terminal block, tension sleeve",
         "rating": "160 V / 6 A, 0.14-0.5 mm\u00b2 (26-20 AWG)",
@@ -571,7 +527,6 @@ LIB = {
         "value": "3P 2.54 mm",
         "mfr": "Phoenix Contact",
         "mpn": "1725669",
-        "lcsc": "C5288763",
         "pkg": "2.54 mm, 3 pos",
         "desc": "PCB screw terminal block, tension sleeve",
         "rating": "160 V / 6 A, 0.14-0.5 mm\u00b2 (26-20 AWG)",
@@ -581,7 +536,6 @@ LIB = {
         "value": "4P 2.54 mm",
         "mfr": "Phoenix Contact",
         "mpn": "1725672",
-        "lcsc": "C3816889",
         "pkg": "2.54 mm, 4 pos",
         "desc": "PCB screw terminal block, tension sleeve",
         "rating": "160 V / 6 A, 0.14-0.5 mm\u00b2 (26-20 AWG)",
@@ -591,7 +545,6 @@ LIB = {
         "value": "USB-C 2.0",
         "mfr": "GCT",
         "mpn": "USB4105-GF-A",
-        "lcsc": "C3020560",
         "pkg": "16-pin SMD + THT hold-down",
         "desc": "USB Type-C receptacle, USB 2.0, 16 position",
         "rating": "5 A power contacts, 30 V",
@@ -602,7 +555,6 @@ LIB = {
         "value": "3P 2.54 mm header",
         "mfr": "XFCN",
         "mpn": "PZ254V-11-03P",
-        "lcsc": "C2937625",
         "pkg": "2.54 mm THT, 1\u00d73 vertical",
         "desc": "Pin header, single row, 1\u00d73",
         "rating": "2.54 mm, tin",
@@ -614,7 +566,6 @@ LIB = {
         "value": "4P 2.54 mm header",
         "mfr": "XFCN",
         "mpn": "PZ254V-11-04P",
-        "lcsc": "C492403",
         "pkg": "2.54 mm THT, 1\u00d74 vertical",
         "desc": "Pin header, single row, mates a 1\u00d74 Dupont housing",
         "rating": "2.54 mm, tin",
@@ -631,7 +582,6 @@ LIB = {
         "mpn": "",
         "pkg": "",
         "rating": "",
-        "lcsc": "",
         "note": "Test points. Bare 1 mm pads with 2 mm keepout; probe "
         "rings are optional (Keystone 5015 fits if you want a "
         "loop).",
@@ -819,7 +769,6 @@ EXTRA = [
 ]
 
 OUT = os.path.join(kicadlib.HW, "generated", "omnimotion_BOM.csv")
-JLCPCB_OUT = os.path.join(kicadlib.HW, "generated", "omnimotion_JLCPCB_BOM.csv")
 
 
 def split(ref):
@@ -830,23 +779,31 @@ def split(ref):
 
 
 def placed(root=kicadlib.SCH):
-    """{ref: (value, sheet number)} of every part on the schematic. The root
-    sheet is sheet 1."""
+    """{ref: (value, sheet number, LCSC field)} of every part on the
+    schematic. The root sheet is sheet 1."""
     parts, _, _ = kicadlib.schematic(root)
     return {
-        ref: (p["value"], int(p["sheet"][:2]) if p["sheet"][:2].isdigit() else 1)
+        ref: (
+            p["value"],
+            int(p["sheet"][:2]) if p["sheet"][:2].isdigit() else 1,
+            p["props"].get("LCSC", ""),
+        )
         for ref, p in parts.items()
     }
 
 
 def lines():
-    """The BOM rows, in HEADER order, and the placed references."""
-    parts = [(ref, val, sheet) for ref, (val, sheet) in placed().items()]
+    """The BOM rows, in HEADER order, and the placed references.
+
+    The LCSC code comes from each symbol's LCSC field: every orderable part
+    must carry one, and all parts on one BOM line must carry the same one.
+    """
+    parts = [(ref, val, sheet, lcsc) for ref, (val, sheet, lcsc) in placed().items()]
 
     groups = {}
     unknown = []
     unrated = []
-    for ref, val, sheet in parts:
+    for ref, val, sheet, lcsc in parts:
         pre = split(ref)[0]
         key = VALUE_MAP.get(pre, {}).get(val)
         if key is None:
@@ -854,15 +811,21 @@ def lines():
             continue
         if pre == "C" and LIB[key]["rating"] not in val:
             unrated.append((ref, val))
-        e = groups.setdefault((pre, key), {"refs": [], "sheets": set()})
+        e = groups.setdefault((pre, key), {"refs": [], "sheets": set(), "lcsc": {}})
         e["refs"].append(ref)
         e["sheets"].add(sheet)
+        e["lcsc"].setdefault(lcsc, []).append(ref)
     if unknown:
         raise SystemExit(f"unmapped values: {sorted(unknown)!r}")
     if unrated:
         raise SystemExit(
             f"capacitor values without their voltage rating: {sorted(unrated)!r}"
         )
+    for (pre, key), e in groups.items():
+        if len(e["lcsc"]) > 1:
+            raise SystemExit(f"{key}: parts disagree on the LCSC field: {e['lcsc']!r}")
+        if key != "TP_PAD" and "" in e["lcsc"]:
+            raise SystemExit(f"{key}: parts with no LCSC field: {e['lcsc']['']!r}")
 
     rows = []
     for pre in VALUE_MAP:
@@ -873,7 +836,7 @@ def lines():
         for k in keys:
             p, e = LIB[k], groups[pre, k]
             refs = sorted(e["refs"], key=split)
-            lcsc = p["lcsc"]
+            lcsc = next(iter(e["lcsc"]))
             url = (
                 "https://jlcpcb.com/parts/componentSearch?searchTxt=" + lcsc
                 if lcsc
@@ -916,31 +879,7 @@ def lines():
                 note,
             ]
         )
-    return rows, [ref for ref, _, _ in parts]
-
-
-def jlcpcb_csv():
-    """The assembly BOM: one row per orderable part, LCSC code included.
-
-    Columns, in order, with no header row: Comment, Designator, Footprint,
-    LCSC Part #. Test pads and the extra lines (the board, the mounting holes,
-    the optional heatsinks) have no LCSC code, so they are left out.
-    """
-    buf = io.StringIO()
-    w = csv.writer(buf, lineterminator="\n")
-    for row in lines()[0]:
-        lcsc = row[HEADER.index("LCSC")]
-        if not lcsc:
-            continue
-        w.writerow(
-            [
-                row[HEADER.index("Value")],
-                row[HEADER.index("References")].replace(" ", ","),
-                row[HEADER.index("Package")],
-                lcsc,
-            ]
-        )
-    return buf.getvalue()
+    return rows, [ref for ref, _, _, _ in parts]
 
 
 def main():
@@ -950,7 +889,6 @@ def main():
     w.writerow(HEADER)
     w.writerows(rows)
     kicadlib.emit(OUT, buf.getvalue())
-    kicadlib.emit(JLCPCB_OUT, jlcpcb_csv())
 
     pads = sum(1 for ref in refs if split(ref)[0] == "TP")
     print(f"{len(rows)} BOM lines, {len(refs) - pads} placed parts, {pads} test pads")

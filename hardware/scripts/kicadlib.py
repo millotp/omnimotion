@@ -20,6 +20,7 @@ KICAD = os.path.join(HW, "kicad")
 SCH = os.path.join(KICAD, "omnimotion.kicad_sch")
 PCB = os.path.join(KICAD, "omnimotion.kicad_pcb")
 IMAGE = "kicad/kicad:10.0"
+KIBOT_IMAGE = "ghcr.io/inti-cmnb/kicad10_auto:1.9.1"
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 
 TOKEN = re.compile(r'\s*(?:(\()|(\))|"((?:[^"\\]|\\.)*)"|([^\s()"]+))')
@@ -337,14 +338,14 @@ def docker(*args, check=True):
     return subprocess.run(["docker", *args], check=check, **quiet)
 
 
-def kicad_cli(commands, outputs, mounts=(), env=()):
-    """Run shell `commands` in the KiCad 10 Docker image, with kicad/ copied to
+def kicad_cli(commands, outputs, mounts=(), env=(), image=IMAGE):
+    """Run shell `commands` in a KiCad 10 Docker image, with kicad/ copied to
     /tmp/pcb and an empty /tmp/out, then copy each container path in `outputs`
     to its host path. Bind-mounted output directories are not reliably
     writable by the container's kicad user, hence the copy. The image is amd64
     only, so on Apple Silicon it runs under emulation."""
-    if docker("image", "inspect", IMAGE, check=False).returncode != 0:
-        docker("pull", "--platform", "linux/amd64", IMAGE)
+    if docker("image", "inspect", image, check=False).returncode != 0:
+        docker("pull", "--platform", "linux/amd64", image)
     container = (
         f"omnimotion-kicad-{os.getpid()}"  # per run, so two runs never kill each other
     )
@@ -360,10 +361,12 @@ def kicad_cli(commands, outputs, mounts=(), env=()):
             "run",
             "--name",
             container,
+            "--ulimit",
+            "core=0",
             "--platform",
             "linux/amd64",
             *options,
-            IMAGE,
+            image,
             "bash",
             "-ec",
             script,

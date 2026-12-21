@@ -12,7 +12,7 @@ commands pass to each other.
   widths).
 - [`scripts/`](scripts/): the generators. `check_kicad.py` must exit 0,
   `render_pcb.py` regenerates the renders, `export_fabrication.py` writes the
-  JLCPCB zip.
+  JLCPCB order files with KiBot.
 
 ## Rules
 
@@ -20,12 +20,17 @@ commands pass to each other.
   `tools/cache/`.
 - `build/` is git-ignored and holds only generated caches: the 3D models
   (`scripts/render_pcb.py`), the downloaded footprints
-  (`scripts/gen_footprint_sheet.py`) and fabrication zips. Don't put scripts there.
+  (`scripts/gen_footprint_sheet.py`) and fabrication exports. Don't put scripts there.
 - Work on copies of the board. Copy a board over `kicad/omnimotion.kicad_pcb`
   only when asked, and only after DRC reports 0 errors and 0 unconnected items
   and `python3 scripts/check_kicad.py` exits 0.
 - Don't change the schematic as part of a board change, and don't touch
   `software/` as part of hardware work.
+- Every orderable symbol carries its LCSC code in a hidden `LCSC` field; the
+  BOM and the KiBot export read it from there. After editing a schematic file
+  by script, resave it with `kicad-cli sch upgrade --force <file>` (in the
+  KiCad image, on a copy first): KiBot's parser rejects anything KiCad would
+  not write itself, such as a wire without `(stroke ...)`.
 - A long job runs in the background; poll its output instead of blocking on it.
 - Start every container with `docker run --ulimit core=0`, as `tools/pcb.py`
   does. The KiCad Python interpreter segfaults on exit, and without the limit

@@ -62,8 +62,7 @@ NOTES = {
     "the original 0.60 mm pads under its exposed ground land.",
     "USB4105-GF-A": "Project copy of the KiCad footprint: the four ground "
     "lands are shortened from 1.15 to 1.00 mm, centres unchanged.",
-    "EEE-FK1H221P": "KiCad has no Panasonic-specific 10 mm land; this is the "
-    "Vishay 1010 one. Lay the 10 × 10.2 mm can on it.",
+    "XT220UF50V90RV0078": "KiCad's 10 × 10.5 mm can land.",
     "1206L050/15YR": "Generic 1206 land; Littelfuse 1206L pads are similar.",
     "1206L010/60WR": "Generic 1206 land; Littelfuse 1206L pads are similar.",
 }

@@ -54,6 +54,20 @@ A few things that are easy to trip over:
   `${KIPRJMOD}/Omnimotion.3dshapes/…`, which resolves because the whole
   `kicad/` folder is copied into the container.
 
+### The KiCad UI in a browser
+
+```bash
+tools/kicad_gui.sh    # from hardware/; opens http://localhost:6080
+```
+
+This builds a small image on top of `kicad/kicad:10.0`
+([`../tools/kicad-gui/`](../tools/kicad-gui/)) that serves KiCad's windows
+through noVNC, and opens the project. `hardware/` is mounted read-write, so
+saving edits the repo files. Preferences persist in
+`tools/cache/kicad-gui-config/`. The container stops when KiCad is closed. It
+is emulated on Apple Silicon and renders in software, so panning a busy board
+is slow: good for checking and small edits.
+
 ### `kicad-cli` recipes
 
 ```bash
@@ -82,7 +96,7 @@ All of these live in [`../scripts/`](../scripts/) and are run from `hardware/`.
 | `gen_bom.py`, `gen_footprint_sheet.py`, `gen_assembly_guide.py` | Build the BOM, the footprint sheet and the assembly guide. Rerun them after editing the project. |
 | `render_pcb.py images` | Regenerates `generated/omnimotion_pcb_{top,angle}.jpg`. |
 | `render_pcb.py models a.step a.glb` | Exports the board as STEP and GLB. |
-| `export_fabrication.py out.zip` | Writes JLCPCB Gerbers, drills and the assembly BOM, refilling zones on a copy. |
+| `export_fabrication.py out_dir` | Runs KiBot (`omnimotion.kibot.yaml`) on a copy and writes the JLCPCB Gerber zip, BOM and placement file. |
 | `gen_3d_models.py` | Builds the STEP models for the parts the KiCad library lacks (L1, F1). Run it with `uv run --python 3.12 --with cadquery python3 scripts/gen_3d_models.py`, because CadQuery has no wheel for the newest Python. |
 
 ## Scripting the board with `pcbnew`
@@ -211,8 +225,8 @@ After importing the `.ses` file:
 1. DRC: 0 errors, 0 unconnected items, only the expected warnings.
 2. `python3 scripts/check_kicad.py` exits 0.
 3. `python3 scripts/render_pcb.py images` if the board's look changed.
-4. `python3 scripts/export_fabrication.py build/omnimotion_jlcpcb.zip` still
-   works.
+4. `python3 scripts/export_fabrication.py build/jlcpcb` still works, with no
+   KiBot warnings.
 5. Update [`../README.md`](../README.md), the [root README](../../README.md)
    (board size) and [`../DESIGN_NOTES.md`](../DESIGN_NOTES.md) if the layout
    facts they state changed.

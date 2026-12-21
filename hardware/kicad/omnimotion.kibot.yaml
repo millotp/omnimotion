@@ -1,0 +1,48 @@
+# JLCPCB fabrication and assembly files, through KiBot's JLCPCB template.
+# Run with scripts/export_fabrication.py, which starts the KiBot Docker image.
+kibot:
+  version: 1
+
+global:
+  # the schematic carries each part's LCSC code in this field
+  field_lcsc_part: LCSC
+  # values carry the rating on purpose ("100 nF 50 V", "8.2 µH ≥ 6 A")
+  filters:
+    - number: 20
+    - number: 127
+    - number: 133
+
+filters:
+  # JLCPCB places each part by the origin and 0° orientation of its own
+  # (EasyEDA) footprint. These rules map our footprints onto those, per LCSC
+  # code: angle is added to KiCad's rotation, and the offset (mm) is in the
+  # part's frame after that rotation. Parts with no rule get KiBot's
+  # built-in JLCPCB rotation table.
+  - name: jlcpcb_placement
+    type: rot_footprint
+    negative_bottom: false
+    mirror_bottom: true
+    rotations_and_offsets:
+      # TMC2209 U1-U3: the custom VQFN footprint is not in KiBot's table
+      - field: _field_lcsc_part
+        regex: '^C2150710$'
+        angle: 270
+        offset_x: 0
+        offset_y: 0
+      # ESP32-S3-WROOM-1 U7: JLCPCB's origin is the pad field centre, not the
+      # module outline centre
+      - field: _field_lcsc_part
+        regex: '^C2913202$'
+        angle: 0
+        offset_x: 0
+        offset_y: 3.63
+
+import:
+  # paste layers for the assembly stencil, and positions for the connectors
+  # and headers, which JLCPCB assembles too
+  - file: JLCPCB_stencil_with_THT
+    definitions:
+      _KIBOT_MANF_DIR: JLCPCB
+      _KIBOT_POS_PRE_TRANSFORM: jlcpcb_placement
+      # the test pads have no LCSC code and nothing to place
+      _KIBOT_POS_DNF_FILTER: _only_jlc_parts

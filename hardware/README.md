@@ -99,7 +99,7 @@ conditions. A probe-point table closes it.
 | `gen_assembly_guide.py` | Builds the assembly guide from the schematic |
 | `check_kicad.py` | Checks every schematic value and footprint against the BOM, and the PCB against the schematic |
 | `render_pcb.py` | Renders the PCB to JPEG, or exports it as a STEP and GLB 3D model, through Docker |
-| `export_fabrication.py` | Exports JLCPCB Gerbers, drill files and the assembly BOM as a zip, through Docker |
+| `export_fabrication.py` | Exports the JLCPCB Gerber zip, assembly BOM and placement file with KiBot, through Docker |
 | `gen_3d_models.py` | Builds the STEP models the KiCad library lacks (L1, F1), with CadQuery |
 | `kicadlib.py` | Read-only KiCad file parsing, shared by the scripts above |
 
@@ -167,12 +167,17 @@ Five parts have no exact model in the KiCad library:
 ### Exporting for fabrication
 
 ```bash
-python3 scripts/export_fabrication.py build/omnimotion_jlcpcb.zip
+python3 scripts/export_fabrication.py build/jlcpcb
 ```
 
-This writes the Gerbers and drill files in the layout JLCPCB asks for, from a
-copy of the board with its zones refilled, plus `bom.csv` in the columns their
-assembly upload matches. The board on disk is not modified.
+This runs [KiBot](https://github.com/INTI-CMNB/KiBot)'s JLCPCB template
+(configured in `kicad/omnimotion.kibot.yaml`) on a copy of the project and
+writes the three files a JLCPCB assembly order takes:
+`omnimotion_gerbers.zip` (Gerbers, paste layers and drill files),
+`omnimotion_bom.csv` and `omnimotion_cpl.csv`, with placement rotations
+corrected to JLCPCB's footprint orientations. The LCSC codes come from each
+symbol's `LCSC` field in the schematic; `gen_bom.py` fails if a part lacks one
+or two parts of one BOM line disagree. The files on disk are not modified.
 
 ## Building one
 
@@ -181,6 +186,22 @@ assembly upload matches. The board on disk is not modified.
    exists at the value and voltage. The four lines that do not are the PCB
    itself, the bare test pads, the mounting hardware and the optional driver
    heatsinks.
+
+   JLCPCB assembly quote for 2 boards, December 2026: €179.39 in total.
+
+   | Item | Price |
+   | --- | --- |
+   | Setup fee | €24.11 |
+   | Stencil | €7.74 |
+   | Components (47 lines) | €75.16 |
+   | Feeder loading | €60.95 |
+   | SMT assembly | €2.54 |
+   | Hand-soldering labour | €3.38 |
+   | Manual assembly | €1.95 |
+   | X-ray inspection | €3.09 |
+   | Packaging | €0.47 |
+
+   Too expensive for two boards, so they are assembled by hand.
 2. **Assemble.** Nothing is smaller than 0603 and there is exactly one FET part
    number and one Schottky part number on the board. Screw terminals, the USB-C
    hold-down and the 2.54 mm headers stay through-board on purpose: a yanked

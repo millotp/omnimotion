@@ -1164,7 +1164,7 @@ td.how { width: 62mm; }
 
 
 def build():
-    parts = {ref: value for ref, (value, _) in b.placed().items()}
+    parts = {ref: value for ref, (value, _, _) in b.placed().items()}
     _, nets, _ = k.schematic(k.SCH)
     owner = check_assignment(parts, nets)
 
