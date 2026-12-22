@@ -8,6 +8,7 @@ pub mod control;
 pub mod diag;
 pub mod motion;
 pub mod net;
+mod outputs;
 pub mod pins;
 pub mod storage;
 #[cfg(feature = "virtual-hardware")]
@@ -20,5 +21,6 @@ pub use omnimotion::devices::endstop::{EndstopConfig, EndstopKind, EndstopRole, 
 pub use omnimotion::devices::tmc2209;
 pub use omnimotion::devices::tmc2209::{DriverConfig, MicroStepResolution};
 pub use omnimotion::{steps_per_mm, AxisConfig, StepTiming, AXES};
+pub use outputs::PowerOutput;
 pub use pins::BoardPins;
 pub use storage::set_update_block;

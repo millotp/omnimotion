@@ -16,13 +16,34 @@ fn command_capacity_and_request_ids_are_explicit() {
         .unwrap();
     let second = client.submit(MachineCommand::Application(7)).unwrap();
     assert_eq!(
-        client.submit(MachineCommand::Standard(StandardCommand::Stop)),
+        client.submit(MachineCommand::Standard(StandardCommand::Resume)),
         Err(SubmitError::QueueFull)
     );
     assert_ne!(first, second);
     assert_eq!(machine.try_next().unwrap().id, first);
     assert_eq!(machine.try_next().unwrap().id, second);
     assert!(machine.try_next().is_none());
+}
+
+#[test]
+fn a_stop_passes_a_full_queue_and_cancels_what_came_before_it() {
+    let plane = TestPlane::new(StatusSnapshot::default());
+    let (client, machine) = plane.split();
+    let submit = |command| client.submit(command).unwrap();
+
+    let before = [1, 2].map(|jog| submit(MachineCommand::Application(jog)));
+    let stop = submit(MachineCommand::Standard(StandardCommand::Stop));
+
+    let first = machine.try_next().unwrap();
+    assert_eq!((first.id, first.cancelled), (stop, false));
+    for id in before {
+        let request = pollster::block_on(machine.next());
+        assert_eq!((request.id, request.cancelled), (id, true));
+    }
+
+    let after = submit(MachineCommand::Application(3));
+    let request = machine.try_next().unwrap();
+    assert_eq!((request.id, request.cancelled), (after, false));
 }
 
 #[test]

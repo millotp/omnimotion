@@ -29,3 +29,6 @@ embedded-io-async.workspace = true
 embedded-hal-async.workspace = true
 serde.workspace = true
 postcard.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

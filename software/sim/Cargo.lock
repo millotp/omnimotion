@@ -513,6 +513,7 @@ dependencies = [
  "omnimotion-sim",
  "postcard",
  "serde",
+ "serde_json",
  "static_cell",
 ]
 

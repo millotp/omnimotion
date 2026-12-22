@@ -39,9 +39,10 @@ fn no_driver(axis: usize) -> Error<TmcError> {
 }
 
 impl Board {
-    /// Makes the driver of `axis` report StallGuard while it runs from half `slowest_rate` (microsteps/s) up. The
-    /// driver must already run StealthChop, the only mode StallGuard4 measures in. SGTHRS is left at 0, so DIAG
-    /// never asserts: only the reading counts. `disarm_stall_reading` puts the driver back.
+    /// Makes the driver of `axis` report StallGuard while it runs from half `slowest_rate` (microsteps/s) up, in
+    /// StealthChop whatever its configuration says: StallGuard4 measures in no other mode. SGTHRS is left at 0, so
+    /// DIAG never asserts: only the reading counts. Call it at standstill; `disarm_stall_reading` puts the driver
+    /// back.
     pub async fn arm_stall_reading(
         &mut self,
         axis: usize,
@@ -49,6 +50,8 @@ impl Board {
     ) -> Result<(), Error<TmcError>> {
         let microsteps = self.driver_config(axis).ok_or(no_driver(axis))?.microsteps;
         let mut driver = self.driver(axis).ok_or(no_driver(axis))?;
+        driver.set_spreadcycle(false).await?;
+        driver.set_stealthchop_threshold(0).await?;
         driver
             .gate_stallguard(slowest_rate, microsteps.number_of_microsteps())
             .await

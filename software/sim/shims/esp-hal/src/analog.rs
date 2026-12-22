@@ -41,7 +41,7 @@ pub mod adc {
             Self { _p: PhantomData }
         }
 
-        /// The only analogue input the board reads is VMON; the curve calibration returns pin mV.
+        /// AIN reads as VMON does, for want of anything on J17; the curve calibration returns pin mV.
         pub fn read_blocking<PIN, CS>(&mut self, _pin: &mut AdcPin<PIN, ADCI, CS>) -> u16 {
             omnimotion_sim::hal::vmon_mv()
         }

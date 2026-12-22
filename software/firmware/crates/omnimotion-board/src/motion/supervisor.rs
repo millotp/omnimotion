@@ -19,6 +19,7 @@ use crate::diag::inventory::Vmon;
 use crate::diag::log;
 use crate::motion::stepper;
 use crate::motion::Motion;
+use crate::outputs;
 
 const POLL_INTERVAL: Duration = Duration::from_millis(2);
 
@@ -44,9 +45,11 @@ fn first_latched() -> Option<Fault> {
     Fault::all_in(latched()).next()
 }
 
-/// Latches `fault`, logging it the first time.
+/// Latches `fault` and switches OUT1 and OUT2 off, logging it the first time.
 pub(crate) fn latch(fault: Fault) {
-    if !fault.is_in(LATCHED.fetch_or(fault as u32, Ordering::AcqRel)) {
+    let before = LATCHED.fetch_or(fault as u32, Ordering::AcqRel);
+    outputs::all_off();
+    if !fault.is_in(before) {
         log::push_fmt(format_args!("fault latched: {}", fault.name()));
     }
     EVENT_WAKER.wake();
@@ -201,7 +204,7 @@ fn poll_once() -> PollOutcome {
             }
         }
         // References are deliberately driven into, so only limits trip.
-        let limits = triggered & hw.bank.role_mask(EndstopRole::Limit);
+        let limits = hw.bank.faulting(triggered);
         if limits != 0 {
             log::push_fmt(format_args!("limit E{} triggered", limits.trailing_zeros()));
             return PollOutcome::Tripped(Fault::Endstop);
@@ -213,8 +216,20 @@ fn poll_once() -> PollOutcome {
     outcome
 }
 
+/// Clears `TRIPPING` even when the trip's future is dropped half way, as a
+/// `select` over `wait_for_fault` does.
+struct Tripping;
+
+impl Drop for Tripping {
+    fn drop(&mut self) {
+        TRIPPING.store(false, Ordering::Release);
+        EVENT_WAKER.wake();
+    }
+}
+
 async fn trip_fault(fault: Fault) {
     TRIPPING.store(true, Ordering::Release);
+    let _tripping = Tripping;
     let ticket = stepper::abort();
     with_hw(|hw| {
         hw.watchdog.feed();
@@ -222,8 +237,6 @@ async fn trip_fault(fault: Fault) {
     });
     latch(fault);
     stepper::await_abort(ticket).await;
-    TRIPPING.store(false, Ordering::Release);
-    EVENT_WAKER.wake();
 }
 
 /// Continuously supervises the motor supply, DIAG, limit switches and
@@ -353,25 +366,43 @@ impl FaultSupervisor {
         trip_fault(fault).await;
     }
 
+    /// AIN (J17) at the pin, in millivolts: 0 to about 3100.
+    pub(crate) fn ain_mv(&mut self) -> u16 {
+        with_hw(|hw| hw.vmon.read_ain_mv()).unwrap_or(0)
+    }
+
     /// Clears faults only while disabled and healthy. With nothing latched
     /// there is nothing to clear, whatever the outputs are doing.
     pub fn clear(&mut self, motion: &mut Motion) -> bool {
+        self.clear_except(motion, false)
+    }
+
+    /// `clear`, for an axis parked on its limit: the limits triggered now no
+    /// longer refuse it, and none of them faults again until it has released
+    /// once. Nothing stops a move further into the limit meanwhile, so move
+    /// away from it, slowly.
+    pub fn clear_to_back_off(&mut self, motion: &mut Motion) -> bool {
+        self.clear_except(motion, true)
+    }
+
+    fn clear_except(&mut self, motion: &mut Motion, back_off: bool) -> bool {
         with_hw(|hw| {
             hw.watchdog.feed();
             if latched() == 0 && !stepper::underrun() && !stepper::engine_fault() {
                 return true;
             }
             // Refusing on a reference would strand a machine parked on its datum.
-            let limits = hw.bank.role_mask(EndstopRole::Limit);
+            let limits = endstops_triggered() & hw.bank.role_mask(EndstopRole::Limit);
             if hw.drv_en.is_set_high()
                 || hw.diag.iter().any(Input::is_high)
-                || endstops_triggered() & limits != 0
+                || (limits != 0 && !back_off)
                 || !motion.clear_fault()
             {
                 return false;
             }
             hw.supply.reset();
             hw.bank.reset();
+            hw.bank.ignore_until_released(limits);
             clear_latch();
             true
         })

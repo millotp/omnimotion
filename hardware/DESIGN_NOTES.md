@@ -362,11 +362,11 @@ confirms the PCB carries the schematic's parts, footprints and pad nets.
 | --- | --- |
 | L1 | Parts and signals + GND fill. Many top-side GND pads join GND through this fill alone. |
 | L2 | Solid GND. Do not cut it for traces. |
-| L3 | Power: VMOTOR, 5V_SYS, 3V3, plus two narrow runs through the 3V3 plane (below) |
+| L3 | Power: VMOTOR, 5V_SYS, 3V3, plus one narrow VMOTOR run through the 3V3 plane (below) |
 | L4 | Signals + GND fill |
 
 1.6 mm FR-4, 1 oz outer / 1 oz inner, ENIG (QFN pads and the module).
-The board is 73 × 78 mm with no mounting holes: it mounts by its edges or
+The board is 73 × 84 mm with no mounting holes: it mounts by its edges or
 in a printed cradle. Keep any metal bracket clear of the antenna edge.
 
 ### Zoning — place in this order
@@ -386,8 +386,8 @@ in a printed cradle. Keep any metal bracket clear of the antenna edge.
    drivers' bulk capacitors so the plugs clear the cans. BOOT sits left of
    the module and RESET on the right edge beside it. Keep cable harnesses off the bottom
    edge.
-2. **U1–U3 + J8–J10.** Drivers along the motor-connector edge, ≥ 15 mm
-   between exposed pads. L1 and the three TMC2209s sit on the far side of
+2. **U1–U3 + J8–J10.** Drivers along the motor-connector edge, 15.5 mm
+   apart, centre to centre. L1 and the three TMC2209s sit on the far side of
    the board from the antenna.
 3. **J1 / J2 / F1 / D1 / C25, C26, C38, C42.** Short, fat 6 A path. Barrel jack and screw
    terminal in parallel.
@@ -406,15 +406,12 @@ in a printed cradle. Keep any metal bracket clear of the antenna edge.
   4.7 µF 50 V 5VOUT, 100 nF 50 V VCC_IO, both 0.11 Ω sense resistors.
 - 220 µF 50 V SMD electrolytic within 10 mm of the VS pins. This is the
   capacitor that survives motor recirculation. Same can as the input bulk.
-- Motor traces ≥ 1.5 mm on 1 oz, routed as tight A+/A− and B+/B− pairs,
-  kept off L2 so return current does not cut the plane. Two exceptions, both
-  forced by the space around them. The last 3 mm to the connector: A1 and A2
-  cross there, and the A1 hop to L1, between R2's ground pad and the header,
-  is 1.0 mm wide, like A2's final stretch. And the fan-out at the driver:
-  every phase segment sits within 3 mm of a TMC2209 pad, and the pad pitch
-  leaves no room for 1.5 mm, so each one is widened to the most the clearance
-  to the neighbouring pad, via or trace allows. The narrowest there is
-  0.3 mm.
+- Motor traces stay off L2 so return current does not cut the plane. A1 runs up
+  the middle of the cell on L1, 1.4 mm wide and 1.1 mm where it crosses to the
+  header's pin 1. B1, B2 and A2 drop through two or three vias each to 1.5 mm
+  columns on L4. Only the fan-out at the driver is narrower: the pad pitch leaves
+  0.25–0.6 mm there, inside the `neck M*` rule areas. A `.kicad_dru` rule holds
+  every phase to 1.0 mm outside them.
 - Sense-resistor grounds go back to **that** driver's EP, not through
   the motor-connector return.
 - The pin rows leave no room to route out of: STEP, DIR and DIAG each leave
@@ -443,8 +440,9 @@ in a printed cradle. Keep any metal bracket clear of the antenna edge.
   module's pin order makes D− cross D+ once: D− hops to L4 through two
   vias right at D6, which is harmless at 12 Mbit/s full speed. Avoid any
   other vias. TP7/TP8 touch the outside of the pair instead of splitting it.
-  Lengths: D+ 24.6 mm, D− 26.5 mm plus two 1.6 mm via barrels, about 5 mm
-  or 30 ps of skew. Full speed tolerates nanoseconds, so it isn't tuned.
+  From D6 to the module D+ is about 8 mm and D− about 15 mm plus two via
+  barrels, under 100 ps of skew. Full speed tolerates nanoseconds, so it isn't
+  tuned.
   USBLC6-2 within 5 mm of J4; D+/D− go straight through, no stubs.
 - Solder the USB4105 shell tabs. The shield is the mechanical
   anchor. The receptacle is top-mount: its front must reach the board edge,
@@ -458,10 +456,10 @@ in a printed cradle. Keep any metal bracket clear of the antenna edge.
   wide path to the input pins and to GND — it has to be able to blow F1.
 - U5 carries the whole 5 V load through an 8-pin SOT-583 the size of a grain of rice.
   Its thermal path is the copper on its 5V_BUCK, 5V_USB and 5V_SYS pins, so
-  give those nets as much copper as the 0.5 mm pitch allows. Its two 5V_BUCK
-  pins sit on opposite rows with PR1 and 5V_USB between them: each drops a
-  via, and a 0.8 mm L3 run through the 3V3 plane joins them and carries them
-  to TP2 on the main 5V_BUCK run. The 3V3 plane stays whole below it.
+  give those nets as much copper as the 0.5 mm pitch allows. It sits next to L1,
+  so 5V_BUCK reaches it through a pour rather than a long trace. Its two 5V_BUCK
+  pins sit on opposite rows with PR1 and 5V_USB between them, so a second pour
+  on L4 joins them. The 3V3 plane stays whole below it.
 - Q1 is the ENN chain FET, source to GND. Keep R19 at its gate.
 - Q2/Q3 are SOT-23 at up to 1 A. Give each drain and source pad as much copper
   as the footprint allows and keep the gate pull-downs at the FET.
@@ -487,9 +485,9 @@ in a printed cradle. Keep any metal bracket clear of the antenna edge.
 
 | Net | Width |
 | --- | --- |
-| Motor phases | ≥ 1.5 mm |
-| VMOTOR | ≥ 2 mm or a pour |
-| 5V_SYS | ≥ 1 mm |
+| Motor phases | 1.5 mm, 1.0 mm at least |
+| VMOTOR | a pour, or 0.8 mm at least |
+| 5V_SYS, 5V_BUCK | a pour, or 0.8 mm at least |
 | 3V3 | ≥ 0.6 mm |
 | USB D+/D− | 90 Ω differential |
 | STEP / DIR / UART / I²C | 0.25 mm is fine |
@@ -510,13 +508,12 @@ join solid, because they carry current or heat:
 
 SMD pads in the power pours join solid. J2's small DC_IN island and the
 exposed-pad thermal vias also stay solid. No via sits
-in an SMD pad, except TP1's: the test pad carries no paste, and both outer
-layers around it are full.
+in an SMD pad.
 
-TP1 and the VMON divider top (R63) sit past the VMOTOR plane. Each takes a
-0.3 mm L3 run from the plane: TP1 straight up into the plane above it,
-R63 along the bottom edge from its bottom-left lobe, low enough to leave the 3V3
-plane in one piece. Four vias stitch the top-layer VMOTOR pour to the L3 plane.
+The VMON divider top (R63) sits past the VMOTOR plane, so it takes a 0.3 mm L3
+run along the bottom edge from the plane's bottom-left lobe, low enough to leave
+the 3V3 plane in one piece. Six vias beside F1 stitch the top-layer VMOTOR pour
+to the L3 plane.
 
 ### After routing, before Gerbers
 
@@ -524,7 +521,7 @@ plane in one piece. Four vias stitch the top-layer VMOTOR pour to the L3 plane.
 - Walk L2: it should still be a plane under the TMC2209s and the buck,
   not Swiss cheese.
 - Confirm L1, U7 and USB4105 against the chosen supplier's land pattern.
-- Probe pads TP1–TP15 stay reachable with a 2 mm keepout.
+- The 14 probe pads are all on the top side; keep them reachable.
 - Bring-up order is the assembly guide's: power rails with no ICs, then buck,
   then LDO, then ESP32, then one driver.
 
@@ -587,8 +584,8 @@ plane in one piece. Four vias stitch the top-layer VMOTOR pour to the L3 plane.
 - **AMS1117 headroom.** 0.85 W worst case in a SOT-223. If a future project
   adds 3.3 V peripherals, replace it with a small buck rather than pushing the
   LDO.
-- **Two spare GPIOs, both strapping pins.** GPIO45 and GPIO46 are all that is
-  left, so there is no expansion headroom to speak of; a project needing more
+- **Three spare GPIOs.** GPIO15 is free; GPIO45 and GPIO46 are strapping pins.
+  That is little expansion headroom; a project needing more
   I/O wants an I²C expander on J7 rather than a board respin.
 - **Output flybacks are the only clamp.** The AO3400A is a 30 V part driving a
   24 V rail, so D2/D3 are load-bearing, not optional. Do not fit an inductive

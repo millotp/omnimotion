@@ -1484,7 +1484,13 @@ def drc(board):
     )
     for (severity, kind), n in sorted(counts.items()):
         print(f"{severity:8} {kind:32} {n}")
-    print("unconnected:", len(d.get("unconnected_items", [])))
+    unconnected = len(d.get("unconnected_items", []))
+    print("unconnected:", unconnected)
+    errors = [v for v in d.get("violations", []) if v["severity"] == "error"]
+    for v in errors:
+        print(v["description"], *(i["description"] for i in v["items"]), sep="\n  ")
+    if errors or unconnected:
+        sys.exit(1)
 
 
 def route(board, out, passes):

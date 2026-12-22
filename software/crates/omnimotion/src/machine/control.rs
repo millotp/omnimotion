@@ -1,6 +1,7 @@
-use core::cell::RefCell;
+use core::cell::{Cell, RefCell};
 use core::sync::atomic::{AtomicU32, Ordering};
 
+use embassy_futures::select::{select, Either};
 use embassy_sync::blocking_mutex::raw::RawMutex;
 use embassy_sync::blocking_mutex::Mutex;
 use embassy_sync::channel::Channel;
@@ -9,6 +10,13 @@ use crate::{AbortState, AxisMask, JobProgress, LifecycleError, LifecycleState, A
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct RequestId(pub u32);
+
+impl RequestId {
+    /// Submitted before `other`, across the counter's wrap.
+    fn before(self, other: Self) -> bool {
+        (self.0.wrapping_sub(other.0) as i32) < 0
+    }
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum StandardCommand {
@@ -31,6 +39,8 @@ pub enum MachineCommand<A = ()> {
 pub struct CommandRequest<A = ()> {
     pub id: RequestId,
     pub command: MachineCommand<A>,
+    /// A `Stop` was submitted after this command and before it was taken: complete it without running it.
+    pub cancelled: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -124,6 +134,9 @@ pub struct StatusSnapshot {
 /// A bounded cross-core command queue, the completions waiting to be
 /// collected, and a coherent copied status snapshot.
 ///
+/// `Stop` has a queue of its own, taken first, so waiting commands neither delay it nor leave it no room, and it
+/// cancels those submitted before it ([`CommandRequest::cancelled`]).
+///
 /// Applications normally place this in static storage and call [`Self::split`]
 /// once. Only the returned handles cross cores; neither contains a board
 /// reference.
@@ -131,7 +144,10 @@ pub struct ControlPlane<M, A, const N: usize>
 where
     M: RawMutex,
 {
-    commands: Channel<M, CommandRequest<A>, N>,
+    commands: Channel<M, (RequestId, MachineCommand<A>), N>,
+    stops: Channel<M, RequestId, N>,
+    /// The newest `Stop` taken.
+    last_stop: Mutex<M, Cell<Option<RequestId>>>,
     completions: Mutex<M, RefCell<Completions>>,
     status: Mutex<M, RefCell<StatusSnapshot>>,
     next_request: AtomicU32,
@@ -144,6 +160,8 @@ where
     pub const fn new(initial_status: StatusSnapshot) -> Self {
         Self {
             commands: Channel::new(),
+            stops: Channel::new(),
+            last_stop: Mutex::new(Cell::new(None)),
             completions: Mutex::new(RefCell::new(Completions::new())),
             status: Mutex::new(RefCell::new(initial_status)),
             next_request: AtomicU32::new(0),
@@ -184,11 +202,13 @@ where
                 .fetch_add(1, Ordering::AcqRel)
                 .wrapping_add(1),
         );
-        self.plane
-            .commands
-            .try_send(CommandRequest { id, command })
-            .map_err(|_| SubmitError::QueueFull)?;
-        Ok(id)
+        let queued = match command {
+            MachineCommand::Standard(StandardCommand::Stop) => {
+                self.plane.stops.try_send(id).is_ok()
+            }
+            command => self.plane.commands.try_send((id, command)).is_ok(),
+        };
+        queued.then_some(id).ok_or(SubmitError::QueueFull)
     }
 
     pub fn status(&self) -> StatusSnapshot {
@@ -223,11 +243,36 @@ where
     M: RawMutex,
 {
     pub fn try_next(&self) -> Option<CommandRequest<A>> {
-        self.plane.commands.try_receive().ok()
+        if let Ok(id) = self.plane.stops.try_receive() {
+            return Some(self.stop(id));
+        }
+        let (id, command) = self.plane.commands.try_receive().ok()?;
+        Some(self.request(id, command))
     }
 
     pub async fn next(&self) -> CommandRequest<A> {
-        self.plane.commands.receive().await
+        match select(self.plane.stops.receive(), self.plane.commands.receive()).await {
+            Either::First(id) => self.stop(id),
+            Either::Second((id, command)) => self.request(id, command),
+        }
+    }
+
+    fn stop(&self, id: RequestId) -> CommandRequest<A> {
+        self.plane.last_stop.lock(|last| last.set(Some(id)));
+        CommandRequest {
+            id,
+            command: MachineCommand::Standard(StandardCommand::Stop),
+            cancelled: false,
+        }
+    }
+
+    fn request(&self, id: RequestId, command: MachineCommand<A>) -> CommandRequest<A> {
+        let last_stop = self.plane.last_stop.lock(Cell::get);
+        CommandRequest {
+            id,
+            command,
+            cancelled: last_stop.is_some_and(|stop| id.before(stop)),
+        }
     }
 
     pub fn complete(&self, completion: CommandCompletion) {

@@ -12,6 +12,7 @@ use core::sync::atomic::{AtomicBool, AtomicPtr, AtomicU8, Ordering};
 use embassy_time::Timer;
 
 use super::park;
+use crate::motion::stepper;
 
 const FREE: u8 = 0;
 const BRIEF: u8 = 1;
@@ -65,6 +66,21 @@ pub(crate) fn exclusive<R>(operation: impl FnOnce() -> R) -> R {
     mark(STEP_DONE);
     IN_USE.store(false, Ordering::Release);
     result
+}
+
+/// `exclusive`, or `None` while a move runs, as the operation would stop the
+/// step ISR. The second check is the one that counts: with the other core held
+/// and this one busy, no move can start before the operation ends.
+pub(crate) fn between_moves<R>(operation: impl FnOnce() -> R) -> Option<R> {
+    if moving() {
+        return None;
+    }
+    exclusive(|| (!moving()).then(operation))
+}
+
+/// A cancelled move still steps until the ISR has taken its abort.
+fn moving() -> bool {
+    MOVING.load(Ordering::SeqCst) || stepper::aborting()
 }
 
 // Where the last flash operation got to, kept in RTC memory so it survives the
@@ -137,7 +153,7 @@ impl Lease {
         {
             return Err("another update is already writing flash");
         }
-        if MOVING.load(Ordering::SeqCst) {
+        if moving() {
             LEASE.store(FREE, Ordering::SeqCst);
             return Err("a move is running; stop it first");
         }

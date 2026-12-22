@@ -51,8 +51,8 @@ commands pass to each other.
   its series resistor beneath it, and keep a 3 mm strip from the motor cans
   for the E0–AIN labels. BOOT sits left of U7, RESET on the right edge beside it. The
   board has no mounting holes.
-- Silkscreen: every label is on the top side except the test-point names,
-  and every reference is visible. Check overlaps against the glyph outline
+- Silkscreen: every label is on the top side, the test points and their names
+  included, and every reference is visible. Check overlaps against the glyph outline
   (`GetEffectiveTextShape().BBox()`): `GetBoundingBox()` adds line spacing.
   Bold needs a height of 0.75 mm or more, or the stroke drops below 0.15 mm.
 - The board is reflowed on a hot plate, not hand-soldered: orient passives for

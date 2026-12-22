@@ -142,7 +142,7 @@ that drives real motors.
 ## Simulator
 
 `software/sim/` runs an application's firmware, unchanged, on the host or in a
-browser. It is its own workspace and only builds as part of an application's
+browser. It is its own workspace, meant to be built into an application's
 simulator:
 
 | Crate | What it is |
@@ -155,7 +155,8 @@ The application implements `omnimotion_sim::Plant` for its machine, calls
 `omnimotion_sim::install`, then its firmware's `main`, then `run_until` to
 advance virtual time. Its workspace points the chip crates at the shims and
 `omnimotion-board` at `omnimotion-board-sim`. Check this workspace with
-`cd software/sim && cargo clippy --all-targets && cargo test`.
+`cd software/sim && cargo clippy --all-targets && cargo test`, which
+runs the board through its fault handling in `board/tests/faults.rs`.
 
 ## How motion works
 
@@ -173,9 +174,13 @@ latches a fault. `motion::step_timing()` reports how late the ISR has run.
 `Motion::abort_handle()` returns a cloneable handle usable from either core;
 its `wait` completes once the ISR has stopped and published its exact position.
 An abort stops the step train dead, which a heavy load cannot follow, so
-`request_stop` instead plans a deceleration ramp from where the move is.
+`request_stop` instead plans a deceleration ramp from where the move is. `hold`
+does the same and also ends every later move at once until `release`: use it for
+an operator's Stop, which may land between two moves of one command.
+Dropping a move's future, as `with_timeout` and `select` do, aborts it.
 `ControlPlane` carries commands, completions and a `StatusSnapshot` between the
-cores, and `Lifecycle` owns the job transitions (run, pause at a safe boundary,
+cores. A `Stop` goes ahead of the commands already waiting and marks them
+`cancelled`. `Lifecycle` owns the job transitions (run, pause at a safe boundary,
 stop, restore from a checkpoint).
 
 ### Choosing the core
@@ -202,16 +207,20 @@ because only a local binding can be partially moved out of.
 
 `boot` spawns a supervisor that polls every 2 ms while `DRV_EN` is high and
 feeds a five-second watchdog. `Endstop`, `Diag`, `Underrun`,
-`MotionEngine`, `Driver` and `Supply` faults latch, abort the queue and drop
-`DRV_EN`; `board.faults.clear` releases the latch only once the outputs are off
-and the cause is gone. Await `board.faults.wait_for_fault()` beside a motion
+`MotionEngine`, `Driver` and `Supply` faults latch, abort the queue, drop
+`DRV_EN` and switch OUT1 and OUT2 off. `board.faults.clear` releases the latch
+only once the drivers are off and the cause is gone; OUT1 and OUT2 then stay off
+until the application calls `set_on` again, which returns false while a fault
+is latched. Await `board.faults.wait_for_fault()` beside a motion
 future to react to one.
 
 `Config::endstops` takes one `EndstopConfig` per connector (J11–J16). A switch
 needs three agreeing samples, a hall sensor one. A `Limit` endstop latches
 `Fault::Endstop`; a `Reference` is a datum the machine drives into on purpose,
-which homing and rotary index sensors need. `supervisor::endstops_triggered()`
-reads them from any core, and `motion::sample_endstops` samples them from the
+which homing and rotary index sensors need. An axis parked on its limit is freed with
+`board.faults.clear_to_back_off`: that limit stops counting until its switch has
+released once, so move away from it, slowly.
+`supervisor::endstops_triggered()` reads them from any core, and `motion::sample_endstops` samples them from the
 step ISR during a move.
 
 `board.home(axis, &config)` homes one axis against `HomingSensor::StallGuard`
@@ -284,8 +293,9 @@ rather than replaced by defaults. Migration is the application's: load the old
 schema, convert, save the new one.
 
 A flash write stalls both cores: `Store` holds the other core in an IRAM
-handler for the duration, so the step ISR stalls too. `TransactionalStore::save`
-therefore refuses unless motion is drained and the `Lifecycle` is idle or
+handler for the duration, so the step ISR stalls too. `Store` therefore returns
+`StorageError::Moving` while a move runs, for reads as well, and
+`TransactionalStore::save` refuses unless motion is drained and the `Lifecycle` is idle or
 paused at a safe boundary. Never reach the flash with interrupts off, and never
 write it from a host or HTTP task directly; enqueue a request instead.
 

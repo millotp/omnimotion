@@ -5,9 +5,11 @@ pub const MOTOR_RATIO: i32 = 11;
 
 const MOTOR_PRESENT_MV: i32 = 1_000;
 
-/// 12-24 V board. The ceiling leaves headroom below the TMC2209's 32 V limit.
+/// 12-24 V board. The ceiling clears a 24 V supply at +5 % with the divider's
+/// and ADC's error on top, and stays under the 28.9 V where D1 starts to
+/// conduct and the TMC2209's 29 V operating limit.
 pub const MOTOR_MIN_MV: i32 = 11_000;
-pub const MOTOR_MAX_MV: i32 = 26_000;
+pub const MOTOR_MAX_MV: i32 = 28_000;
 
 /// Whether the board is running off bulk supply or USB alone. Inferred from
 /// VMOTOR because the TPS2116 gives the buck priority, so a live VMOTOR means

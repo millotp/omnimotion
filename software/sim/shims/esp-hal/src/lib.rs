@@ -87,6 +87,7 @@ macro_rules! pins {
 peripherals!(
     GPIO1,
     GPIO2,
+    GPIO3,
     GPIO4,
     GPIO5,
     GPIO6,

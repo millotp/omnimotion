@@ -4,7 +4,7 @@ A three-axis stepper controller: one PCB and the firmware that runs on it.
 
 ![Omnimotion Rev B, 3D render of the PCB](hardware/generated/omnimotion_pcb_angle.jpg)
 
-<sub>Rev B, 73 × 78 mm, four layers. Rendered from the KiCad file with
+<sub>Rev B, 73 × 84 mm, four layers. Rendered from the KiCad file with
 [`render_pcb.py`](hardware/scripts/render_pcb.py); a few 3D models are stand-ins,
 so connector shapes are approximate. A [top view](hardware/generated/omnimotion_pcb_top.jpg)
 is alongside it.</sub>

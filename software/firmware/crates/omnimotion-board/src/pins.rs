@@ -21,7 +21,7 @@
 //! | RGB_DATA      | 48 (status pixel D5, then J20) |
 
 use esp_hal::gpio::AnyPin;
-use esp_hal::peripherals::{ADC1, GPIO1, I2C0, RMT, TIMG0, UART1};
+use esp_hal::peripherals::{ADC1, GPIO1, GPIO3, I2C0, RMT, TIMG0, UART1};
 use omnimotion::{AXES, ENDSTOPS};
 
 /// SSD1306 modules strap either address, so the survey tries both.
@@ -49,6 +49,8 @@ pub struct BoardPins {
     #[doc(hidden)]
     pub vmon: GPIO1<'static>,
     #[doc(hidden)]
+    pub ain: GPIO3<'static>,
+    #[doc(hidden)]
     pub timg0: TIMG0<'static>,
     #[doc(hidden)]
     pub step: [AnyPin<'static>; AXES],
@@ -72,8 +74,8 @@ pub struct BoardPins {
 
 /// Moves the scheduler's and the board's peripherals out of a local
 /// `Peripherals` binding, returning `(Rtos, BoardPins)`. Everything else stays
-/// in the binding for the application: FLASH, WIFI and AIN on GPIO3. It is a macro because only a local binding can be partially moved
-/// out of.
+/// in the binding for the application: FLASH and WIFI. It is a macro because
+/// only a local binding can be partially moved out of.
 ///
 /// Splitting here rather than inside `Board::new` is what lets the board be
 /// built on a core other than the one that ran `esp_hal::init`.
@@ -95,6 +97,7 @@ macro_rules! split {
                 rx: $peripherals.GPIO47.into(),
                 adc1: $peripherals.ADC1,
                 vmon: $peripherals.GPIO1,
+                ain: $peripherals.GPIO3,
                 timg0: $peripherals.TIMG0,
                 step: [
                     $peripherals.GPIO4.into(),

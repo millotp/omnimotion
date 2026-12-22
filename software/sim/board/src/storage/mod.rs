@@ -29,6 +29,7 @@ pub fn init_heap() {}
 #[derive(Debug)]
 pub enum StorageError {
     NameTooLong,
+    Moving,
 }
 
 pub struct Store(());
@@ -45,8 +46,8 @@ impl Store {
         bytes: &[u8],
     ) -> Result<(), StorageError> {
         names(namespace, key)?;
-        flash::exclusive(|| omnimotion_sim::hal::nvs_set(namespace, key, bytes));
-        Ok(())
+        flash::between_moves(|| omnimotion_sim::hal::nvs_set(namespace, key, bytes))
+            .ok_or(StorageError::Moving)
     }
 
     pub fn read_blob(
@@ -55,9 +56,8 @@ impl Store {
         key: &str,
     ) -> Result<Option<Vec<u8>>, StorageError> {
         names(namespace, key)?;
-        Ok(flash::exclusive(|| {
-            omnimotion_sim::hal::nvs_get(namespace, key)
-        }))
+        flash::between_moves(|| omnimotion_sim::hal::nvs_get(namespace, key))
+            .ok_or(StorageError::Moving)
     }
 }
 

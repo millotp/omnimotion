@@ -120,3 +120,26 @@ fn references_debounce_like_limits_but_sit_in_their_own_role() {
     // A hall reference trips on its first sample, as a hall limit does.
     assert_eq!(mixed.sample(low(2)) & 1 << 2, 1 << 2);
 }
+
+#[test]
+fn an_ignored_limit_is_no_fault_until_it_has_released() {
+    fn settle(switches: &mut EndstopBank, inputs: u8) -> (u8, u8) {
+        switches.sample(inputs);
+        switches.sample(inputs);
+        let confirmed = switches.sample(inputs);
+        (confirmed, switches.faulting(confirmed))
+    }
+    let mut switches = bank(EndstopConfig::SWITCH);
+    assert_eq!(settle(&mut switches, low(4)), (1 << 4, 1 << 4));
+
+    switches.ignore_until_released(1 << 4);
+    // Still reported, as homing listens for it; the others still fault.
+    assert_eq!(settle(&mut switches, low(4)), (1 << 4, 0));
+    assert_eq!(
+        settle(&mut switches, low(4) & low(1)),
+        (1 << 4 | 1 << 1, 1 << 1)
+    );
+
+    assert_eq!(settle(&mut switches, IDLE), (0, 0));
+    assert_eq!(settle(&mut switches, low(4)), (1 << 4, 1 << 4));
+}

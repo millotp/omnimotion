@@ -93,6 +93,7 @@ pub fn triggered(config: &[EndstopConfig; ENDSTOPS], inputs: u8) -> u8 {
 pub struct EndstopBank {
     config: [EndstopConfig; ENDSTOPS],
     agreed: [u8; ENDSTOPS],
+    ignored: u8,
 }
 
 impl EndstopBank {
@@ -100,6 +101,7 @@ impl EndstopBank {
         Self {
             config,
             agreed: [0; ENDSTOPS],
+            ignored: 0,
         }
     }
 
@@ -123,10 +125,17 @@ impl EndstopBank {
         triggered(&self.config, inputs)
     }
 
+    /// Leaves the endstops in `mask` out of `faulting` until each has released
+    /// once, so an axis can be driven off the limit it is parked on.
+    pub fn ignore_until_released(&mut self, mask: u8) {
+        self.ignored = mask;
+    }
+
     /// Feeds one raw sample of the six inputs and returns the endstops that
     /// have been triggered for their configured number of samples.
     pub fn sample(&mut self, inputs: u8) -> u8 {
         let now = self.triggered_now(inputs);
+        self.ignored &= now;
         let mut confirmed = 0;
 
         for endstop in 0..ENDSTOPS {
@@ -142,6 +151,11 @@ impl EndstopBank {
         }
 
         confirmed
+    }
+
+    /// The limits among `confirmed`, as `sample` returned it, that are a fault.
+    pub fn faulting(&self, confirmed: u8) -> u8 {
+        confirmed & self.role_mask(EndstopRole::Limit) & !self.ignored
     }
 
     /// True while a level is part way through its debounce, which is when the

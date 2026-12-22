@@ -14,6 +14,7 @@ use crate::diag::inventory::{self, DriverPresence, Inventory, Vmon};
 use crate::diag::status;
 use crate::motion::supervisor::{self, FaultSupervisor};
 use crate::motion::{stepper, Motion};
+use crate::outputs::PowerOutput;
 use crate::pins::{self, BoardPins};
 
 #[cfg(not(feature = "virtual-hardware"))]
@@ -104,10 +105,10 @@ pub struct Board {
     pub motion: Motion,
     pub tmc: TmcBus,
     pub faults: FaultSupervisor,
-    /// J18 (`OUT1`, GPIO42): 5 V low-side switch Q2 with flyback D2, active high.
-    pub out1: Output<'static>,
-    /// J19 (`OUT2`, GPIO2): VMOTOR low-side switch Q3 with flyback D3, active high.
-    pub out2: Output<'static>,
+    /// J18 (`OUT1`, GPIO42): 5 V low-side switch Q2 with flyback D2. Off while a fault is latched.
+    pub out1: PowerOutput,
+    /// J19 (`OUT2`, GPIO2): VMOTOR low-side switch Q3 with flyback D3. Off while a fault is latched.
+    pub out2: PowerOutput,
     /// Free for the application: the only thing on it is the OLED header.
     pub i2c: I2c<'static, Async>,
     pub inventory: Inventory,
@@ -273,12 +274,12 @@ impl Board {
         };
 
         let oled = inventory::find_oled(&mut i2c).await;
-        let mut vmon = Vmon::new(peripherals.adc1, peripherals.vmon);
+        let mut vmon = Vmon::new(peripherals.adc1, peripherals.vmon, peripherals.ain);
         let rails = vmon.read();
 
         let drv_en = Output::new(peripherals.drv_en, Level::Low, OutputConfig::default());
-        let out1 = Output::new(peripherals.out1, Level::Low, OutputConfig::default());
-        let out2 = Output::new(peripherals.out2, Level::Low, OutputConfig::default());
+        let out1 = PowerOutput::new(peripherals.out1);
+        let out2 = PowerOutput::new(peripherals.out2);
 
         let (stepper, watchdog) =
             stepper::start(peripherals.timg0, peripherals.step, peripherals.dir);
@@ -311,6 +312,11 @@ impl Board {
             inventory,
             drivers: config.drivers,
         }
+    }
+
+    /// AIN (J17) at the pin, in millivolts: 0 to about 3100, behind R32's 1 k.
+    pub fn ain_mv(&mut self) -> u16 {
+        self.faults.ain_mv()
     }
 
     /// Re-asks each UART address what it is, and folds the answers into the

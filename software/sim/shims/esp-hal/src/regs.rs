@@ -43,6 +43,7 @@ fn written(f: impl FnOnce(&mut Bits) -> &mut Bits) -> u32 {
 pub struct GpioRegs;
 pub struct W1ts;
 pub struct W1tc;
+pub struct Out1W1tc;
 pub struct Out;
 
 impl GpioRegs {
@@ -51,6 +52,9 @@ impl GpioRegs {
     }
     pub fn out_w1tc(&self) -> &W1tc {
         &W1tc
+    }
+    pub fn out1_w1tc(&self) -> &Out1W1tc {
+        &Out1W1tc
     }
     pub fn out(&self) -> &Out {
         &Out
@@ -66,6 +70,13 @@ impl W1ts {
 impl W1tc {
     pub fn write(&self, f: impl FnOnce(&mut Bits) -> &mut Bits) {
         omnimotion_sim::hal::gpio_update(0, u64::from(written(f)));
+    }
+}
+
+/// GPIO32 and up.
+impl Out1W1tc {
+    pub fn write(&self, f: impl FnOnce(&mut Bits) -> &mut Bits) {
+        omnimotion_sim::hal::gpio_update(0, u64::from(written(f)) << 32);
     }
 }
 

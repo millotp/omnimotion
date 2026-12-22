@@ -68,6 +68,22 @@ impl AbortHandle {
         stepper::request_stop()
     }
 
+    /// `request_stop` for an operator's Stop: moves started afterwards end at once as `Outcome::Aborted` too, so
+    /// it also ends a sequence of moves it lands between. Each hold lasts until its own [`Self::release`], which
+    /// the machine calls as it takes the Stop command.
+    pub fn hold(&self) {
+        stepper::hold()
+    }
+
+    pub fn release(&self) {
+        stepper::release()
+    }
+
+    /// Whether a [`Self::hold`] is waiting for its release.
+    pub fn held(&self) -> bool {
+        stepper::held()
+    }
+
     pub fn state(&self) -> AbortState {
         stepper::abort_state()
     }
@@ -273,6 +289,7 @@ impl Motion {
     }
 
     /// Runs a move under explicit master-rate limits instead of the axis defaults.
+    /// Dropping the future, as a timeout does, aborts the move where it stands.
     pub async fn move_by_with(
         &mut self,
         delta: [i64; AXES],
@@ -287,6 +304,18 @@ impl Motion {
         }
         check_faults()?;
         let _moving = flash::Moving::begin().await.ok_or(MotionError::Busy)?;
+        // Dropped before `_moving`, so flash stays closed until the abort lands.
+        let cancelled = AbortOnDrop;
+        let result = self.run_move(delta, limits).await;
+        core::mem::forget(cancelled);
+        result
+    }
+
+    async fn run_move(
+        &mut self,
+        delta: [i64; AXES],
+        limits: Limits,
+    ) -> Result<Outcome, MotionError> {
         let abort_generation = stepper::abort_generation();
         if stepper::aborting() {
             stepper::await_abort(abort_generation).await;
@@ -306,6 +335,9 @@ impl Motion {
         }
 
         let (stop_base, mut seg_gen) = stepper::begin_move();
+        if stepper::held() {
+            return Ok(Outcome::Aborted);
+        }
         let mut stopping = false;
         let mut planner = Planner::new(delta, limits, TICK_HZ)?;
         let mut pending = planner.next();
@@ -401,6 +433,16 @@ impl Motion {
 
     pub(crate) fn clear_fault(&mut self) -> bool {
         self.stepper.clear_fault()
+    }
+}
+
+/// Aborts the move whose future is dropped before it ends: nothing would feed
+/// the step queue any more, and the ISR would run it dry into an underrun.
+struct AbortOnDrop;
+
+impl Drop for AbortOnDrop {
+    fn drop(&mut self) {
+        stepper::abort();
     }
 }
 

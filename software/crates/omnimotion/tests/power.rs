@@ -27,9 +27,11 @@ fn the_rail_tells_usb_from_a_bulk_supply_in_or_out_of_range() {
         (12.0, PowerSource::Bulk),
         (19.0, PowerSource::Bulk),
         (24.0, PowerSource::Bulk),
+        // A 24 V supply at +5 %, read 5 % high.
+        (26.5, PowerSource::Bulk),
         // Present, but the buck cannot make 5 V from it.
         (5.0, PowerSource::BulkOutOfRange),
-        // What the 27.4 V overvoltage trip exists to survive.
+        // Past what the drivers may run at.
         (30.0, PowerSource::BulkOutOfRange),
     ] {
         assert_eq!(rails(volts).source(), source, "{volts} V");

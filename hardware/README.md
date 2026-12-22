@@ -30,10 +30,10 @@ constraint costs.
 | Outputs | 2 discrete low-side switches, 1 A each — one on 5 V, one on the 12–24 V rail |
 | Other I/O | Analogue input, I²C OLED header, I²C expansion header, on-board status RGB pixel ahead of an addressable strip output, aux power take-off |
 | PCB | 4 layers, 1.6 mm FR-4, ENIG |
-| Assembly | 0603 minimum, 53 BOM lines covering 177 placed parts and 15 bare test pads, sized for one stencil and a hot plate |
+| Assembly | 0603 minimum, 52 BOM lines covering 173 placed parts and 14 bare test pads, sized for one stencil and a hot plate |
 
-Fifteen test points cover every rail and every bus worth scoping. Two GPIOs are
-spare, and both are strapping pins, so in practice the module is full.
+Fourteen test points, all on the top side, cover every rail and every bus worth
+scoping. Three GPIOs are spare: GPIO15, and the strapping pins GPIO45 and GPIO46.
 
 ## Connectors
 
@@ -58,7 +58,7 @@ spare, and both are strapping pins, so in practice the module is full.
 
 | Path | Contents |
 | --- | --- |
-| [`kicad/`](kicad/README.md) | The KiCad 10 project, and the source of truth for the design: the nine-sheet schematic and the routed four-layer, 73 × 78 mm PCB |
+| [`kicad/`](kicad/README.md) | The KiCad 10 project, and the source of truth for the design: the nine-sheet schematic and the routed four-layer, 73 × 84 mm PCB |
 | [`DESIGN_NOTES.md`](DESIGN_NOTES.md) | Design rationale, datasheet verification, layout constraints, known risks |
 | `generated/` | The bill of materials and the PCB renders, built from `kicad/` by the scripts below |
 | `scripts/` | The Python scripts that check and generate everything in `generated/` |

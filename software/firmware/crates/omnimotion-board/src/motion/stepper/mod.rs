@@ -107,6 +107,8 @@ static POSITION_SEQUENCE: AtomicU32 = AtomicU32::new(0);
 static IDLE: AtomicBool = AtomicBool::new(true);
 static ABORTS: AbortGenerations = AbortGenerations::new();
 static STOPS: AtomicU32 = AtomicU32::new(0);
+/// Holds not yet released; see `AbortHandle::hold`.
+static HOLDS: AtomicU32 = AtomicU32::new(0);
 static MOVE_STOP_BASE: AtomicU32 = AtomicU32::new(0);
 static SEGMENT_GEN: AtomicU32 = AtomicU32::new(0);
 static STOP_FLUSHED: AtomicBool = AtomicBool::new(false);
@@ -408,6 +410,21 @@ pub(crate) fn request_stop() {
         kick_timer();
     }
     FEEDER.wake();
+}
+
+/// Counted before the stop, so a move that starts meanwhile sees one or the other.
+pub(crate) fn hold() {
+    HOLDS.fetch_add(1, Ordering::AcqRel);
+    request_stop();
+}
+
+/// Once for each `hold`.
+pub(crate) fn release() {
+    HOLDS.fetch_sub(1, Ordering::AcqRel);
+}
+
+pub(crate) fn held() -> bool {
+    HOLDS.load(Ordering::Acquire) != 0
 }
 
 pub(crate) fn stop_generation() -> u32 {

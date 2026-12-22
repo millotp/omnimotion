@@ -34,3 +34,27 @@
 (rule "JLCPCB plated pad annular ring"
   (condition "A.Type == 'Pad' && A.isPlated()")
   (constraint annular_width (min 0.15mm)))
+
+(rule "Motor phase width"
+  (condition "A.NetClass == 'MotorPhase' && !A.enclosedByArea('neck*') && !A.enclosedByArea('tap*')")
+  (constraint track_width (min 1.0mm)))
+
+(rule "Motor supply width"
+  (condition "A.NetClass == 'MotorSupply' && !A.enclosedByArea('neck*') && !A.enclosedByArea('tap*')")
+  (constraint track_width (min 0.8mm)))
+
+(rule "5 V width"
+  (condition "A.NetClass == 'FiveVolt' && !A.enclosedByArea('neck*') && !A.enclosedByArea('tap*')")
+  (constraint track_width (min 0.8mm)))
+
+(rule "USB pair width"
+  (condition "A.NetName == 'USB_D+' || A.NetName == 'USB_D-'")
+  (constraint track_width (min 0.24mm) (max 0.26mm)))
+
+(rule "USB D- vias"
+  (condition "A.NetName == 'USB_D-'")
+  (constraint via_count (max 2)))
+
+(rule "USB D+ vias"
+  (condition "A.NetName == 'USB_D+'")
+  (constraint via_count (max 0)))

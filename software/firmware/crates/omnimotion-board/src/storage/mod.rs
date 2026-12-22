@@ -51,6 +51,9 @@ pub enum StorageError {
     NoNvsPartition,
     /// A key or namespace was longer than [`MAX_NAME_LEN`].
     NameTooLong,
+    /// Flash access stops the step ISR, so nothing is read or written while a
+    /// move runs.
+    Moving,
     PartitionTable(partitions::Error),
     Nvs(NvsError),
 }
@@ -66,7 +69,8 @@ impl Store {
     ///
     /// Writes park the other core for the duration of the erase, since it must
     /// not fetch from flash meanwhile. On the board's core that stalls the
-    /// supervisor too, which `TransactionalStore` keeps to idle motion.
+    /// supervisor and the step ISR too, so every access is refused while a move
+    /// runs.
     pub fn new(flash: FLASH<'static>) -> Result<Self, StorageError> {
         flash::exclusive(|| {
             let mut storage = park::storage(flash);
@@ -85,7 +89,9 @@ impl Store {
         bytes: &[u8],
     ) -> Result<(), StorageError> {
         let (namespace, key) = names(namespace, key)?;
-        flash::exclusive(|| self.nvs.set(&namespace, &key, bytes)).map_err(StorageError::Nvs)
+        flash::between_moves(|| self.nvs.set(&namespace, &key, bytes))
+            .ok_or(StorageError::Moving)?
+            .map_err(StorageError::Nvs)
     }
 
     /// `Ok(None)` when nothing has been stored under this key yet.
@@ -95,7 +101,8 @@ impl Store {
         key: &str,
     ) -> Result<Option<Vec<u8>>, StorageError> {
         let (namespace, key) = names(namespace, key)?;
-        match flash::exclusive(|| self.nvs.get::<Vec<u8>>(&namespace, &key)) {
+        let read = flash::between_moves(|| self.nvs.get::<Vec<u8>>(&namespace, &key));
+        match read.ok_or(StorageError::Moving)? {
             Ok(bytes) => Ok(Some(bytes)),
             Err(NvsError::KeyNotFound | NvsError::NamespaceNotFound) => Ok(None),
             Err(error) => Err(StorageError::Nvs(error)),
