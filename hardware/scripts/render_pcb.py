@@ -11,15 +11,15 @@ models are the closest match rather than the exact part, so connector and
 package shapes are approximate.
 
 `images` writes generated/omnimotion_pcb_{top,bottom,angle}.jpg. `models`
-exports the board as a coloured 3D model and writes it where you say: the STEP
-and GLB paths are both required, and nothing is written into the repository
-by default because the files are large.
+exports the board as a coloured 3D model and writes it where you say: a STEP,
+and a GLB too with --glb. Nothing is written into the repository by default
+because the files are large.
 
 Needs Docker. The image is amd64 only, so on Apple Silicon it runs under
 emulation and each view takes about a minute.
 
 Run:  python3 scripts/render_pcb.py images
-      python3 scripts/render_pcb.py models board.step board.glb
+      python3 scripts/render_pcb.py models board.step [--glb board.glb]
 """
 
 import argparse
@@ -93,9 +93,9 @@ def parse_args():
     )
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("images", help="write the top and angle JPEGs to generated/")
-    export = commands.add_parser("models", help="export the board as STEP and GLB")
+    export = commands.add_parser("models", help="export the board as STEP, and GLB with --glb")
     export.add_argument("step", help="where to write the STEP file")
-    export.add_argument("glb", help="where to write the GLB file")
+    export.add_argument("--glb", help="where to write a GLB file too")
     return parser.parse_args()
 
 
@@ -118,6 +118,8 @@ def main():
             outputs[f"/tmp/out/{filename}"] = os.path.join(OUT, filename)
     else:
         for fmt in MODEL_FORMATS:
+            if getattr(args, fmt) is None:
+                continue
             filename = f"omnimotion_pcb.{fmt}"
             commands.append(
                 f"kicad-cli pcb export {fmt} {' '.join(MODEL_OPTIONS)} "

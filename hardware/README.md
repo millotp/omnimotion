@@ -98,7 +98,7 @@ conditions. A probe-point table closes it.
 | `gen_footprint_sheet.py` | Builds the footprint sheet from the BOM and the footprints placed on the PCB |
 | `gen_assembly_guide.py` | Builds the assembly guide from the schematic |
 | `check_kicad.py` | Checks every schematic value and footprint against the BOM, and the PCB against the schematic |
-| `render_pcb.py` | Renders the PCB to JPEG, or exports it as a STEP and GLB 3D model, through Docker |
+| `render_pcb.py` | Renders the PCB to JPEG, or exports it as a STEP (and optionally GLB) 3D model, through Docker |
 | `export_fabrication.py` | Exports the JLCPCB Gerber zip, assembly BOM and placement file with KiBot, through Docker |
 | `gen_3d_models.py` | Builds the STEP models the KiCad library lacks (L1, F1), with CadQuery |
 | `kicadlib.py` | Read-only KiCad file parsing, shared by the scripts above |
@@ -137,7 +137,7 @@ python3 scripts/gen_footprint_sheet.py  # rebuild the footprint sheet
 
 ```bash
 python3 scripts/render_pcb.py images
-python3 scripts/render_pcb.py models board.step board.glb
+python3 scripts/render_pcb.py models board.step --glb board.glb
 ```
 
 `images` rewrites the two `generated/omnimotion_pcb_*.jpg` images from
@@ -145,7 +145,7 @@ python3 scripts/render_pcb.py models board.step board.glb
 top of the script.
 
 `models` exports the board body, component models and soldermask as a STEP (for
-CAD) and a GLB (for viewers, about 95,000 triangles; decimate it before
+CAD) and, with `--glb`, a GLB (for viewers, about 95,000 triangles; decimate it before
 animating it in a browser), to paths you give, since the files are several
 megabytes.
 

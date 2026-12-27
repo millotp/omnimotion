@@ -95,7 +95,7 @@ All of these live in [`../scripts/`](../scripts/) and are run from `hardware/`.
 | `check_kicad.py` | Checks schematic values and footprints against the BOM, and the PCB against the schematic, net by net. Must exit 0. |
 | `gen_bom.py`, `gen_footprint_sheet.py`, `gen_assembly_guide.py` | Build the BOM, the footprint sheet and the assembly guide. Rerun them after editing the project. |
 | `render_pcb.py images` | Regenerates `generated/omnimotion_pcb_{top,angle}.jpg`. |
-| `render_pcb.py models a.step a.glb` | Exports the board as STEP and GLB. |
+| `render_pcb.py models a.step [--glb a.glb]` | Exports the board as STEP, and GLB with `--glb`. |
 | `export_fabrication.py out_dir` | Runs KiBot (`omnimotion.kibot.yaml`) on a copy and writes the JLCPCB Gerber zip, BOM and placement file. |
 | `gen_3d_models.py` | Builds the STEP models for the parts the KiCad library lacks (L1, F1). Run it with `uv run --python 3.12 --with cadquery python3 scripts/gen_3d_models.py`, because CadQuery has no wheel for the newest Python. |
 
