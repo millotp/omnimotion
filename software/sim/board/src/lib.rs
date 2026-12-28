@@ -34,10 +34,12 @@ pub mod storage;
 pub use atomic_waker::AtomicWaker;
 pub use board::{Board, Config, StartError, TmcBus, TmcDriver, TmcError};
 pub use boot::{boot_on_second_core, Rtos};
-pub use omnimotion::devices::endstop::{EndstopConfig, EndstopKind, EndstopRole, ENDSTOPS};
+pub use omnimotion::devices::endstop::{
+    EndstopConfig, EndstopKind, EndstopRole, TravelEnd, ENDSTOPS,
+};
 pub use omnimotion::devices::tmc2209;
 pub use omnimotion::devices::tmc2209::{DriverConfig, MicroStepResolution};
-pub use omnimotion::{AxisConfig, StepTiming, AXES};
+pub use omnimotion::{AxisConfig, StepTiming, Travel, AXES};
 pub use outputs::PowerOutput;
 pub use pins::BoardPins;
 pub use storage::set_update_block;

@@ -11,13 +11,12 @@
 #![no_std]
 #![no_main]
 
-use esp_backtrace as _;
 use esp_println::println;
 use omnimotion_board::diag::inventory::DriverPresence;
 use omnimotion_board::motion::homing::{Homed, HomingConfig, HomingSensor};
 use omnimotion_board::{
     steps_per_mm, AxisConfig, Board, BoardPins, Config, DriverConfig, EndstopConfig,
-    MicroStepResolution, AXES,
+    MicroStepResolution, TravelEnd, AXES,
 };
 
 esp_bootloader_esp_idf::esp_app_desc!();
@@ -38,14 +37,15 @@ fn config() -> Config {
             max_velocity: 60.0,
             max_acceleration: 600.0,
             min_velocity: 2.0,
+            travel: None,
         }; AXES],
         endstops: [
-            EndstopConfig::HALL,             // E0: a limit; M0 homes sensorless
-            EndstopConfig::UNUSED,           // E1
-            EndstopConfig::SWITCH_REFERENCE, // E2: M1's datum, driven into on purpose
-            EndstopConfig::UNUSED,           // E3
-            EndstopConfig::SWITCH,           // E4
-            EndstopConfig::SWITCH,           // E5
+            EndstopConfig::hall_limit(0, TravelEnd::Max), // E0: a limit; M0 homes sensorless
+            EndstopConfig::UNUSED,                        // E1
+            EndstopConfig::SWITCH_REFERENCE,              // E2: M1's datum, driven into on purpose
+            EndstopConfig::UNUSED,                        // E3
+            EndstopConfig::switch_limit(1, TravelEnd::Max), // E4
+            EndstopConfig::switch_limit(2, TravelEnd::Max), // E5
         ],
         drivers: [DriverConfig {
             run_current_ma: RUN_CURRENT_MA,
@@ -53,6 +53,7 @@ fn config() -> Config {
             microsteps: MicroStepResolution::from_microsteps(MICROSTEPS),
             ..DriverConfig::default()
         }; AXES],
+        idle_off: None,
     }
 }
 

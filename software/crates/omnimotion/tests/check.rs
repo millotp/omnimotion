@@ -92,11 +92,11 @@ fn driver_health_flags_fail_the_check() {
 #[test]
 fn endstops_read_against_their_configuration() {
     let mut config = [EndstopConfig::UNUSED; ENDSTOPS];
-    config[0] = EndstopConfig::SWITCH;
-    config[1] = EndstopConfig::SWITCH;
+    config[0] = EndstopConfig::SWITCH_REFERENCE;
+    config[1] = EndstopConfig::SWITCH_REFERENCE;
     config[2] = EndstopConfig {
         active_low: false,
-        ..EndstopConfig::SWITCH
+        ..EndstopConfig::SWITCH_REFERENCE
     };
     // E0 high (clear), E1 low (triggered), E2 high with NC wiring (triggered),
     // E3 unused and low, E4/E5 unused and high.

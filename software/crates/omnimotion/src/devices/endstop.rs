@@ -1,3 +1,5 @@
+use crate::AXES;
+
 /// One bit per connector: bit n is endstop En, and E0-E5 are J11-J16.
 pub const ENDSTOPS: usize = 6;
 
@@ -17,11 +19,20 @@ pub enum EndstopKind {
 /// What it means when a connector triggers.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum EndstopRole {
-    /// A hard limit: latches `Fault::Endstop` and disarms.
-    Limit,
+    /// A hard limit at one end of an axis: latches `Fault::Endstop` and
+    /// disarms, and while it is triggered the axis only moves away from it.
+    Limit { axis: usize, end: TravelEnd },
     /// A datum the machine deliberately drives into. Debounced and readable,
     /// but never raises a fault, so a job may cross it as often as it likes.
     Reference,
+}
+
+/// The end of its travel an axis reaches moving in the negative (`Min`) or the
+/// positive (`Max`) direction.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TravelEnd {
+    Min,
+    Max,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -36,31 +47,35 @@ pub struct EndstopConfig {
 impl EndstopConfig {
     pub const UNUSED: Self = Self {
         kind: EndstopKind::Unused,
-        role: EndstopRole::Limit,
-        active_low: true,
-    };
-
-    pub const SWITCH: Self = Self {
-        kind: EndstopKind::Switch,
-        role: EndstopRole::Limit,
-        active_low: true,
-    };
-
-    pub const HALL: Self = Self {
-        kind: EndstopKind::Hall,
-        role: EndstopRole::Limit,
+        role: EndstopRole::Reference,
         active_low: true,
     };
 
     pub const SWITCH_REFERENCE: Self = Self {
-        role: EndstopRole::Reference,
-        ..Self::SWITCH
+        kind: EndstopKind::Switch,
+        ..Self::UNUSED
     };
 
     pub const HALL_REFERENCE: Self = Self {
-        role: EndstopRole::Reference,
-        ..Self::HALL
+        kind: EndstopKind::Hall,
+        ..Self::UNUSED
     };
+
+    pub const fn switch_limit(axis: usize, end: TravelEnd) -> Self {
+        Self::SWITCH_REFERENCE.as_limit(axis, end)
+    }
+
+    pub const fn hall_limit(axis: usize, end: TravelEnd) -> Self {
+        Self::HALL_REFERENCE.as_limit(axis, end)
+    }
+
+    const fn as_limit(self, axis: usize, end: TravelEnd) -> Self {
+        assert!(axis < AXES, "a limit belongs to one of the board's axes");
+        Self {
+            role: EndstopRole::Limit { axis, end },
+            ..self
+        }
+    }
 
     /// A contact bounces for a few milliseconds; a hall output is solid state
     /// and the 100 us input RC has already settled it.
@@ -89,6 +104,26 @@ pub fn triggered(config: &[EndstopConfig; ENDSTOPS], inputs: u8) -> u8 {
     mask
 }
 
+/// The first limit triggered in `inputs` that a move of `delta` steps would
+/// push further into.
+pub fn limit_against(
+    config: &[EndstopConfig; ENDSTOPS],
+    inputs: u8,
+    delta: &[i64; AXES],
+) -> Option<usize> {
+    let triggered = triggered(config, inputs);
+    (0..ENDSTOPS).find(|&endstop| {
+        triggered & (1 << endstop) != 0
+            && match config[endstop].role {
+                EndstopRole::Limit { axis, end } => match end {
+                    TravelEnd::Min => delta[axis] < 0,
+                    TravelEnd::Max => delta[axis] > 0,
+                },
+                EndstopRole::Reference => false,
+            }
+    })
+}
+
 /// Debounces the six endstop inputs against their configured sensor types.
 pub struct EndstopBank {
     config: [EndstopConfig; ENDSTOPS],
@@ -109,12 +144,14 @@ impl EndstopBank {
         self.config.get(endstop).copied()
     }
 
-    /// Bits for the fitted connectors serving `role`. Intersect with a `sample`
-    /// result to separate faults from datums a job is expected to hit.
-    pub fn role_mask(&self, role: EndstopRole) -> u8 {
+    /// Bits for the fitted limits. Intersect with a `sample` result to separate
+    /// faults from datums a job is expected to hit.
+    pub fn limits(&self) -> u8 {
         let mut mask = 0;
         for (endstop, config) in self.config.iter().enumerate() {
-            if config.kind != EndstopKind::Unused && config.role == role {
+            if config.kind != EndstopKind::Unused
+                && matches!(config.role, EndstopRole::Limit { .. })
+            {
                 mask |= 1 << endstop;
             }
         }
@@ -155,7 +192,7 @@ impl EndstopBank {
 
     /// The limits among `confirmed`, as `sample` returned it, that are a fault.
     pub fn faulting(&self, confirmed: u8) -> u8 {
-        confirmed & self.role_mask(EndstopRole::Limit) & !self.ignored
+        confirmed & self.limits() & !self.ignored
     }
 
     /// True while a level is part way through its debounce, which is when the

@@ -106,6 +106,7 @@ fn status_is_published_as_one_coherent_value() {
         raw_position: [10, -20, 30],
         origin: [5, 0, 0],
         available_axes: 0b011,
+        homed_axes: 0b001,
         drivers_enabled: true,
         active_request: Some(RequestId(42)),
         abort: AbortState::default(),

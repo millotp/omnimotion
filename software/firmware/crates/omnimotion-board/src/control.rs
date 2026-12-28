@@ -29,6 +29,7 @@ pub fn snapshot(
         raw_position: motion::raw_position(),
         origin: board.motion.origin(),
         available_axes: board.motion.available_axes(),
+        homed_axes: board.motion.homed_axes(),
         drivers_enabled: board.faults.drivers_enabled(),
         active_request,
         abort: board.motion.abort_handle().state(),

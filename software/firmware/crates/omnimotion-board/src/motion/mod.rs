@@ -5,8 +5,8 @@ pub mod supervisor;
 
 use embassy_time::{with_timeout, Duration};
 use omnimotion::{
-    group_limits, AxisConfig, Lifecycle, Limits, PlanError, Planner, RotaryError, RotaryPeriod,
-    StepTiming, UnitError, WriteGate, AXES, TICK_HZ,
+    group_limits, AxisConfig, AxisMask, Lifecycle, Limits, PlanError, Planner, RotaryError,
+    RotaryPeriod, StepTiming, UnitError, WriteGate, AXES, TICK_HZ,
 };
 
 use crate::storage::flash;
@@ -109,6 +109,20 @@ pub enum MotionError {
     AxisUnavailable,
     Busy,
     FaultLatched,
+    /// The outputs are off, so the motors would not follow.
+    DriversDisabled,
+    /// An axis with a `travel` takes absolute targets only once homed.
+    NotHomed {
+        axis: usize,
+    },
+    /// The move would leave the axis's `travel`.
+    OutOfTravel {
+        axis: usize,
+    },
+    /// The move would push further into a triggered limit.
+    OnLimit {
+        endstop: usize,
+    },
     CoordinateOverflow,
     Units(UnitError),
     Planning(PlanError),
@@ -206,7 +220,18 @@ impl Motion {
         self.origin
     }
 
-    /// Makes the current position of `axis` read as zero.
+    /// Whether the zero of `axis` is where `Board::home` put it. Lost when the
+    /// outputs go off, for whatever reason.
+    pub fn homed(&self, axis: usize) -> bool {
+        axis < AXES && self.homed_axes() & (1 << axis) != 0
+    }
+
+    pub fn homed_axes(&self) -> AxisMask {
+        supervisor::homed()
+    }
+
+    /// Makes the current position of `axis` read as zero. The axis no longer
+    /// counts as homed, as its `travel` is measured from the homed zero.
     pub fn zero(&mut self, axis: usize) -> Result<(), MotionError> {
         self.check_axis(axis)?;
         if !self.stepper.drained() || stepper::aborting() {
@@ -214,6 +239,7 @@ impl Motion {
         }
         check_faults()?;
         self.origin[axis] = stepper::position()[axis];
+        supervisor::set_homed(axis, false);
         Ok(())
     }
 
@@ -226,6 +252,33 @@ impl Motion {
         Ok(units)
     }
 
+    /// `move_by` for a distance worked out from an absolute target, which means
+    /// nothing on an axis with a travel until it is homed.
+    async fn move_absolute(&mut self, delta: [i64; AXES]) -> Result<Outcome, MotionError> {
+        for (axis, config) in self.axes.iter().enumerate() {
+            if delta[axis] != 0 && config.travel.is_some() && !self.homed(axis) {
+                return Err(MotionError::NotHomed { axis });
+            }
+        }
+        self.move_by(delta).await
+    }
+
+    fn check_travel(&self, delta: &[i64; AXES]) -> Result<(), MotionError> {
+        let here = self.position()?;
+        for axis in 0..AXES {
+            if delta[axis] == 0 || !self.homed(axis) {
+                continue;
+            }
+            let target = here[axis]
+                .checked_add(delta[axis])
+                .ok_or(MotionError::CoordinateOverflow)?;
+            if self.axes[axis].limit_target(here[axis], target)? != target {
+                return Err(MotionError::OutOfTravel { axis });
+            }
+        }
+        Ok(())
+    }
+
     pub async fn move_to(&mut self, target: [i64; AXES]) -> Result<Outcome, MotionError> {
         let here = self.position()?;
         let mut delta = [0; AXES];
@@ -234,7 +287,7 @@ impl Motion {
                 .checked_sub(here[axis])
                 .ok_or(MotionError::CoordinateOverflow)?;
         }
-        self.move_by(delta).await
+        self.move_absolute(delta).await
     }
 
     pub async fn move_to_units(&mut self, target: [f32; AXES]) -> Result<Outcome, MotionError> {
@@ -252,7 +305,7 @@ impl Motion {
         delta[axis] = target
             .checked_sub(self.position()?[axis])
             .ok_or(MotionError::CoordinateOverflow)?;
-        self.move_by(delta).await
+        self.move_absolute(delta).await
     }
 
     /// Moves one rotary axis to an absolute modulo target by the shortest path.
@@ -266,7 +319,7 @@ impl Motion {
         let period = RotaryPeriod::new(period_steps)?;
         let mut delta = [0; AXES];
         delta[axis] = period.shortest_delta(self.position()?[axis], target);
-        self.move_by(delta).await
+        self.move_absolute(delta).await
     }
 
     /// A move of no steps completes at once, unless a fault is latched.
@@ -279,12 +332,25 @@ impl Motion {
         self.move_by_with(delta, limits).await
     }
 
-    pub async fn jog(&mut self, axis: usize, units: f32) -> Result<Outcome, MotionError> {
-        if axis >= AXES {
-            return Err(MotionError::InvalidAxis);
+    /// Where `jog` would end, in steps from the axis's zero: on a homed axis,
+    /// no further than its `travel`.
+    pub fn jog_target(&self, axis: usize, units: f32) -> Result<i64, MotionError> {
+        self.check_axis(axis)?;
+        let here = self.position()?[axis];
+        let target = here
+            .checked_add(self.axes[axis].steps(units)?)
+            .ok_or(MotionError::CoordinateOverflow)?;
+        if !self.homed(axis) {
+            return Ok(target);
         }
+        Ok(self.axes[axis].limit_target(here, target)?)
+    }
+
+    /// Moves one axis by `units`, stopping at the end of its `travel` once
+    /// homed. At that end already, it completes without moving.
+    pub async fn jog(&mut self, axis: usize, units: f32) -> Result<Outcome, MotionError> {
         let mut delta = [0; AXES];
-        delta[axis] = self.axes[axis].steps(units)?;
+        delta[axis] = self.jog_target(axis, units)? - self.position()?[axis];
         self.move_by(delta).await
     }
 
@@ -303,6 +369,10 @@ impl Motion {
             return Err(MotionError::AxisUnavailable);
         }
         check_faults()?;
+        self.check_travel(&delta)?;
+        if let Some(endstop) = supervisor::limit_against(&delta) {
+            return Err(MotionError::OnLimit { endstop });
+        }
         let _moving = flash::Moving::begin().await.ok_or(MotionError::Busy)?;
         // Dropped before `_moving`, so flash stays closed until the abort lands.
         let cancelled = AbortOnDrop;
@@ -334,6 +404,11 @@ impl Motion {
                 .ok_or(MotionError::CoordinateOverflow)?;
         }
 
+        // No await up to `begin_move`: the supervisor could switch the outputs
+        // off for idleness in between.
+        if !supervisor::drivers_enabled() {
+            return Err(MotionError::DriversDisabled);
+        }
         let (stop_base, mut seg_gen) = stepper::begin_move();
         if stepper::held() {
             return Ok(Outcome::Aborted);

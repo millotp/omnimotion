@@ -11,13 +11,22 @@
 
 use core::fmt::Write as _;
 
-use esp_backtrace as _;
 use esp_hal::time::{Duration, Instant};
 use esp_hal::uart::{Config as UartConfig, RxError, Uart};
 use esp_hal::usb_serial_jtag::UsbSerialJtag;
 use esp_hal::Blocking;
 
 esp_bootloader_esp_idf::esp_app_desc!();
+
+// Not esp-backtrace's handler: building the whole workspace would enable it for
+// omnimotion-board too, which brings its own.
+#[panic_handler]
+fn panic(info: &core::panic::PanicInfo) -> ! {
+    esp_println::println!("{info}");
+    loop {
+        core::hint::spin_loop();
+    }
+}
 
 // Flashing tools connect at 115 200 and only then change speed, so the bridge
 // stays at that rate. Pass `--baud 115200` to espflash.

@@ -124,6 +124,7 @@ pub struct StatusSnapshot {
     /// minus these.
     pub origin: [i64; AXES],
     pub available_axes: AxisMask,
+    pub homed_axes: AxisMask,
     pub drivers_enabled: bool,
     pub active_request: Option<RequestId>,
     pub abort: AbortState,

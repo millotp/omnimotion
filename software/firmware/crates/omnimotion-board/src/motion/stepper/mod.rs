@@ -513,6 +513,15 @@ pub(crate) fn position() -> [i64; AXES] {
     }
 }
 
+/// Whether the motors are turning, and a count that changes with every move
+/// started.
+pub(crate) fn activity() -> (bool, u32) {
+    (
+        !IDLE.load(Ordering::Acquire),
+        SEGMENT_GEN.load(Ordering::Acquire),
+    )
+}
+
 pub(crate) fn underrun() -> bool {
     UNDERRUN.load(Ordering::Acquire)
 }

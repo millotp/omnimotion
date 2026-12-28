@@ -16,7 +16,9 @@ pub type AxisMask = u8;
 
 const _: () = assert!(AXES <= AxisMask::BITS as usize);
 
-pub use devices::endstop::{EndstopBank, EndstopConfig, EndstopKind, EndstopRole, ENDSTOPS};
+pub use devices::endstop::{
+    EndstopBank, EndstopConfig, EndstopKind, EndstopRole, TravelEnd, ENDSTOPS,
+};
 pub use devices::power::{PowerSource, Rails, SupplyMonitor, Volts};
 pub use machine::control::{
     CommandCompletion, CommandError, CommandRequest, ControlClient, ControlPlane, MachineCommand,
@@ -31,6 +33,6 @@ pub use motion::abort::{AbortGenerations, AbortState, AbortTicket};
 pub use motion::engine::{EngineError, StepEngine, Tick, TICK_HZ};
 pub use motion::planner::{Limits, LimitsError, MoveStart, PlanError, Planner, Segment};
 pub use motion::units::{
-    group_limits, steps_per_mm, AxisConfig, RotaryError, RotaryPeriod, UnitError,
+    group_limits, steps_per_mm, AxisConfig, RotaryError, RotaryPeriod, Travel, UnitError,
 };
 pub use motion::StepTiming;

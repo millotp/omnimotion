@@ -7,7 +7,6 @@
 #![no_main]
 
 use embassy_net::Stack;
-use esp_backtrace as _;
 use esp_hal::peripherals::FLASH;
 use esp_println::println;
 use esp_rtos::embassy::Executor;

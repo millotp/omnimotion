@@ -5,7 +5,6 @@
 #![no_std]
 #![no_main]
 
-use esp_backtrace as _;
 use esp_println::println;
 use omnimotion_board::{Board, BoardPins, Config};
 

@@ -25,6 +25,17 @@ pub struct AxisConfig {
     pub max_acceleration: f32,
     /// Units per second the axis may start and stop at without a ramp.
     pub min_velocity: f32,
+    /// Where the axis may go once homed. An axis that has one also needs
+    /// homing before it takes an absolute target. `None` for an axis that
+    /// turns without end.
+    pub travel: Option<Travel>,
+}
+
+/// The two ends of an axis's travel, in its units from its homed zero.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Travel {
+    pub min: f32,
+    pub max: f32,
 }
 
 impl AxisConfig {
@@ -34,7 +45,29 @@ impl AxisConfig {
             self.min_velocity,
             self.max_velocity,
         )?;
+        if let Some(Travel { min, max }) = self.travel {
+            if !min.is_finite() || !max.is_finite() {
+                return Err(LimitsError::NonFinite.into());
+            }
+            if min >= max {
+                return Err(LimitsError::MinimumExceedsMaximum.into());
+            }
+        }
         Ok(())
+    }
+
+    /// `target`, or where a move to it from `from` must end to stay within
+    /// `travel`, in steps. From outside the travel, a move further out goes
+    /// nowhere and a move back in is free.
+    pub fn limit_target(&self, from: i64, target: i64) -> Result<i64, UnitError> {
+        let Some(travel) = self.travel else {
+            return Ok(target);
+        };
+        Ok(if target >= from {
+            target.min(self.steps(travel.max)?).max(from)
+        } else {
+            target.max(self.steps(travel.min)?).min(from)
+        })
     }
 
     pub fn steps(&self, units: f32) -> Result<i64, UnitError> {

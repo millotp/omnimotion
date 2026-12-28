@@ -4,7 +4,6 @@
 #![no_main]
 
 use embassy_futures::select::{select, Either};
-use esp_backtrace as _;
 use esp_hal::delay::Delay;
 use esp_println::println;
 use omnimotion::{

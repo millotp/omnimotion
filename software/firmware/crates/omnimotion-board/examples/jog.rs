@@ -14,7 +14,6 @@ use core::sync::atomic::{AtomicBool, Ordering};
 
 use embassy_futures::select::{select, Either};
 use embassy_time::{Duration, Timer};
-use esp_backtrace as _;
 use esp_hal::delay::Delay;
 use esp_println::println;
 use omnimotion_board::motion::{AbortHandle, Motion, Outcome};

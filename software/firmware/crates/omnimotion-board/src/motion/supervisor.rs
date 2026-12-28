@@ -7,13 +7,13 @@ use core::sync::atomic::{AtomicBool, AtomicPtr, AtomicU32, Ordering};
 use core::task::Poll;
 
 use atomic_waker::AtomicWaker;
-use embassy_time::{Duration, Timer};
+use embassy_time::{Duration, Instant, Timer};
 use esp_hal::gpio::{Input, Output};
 use esp_hal::timer::timg::MwdtStage;
-use omnimotion::devices::endstop::{self, EndstopBank, EndstopConfig, EndstopRole, ENDSTOPS};
+use omnimotion::devices::endstop::{self, EndstopBank, EndstopConfig, ENDSTOPS};
 use omnimotion::devices::power::{Rails, SupplyMonitor};
 pub use omnimotion::machine::fault::Fault;
-use omnimotion::AXES;
+use omnimotion::{AxisMask, AXES};
 
 use crate::diag::inventory::Vmon;
 use crate::diag::log;
@@ -25,6 +25,9 @@ const POLL_INTERVAL: Duration = Duration::from_millis(2);
 
 static LATCHED: AtomicU32 = AtomicU32::new(0);
 static DRIVERS_ENABLED: AtomicBool = AtomicBool::new(false);
+/// One bit per axis whose zero is where homing put it. Cleared with the
+/// outputs, as nothing holds an axis in place after that.
+static HOMED: AtomicU32 = AtomicU32::new(0);
 static HOMING_FIRED: AtomicBool = AtomicBool::new(false);
 static TRIPPING: AtomicBool = AtomicBool::new(false);
 static SUPERVISOR_WAKER: AtomicWaker = AtomicWaker::new();
@@ -53,6 +56,22 @@ pub(crate) fn latch(fault: Fault) {
         log::push_fmt(format_args!("fault latched: {}", fault.name()));
     }
     EVENT_WAKER.wake();
+}
+
+pub(crate) fn drivers_enabled() -> bool {
+    DRIVERS_ENABLED.load(Ordering::Acquire)
+}
+
+pub(crate) fn homed() -> AxisMask {
+    HOMED.load(Ordering::Acquire) as AxisMask
+}
+
+pub(crate) fn set_homed(axis: usize, homed: bool) {
+    if homed {
+        HOMED.fetch_or(1 << axis, Ordering::AcqRel);
+    } else {
+        HOMED.fetch_and(!(1 << axis), Ordering::AcqRel);
+    }
 }
 
 pub(crate) fn clear_latch() {
@@ -117,6 +136,12 @@ pub fn endstops_triggered() -> u8 {
     })
 }
 
+/// The triggered limit that a move of `delta` steps would push further into.
+pub(crate) fn limit_against(delta: &[i64; AXES]) -> Option<usize> {
+    let endstops = installed()?;
+    endstop::limit_against(&endstops.config, endstop_levels(), delta)
+}
+
 struct Hardware {
     watchdog: stepper::Watchdog,
     drv_en: Output<'static>,
@@ -127,14 +152,34 @@ struct Hardware {
     trigger: Option<HomingTrigger>,
     ignored_diag: Option<usize>,
     watchers: usize,
+    idle_off: Option<Duration>,
+    /// When the outputs came on or a motor was last seen turning.
+    active_at: Instant,
+    seen_move: u32,
 }
 
 impl Hardware {
     fn disable(&mut self) {
         self.drv_en.set_low();
         DRIVERS_ENABLED.store(false, Ordering::Release);
+        HOMED.store(0, Ordering::Release);
         self.supply.reset();
         self.watchdog.disable();
+    }
+
+    /// Switches the outputs off once nothing has moved for `idle_off`.
+    fn rest_when_idle(&mut self) {
+        let Some(idle_off) = self.idle_off else {
+            return;
+        };
+        let (turning, moves) = stepper::activity();
+        if turning || moves != self.seen_move {
+            self.seen_move = moves;
+            self.active_at = Instant::now();
+        } else if self.drv_en.is_set_high() && self.active_at.elapsed() >= idle_off {
+            self.disable();
+            log::push_fmt(format_args!("idle: motors off"));
+        }
     }
 }
 
@@ -260,6 +305,7 @@ pub(crate) async fn supervise() {
         if let PollOutcome::Tripped(fault) = poll_once() {
             trip_fault(fault).await;
         }
+        with_hw(Hardware::rest_when_idle);
         Timer::after(POLL_INTERVAL).await;
     }
 }
@@ -289,6 +335,7 @@ impl FaultSupervisor {
         endstops: [Input<'static>; ENDSTOPS],
         config: [EndstopConfig; ENDSTOPS],
         vmon: Vmon,
+        idle_off: Option<Duration>,
     ) -> Self {
         watchdog.set_timeout(MwdtStage::Stage0, esp_hal::time::Duration::from_secs(5));
         #[cfg(feature = "virtual-hardware")]
@@ -300,6 +347,7 @@ impl FaultSupervisor {
         }));
         LATCHED.store(0, Ordering::Release);
         DRIVERS_ENABLED.store(false, Ordering::Release);
+        HOMED.store(0, Ordering::Release);
         HOMING_FIRED.store(false, Ordering::Release);
         TRIPPING.store(false, Ordering::Release);
         ENDSTOPS_INSTALLED.store(installed, Ordering::Release);
@@ -316,6 +364,9 @@ impl FaultSupervisor {
                 trigger: None,
                 ignored_diag: None,
                 watchers: 0,
+                idle_off,
+                active_at: Instant::now(),
+                seen_move: 0,
             });
         }
         Self { _core: PhantomData }
@@ -327,7 +378,7 @@ impl FaultSupervisor {
     }
 
     pub fn drivers_enabled(&self) -> bool {
-        DRIVERS_ENABLED.load(Ordering::Acquire)
+        drivers_enabled()
     }
 
     /// Arms the watchdog and wakes the background supervisor task: from here
@@ -339,6 +390,7 @@ impl FaultSupervisor {
             hw.bank.reset();
             hw.watchdog.enable();
             hw.watchdog.feed();
+            hw.active_at = Instant::now();
             hw.drv_en.set_high();
             DRIVERS_ENABLED.store(true, Ordering::Release);
         });
@@ -379,8 +431,7 @@ impl FaultSupervisor {
 
     /// `clear`, for an axis parked on its limit: the limits triggered now no
     /// longer refuse it, and none of them faults again until it has released
-    /// once. Nothing stops a move further into the limit meanwhile, so move
-    /// away from it, slowly.
+    /// once. Meanwhile only moves away from the limit are accepted.
     pub fn clear_to_back_off(&mut self, motion: &mut Motion) -> bool {
         self.clear_except(motion, true)
     }
@@ -392,7 +443,7 @@ impl FaultSupervisor {
                 return true;
             }
             // Refusing on a reference would strand a machine parked on its datum.
-            let limits = endstops_triggered() & hw.bank.role_mask(EndstopRole::Limit);
+            let limits = endstops_triggered() & hw.bank.limits();
             if hw.drv_en.is_set_high()
                 || hw.diag.iter().any(Input::is_high)
                 || (limits != 0 && !back_off)

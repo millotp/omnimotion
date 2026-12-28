@@ -16,5 +16,6 @@ pub fn boot_on_second_core(rtos: Rtos, init: impl FnOnce(Spawner) + Send + 'stat
     let _ = rtos;
     let spawner = omnimotion_sim::exec::new_core();
     spawner.spawn(crate::motion::supervisor::supervise().expect("fault supervisor spawned once"));
+    spawner.spawn(crate::diag::watchdog::beat().expect("beat task spawned once"));
     init(spawner);
 }

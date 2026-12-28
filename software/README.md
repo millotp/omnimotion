@@ -51,6 +51,7 @@ Config {
         max_velocity: 60.0,
         max_acceleration: 600.0,
         min_velocity: 2.0,
+        travel: Some(Travel { min: 0.0, max: 200.0 }), // None turns without end
     }; AXES],
     drivers: [DriverConfig {
         run_current_ma: 700.0,
@@ -94,7 +95,7 @@ pins and calls it. Both are organised by the same four concerns:
 | --- | --- | --- |
 | `motion/` planner, engine, units, homing, abort, stall | `motion/` `Motion`, stepper, homing, stall, supervisor | Moving the axes and stopping them |
 | `machine/` lifecycle, control, fault, persistence, log | `control`, `storage/` NVS, persistence, flash lock | Job state, commands and what survives a reboot |
-| `devices/` tmc2209, endstop, power, inventory, check | `diag/` inventory, check, health, log; `pins` | The parts on the board |
+| `devices/` tmc2209, endstop, power, inventory, check | `diag/` inventory, check, health, log, panic, watchdog; `pins` | The parts on the board |
 | `net/` http, ota | `net/` WiFi, http, the update endpoint, OTA slots | Talking to the board and updating it |
 
 `omnimotion-board`'s root holds the entry points: `board` (`Board`, `Config`),
@@ -215,12 +216,18 @@ until the application calls `set_on` again, which returns false while a fault
 is latched. Await `board.faults.wait_for_fault()` beside a motion
 future to react to one.
 
+With `Config::idle_off` set, the supervisor also drops `DRV_EN` once nothing has
+moved for that long, so motors left on do not cook. It is `None` by default,
+as an axis that would fall must stay held. A move asked for with the outputs off
+returns `MotionError::DriversDisabled`; `board.enable()` turns them back on.
+
 `Config::endstops` takes one `EndstopConfig` per connector (J11–J16). A switch
-needs three agreeing samples, a hall sensor one. A `Limit` endstop latches
-`Fault::Endstop`; a `Reference` is a datum the machine drives into on purpose,
+needs three agreeing samples, a hall sensor one. A `Limit`
+endstop (`EndstopConfig::switch_limit(axis, TravelEnd::Max)`) stands at one end of
+an axis and latches `Fault::Endstop`; a `Reference` is a datum the machine drives into on purpose,
 which homing and rotary index sensors need. An axis parked on its limit is freed with
-`board.faults.clear_to_back_off`: that limit stops counting until its switch has
-released once, so move away from it, slowly.
+`board.faults.clear_to_back_off`: that limit stops faulting until its switch has
+released once, and meanwhile a move further into it returns `MotionError::OnLimit`.
 `supervisor::endstops_triggered()` reads them from any core, and `motion::sample_endstops` samples them from the
 step ISR during a move.
 
@@ -228,6 +235,14 @@ step ISR during a move.
 (sensorless, pushing into the frame) or `HomingSensor::Endstop`. The axis backs
 off the stop and zeroes at the backoff point. StallGuard reconfigures the
 driver for the pass and puts it back; an endstop pass homes at running current.
+
+`motion.homed(axis)` is true from a successful `home` until the outputs go off,
+`motion.zero` moves the origin or another homing starts. A hard abort keeps it,
+though a heavy load may have slipped: home again after one. An axis with a
+`travel` refuses absolute targets until it is homed (`MotionError::NotHomed`);
+from then on a move past either end returns `MotionError::OutOfTravel` and a `jog`
+stops at the end. Relative moves of an axis that is not homed are not checked.
+
 `board.stall_move` and `omnimotion::motion::stall` measure where a motor gives
 up, by watching `SG_RESULT` through rising speeds or accelerations.
 
@@ -256,7 +271,11 @@ outside its reach and stay on the hardware bring-up list. The judgement lives in
 `omnimotion::devices::check` and is tested on the host.
 
 `diag::log` keeps the newest 4 KB of console lines in RTC memory that survives
-a panic or watchdog reset.
+a panic or watchdog reset. The crate brings the panic handler, so an application
+must not have one: it logs the place, the message and the return addresses (for
+`addr2line`), prints them and resets. To turn a hang of either core into a reset
+too, spawn `diag::watchdog::run(rwdt)` on the application's core once its start-up is
+done; the chip resets after 10 s without a sign of life.
 
 ## Status pixel
 
@@ -349,6 +368,7 @@ on that line. Upgrade them as a set.
 | `esp-radio` 0.18, `embassy-net` | WiFi, TCP/IP and DHCP. |
 | `esp-nvs`, `esp-storage`, `embedded-storage` | NVS in pure Rust over the flash driver, and explicit sector erases for images. |
 | `esp-bootloader-esp-idf` | Partition table, otadata and the app descriptor. Its `OtaUpdater` is not used: with blank otadata it can target the running slot. |
+| `esp-backtrace`, `esp-println` | The return addresses and the console output of the panic handler. |
 | `esp-alloc` | `esp-nvs` and esp-radio allocate. |
 | `tmc2209` 0.3 | `no_std` register map, CRC and datagrams. |
 | `atomic-waker` | Lock-free waker for the step ISR; embassy's takes the global critical section. |

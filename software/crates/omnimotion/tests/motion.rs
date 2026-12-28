@@ -1,7 +1,7 @@
 use omnimotion::{
     group_limits, steps_per_mm, AbortGenerations, AbortTicket, AxisConfig, EngineError, Limits,
     LimitsError, MoveStart, PlanError, Planner, RotaryError, RotaryPeriod, Segment, StepEngine,
-    UnitError, AXES, TICK_HZ,
+    Travel, UnitError, AXES, TICK_HZ,
 };
 use std::collections::VecDeque;
 use std::sync::{Arc, Barrier};
@@ -336,6 +336,7 @@ fn axis_config_converts_between_units_and_steps() {
         max_velocity: 100.0,
         max_acceleration: 1_000.0,
         min_velocity: 2.5,
+        travel: None,
     };
 
     assert_eq!(axis.steps_per_unit, 80.0);
@@ -355,6 +356,7 @@ fn group_limits_are_set_by_the_most_constrained_axis() {
         max_velocity: 100.0,
         max_acceleration: 1_000.0,
         min_velocity: 2.5,
+        travel: None,
     };
     let slow = AxisConfig {
         max_velocity: 25.0,
@@ -439,6 +441,7 @@ fn invalid_unit_conversions_are_rejected() {
         max_velocity: 1.0,
         max_acceleration: 1.0,
         min_velocity: 1.0,
+        travel: None,
     };
     assert_eq!(
         invalid.steps(1.0),
@@ -685,6 +688,7 @@ fn a_homing_pass_converts_to_steps_and_refuses_what_cannot_run() {
         max_velocity: 100.0,
         max_acceleration: 1_000.0,
         min_velocity: 2.5,
+        travel: None,
     };
     let config = HomingConfig {
         sensor: HomingSensor::Endstop { endstop: 0 },
@@ -723,5 +727,54 @@ fn a_homing_pass_converts_to_steps_and_refuses_what_cannot_run() {
         },
     ] {
         assert!(bad.steps(&axis).is_none());
+    }
+}
+
+#[test]
+fn targets_stop_at_the_ends_of_the_travel() {
+    let free = AxisConfig {
+        steps_per_unit: 80.0,
+        max_velocity: 100.0,
+        max_acceleration: 1_000.0,
+        min_velocity: 2.5,
+        travel: None,
+    };
+    assert_eq!(free.limit_target(0, i64::MAX), Ok(i64::MAX));
+
+    let railed = AxisConfig {
+        travel: Some(Travel {
+            min: -1.0,
+            max: 10.0,
+        }),
+        ..free
+    };
+    for (from, target, end) in [
+        (0, 800, 800),
+        (0, 801, 800),
+        (0, -80, -80),
+        (0, -81, -80),
+        // Already past an end: back in is free, further out goes nowhere.
+        (900, 850, 850),
+        (900, 1_000, 900),
+        (900, -500, -80),
+        (-200, -300, -200),
+        (-200, -100, -100),
+    ] {
+        assert_eq!(
+            railed.limit_target(from, target),
+            Ok(end),
+            "{from} {target}"
+        );
+    }
+
+    for (min, max, error) in [
+        (1.0, 1.0, LimitsError::MinimumExceedsMaximum),
+        (0.0, f32::NAN, LimitsError::NonFinite),
+    ] {
+        let bad = AxisConfig {
+            travel: Some(Travel { min, max }),
+            ..free
+        };
+        assert_eq!(bad.validate(), Err(UnitError::InvalidLimits(error)));
     }
 }

@@ -50,14 +50,18 @@ fn start_scheduler(rtos: Rtos) -> SecondCore {
     }
 }
 
+fn spawn_supervision(spawner: Spawner) {
+    spawner.spawn(crate::motion::supervisor::supervise().expect("fault supervisor spawned once"));
+    spawner.spawn(crate::diag::watchdog::beat().expect("beat task spawned once"));
+}
+
 /// Runs the board's executor on the calling core and never returns. The step
 /// ISR, the queue refill and the application all share that core.
 pub fn boot(rtos: Rtos, init: impl FnOnce(Spawner)) -> ! {
     let _ = start_scheduler(rtos);
     static EXECUTOR: StaticCell<Executor> = StaticCell::new();
     EXECUTOR.init(Executor::new()).run(|spawner| {
-        spawner
-            .spawn(crate::motion::supervisor::supervise().expect("fault supervisor spawned once"));
+        spawn_supervision(spawner);
         init(spawner);
     })
 }
@@ -87,9 +91,7 @@ pub fn boot_on_second_core(rtos: Rtos, init: impl FnOnce(Spawner) + Send + 'stat
             esp_rtos::CurrentThreadHandle::get().set_priority(BOARD_CORE_PRIORITY);
             static EXECUTOR: StaticCell<Executor> = StaticCell::new();
             EXECUTOR.init(Executor::new()).run(|spawner| {
-                spawner.spawn(
-                    crate::motion::supervisor::supervise().expect("fault supervisor spawned once"),
-                );
+                spawn_supervision(spawner);
                 init(spawner);
             })
         },

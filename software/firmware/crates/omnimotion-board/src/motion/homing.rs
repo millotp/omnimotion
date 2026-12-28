@@ -9,7 +9,7 @@ pub use omnimotion::motion::homing::{Homed, HomingConfig, HomingSensor};
 use omnimotion::{Limits, AXES};
 
 use crate::motion::stepper;
-use crate::motion::supervisor::{Fault, FaultSupervisor, HomingTrigger};
+use crate::motion::supervisor::{self, Fault, FaultSupervisor, HomingTrigger};
 use crate::motion::{Motion, MotionError, Outcome};
 use crate::{Board, TmcDriver, TmcError};
 
@@ -78,12 +78,14 @@ async fn arm_stallguard(
 impl Board {
     /// Homes `axis`, with its driver configured as `enable` left it. An axis
     /// that starts on its reference first steps off it, against the travel
-    /// (see [`HomingConfig::step_off`]).
+    /// (see [`HomingConfig::step_off`]). Unless it returns `Found`, the axis is
+    /// left not homed, even if it was before.
     pub async fn home(&mut self, axis: usize, config: &HomingConfig) -> Result<Homed, HomingError> {
         let run_config = self
             .driver_config(axis)
             .ok_or(HomingError::InvalidConfiguration)?;
         let origin = self.motion.origin()[axis];
+        supervisor::set_homed(axis, false);
         if let HomingSensor::Endstop { endstop } = config.sensor {
             step_off(&mut self.motion, &mut self.faults, axis, endstop, config).await?;
         }
@@ -103,6 +105,7 @@ impl Board {
                 return Ok(Homed::NotFound);
             }
         }
+        supervisor::set_homed(axis, true);
         Ok(Homed::Found {
             shift: motion.origin()[axis] - origin,
         })

@@ -39,6 +39,10 @@ pub struct Config {
     pub endstops: [EndstopConfig; ENDSTOPS],
     /// Applied to each axis's driver every time the outputs come on.
     pub drivers: [DriverConfig; AXES],
+    /// Switches the outputs off once nothing has moved for this long. All the
+    /// axes lose their hold and their homing. `None`, the default, holds them
+    /// for ever: an axis that would fall needs it.
+    pub idle_off: Option<Duration>,
 }
 
 impl Default for Config {
@@ -49,9 +53,11 @@ impl Default for Config {
                 max_velocity: 60.0,
                 max_acceleration: 600.0,
                 min_velocity: 2.0,
+                travel: None,
             }; AXES],
             endstops: [EndstopConfig::UNUSED; ENDSTOPS],
             drivers: [DriverConfig::default(); AXES],
+            idle_off: None,
         }
     }
 }
@@ -305,6 +311,7 @@ impl Board {
                 peripherals.endstops.map(|pin| Input::new(pin, pulled_up)),
                 config.endstops,
                 vmon,
+                config.idle_off,
             ),
             out1,
             out2,
