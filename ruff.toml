@@ -1,0 +1,3 @@
+[lint]
+# Prose strings in lists are wrapped over several lines on purpose.
+ignore = ["ISC004"]

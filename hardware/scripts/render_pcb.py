@@ -93,7 +93,9 @@ def parse_args():
     )
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("images", help="write the top and angle JPEGs to generated/")
-    export = commands.add_parser("models", help="export the board as STEP, and GLB with --glb")
+    export = commands.add_parser(
+        "models", help="export the board as STEP, and GLB with --glb"
+    )
     export.add_argument("step", help="where to write the STEP file")
     export.add_argument("--glb", help="where to write a GLB file too")
     return parser.parse_args()

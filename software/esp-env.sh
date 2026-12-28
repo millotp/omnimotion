@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # Sourced by the firmware tasks of mise.toml: Espressif's toolchain, and the build variables of .env at the repo root
 # (OMNIMOTION_WIFI_SSID, OMNIMOTION_WIFI_PASSWORD, OMNIMOTION_OTA_TOKEN).
 if [[ ! -f "$HOME/export-esp.sh" ]]; then

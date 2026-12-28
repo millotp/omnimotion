@@ -59,7 +59,9 @@ def tweak_dsn(src, dst):
         (r"/5V_BUCK$", "Buck5V", 300),
     ]
     MOVE = {}
-    for m in re.finditer(r'^    \(net ("[^"]*"|\S+)\n      \(pins', text, flags=re.M):
+    for m in re.finditer(
+        r'^    \(net ("[^"]*"|\S+)\n      \(pins', text, flags=re.MULTILINE
+    ):
         for pattern, cls, width in WIDTHS:
             if re.search(pattern, m.group(1).strip('"')):
                 MOVE[m.group(1)] = (cls, width)
@@ -120,7 +122,9 @@ def tweak_dsn(src, dst):
             name = m.group(1).strip('"')
             return m.group(0) if keep_net.search(name) else ""
 
-        text = re.sub(r'    \(net ("[^"]*"|\S+)\n      \(pins [^)]*\)\n    \)\n', drop_net, text)
+        text = re.sub(
+            r'    \(net ("[^"]*"|\S+)\n      \(pins [^)]*\)\n    \)\n', drop_net, text
+        )
     with open(dst, "w") as f:
         f.write(text)
     print("wrote", dst)
@@ -795,7 +799,11 @@ def k_finish(args):
             if p.GetNetCode() == net and p.HitTest(pos)
         ]
         # test pads carry no paste, so a via there wicks nothing away
-        if not [p for p, _ in hosts if not p.GetParentFootprint().GetReference().startswith("TP")]:
+        if not [
+            p
+            for p, _ in hosts
+            if not p.GetParentFootprint().GetReference().startswith("TP")
+        ]:
             continue
         L = near(x0, y0)
         # layers the via joins by track; the host pads' layers need a bridge too
@@ -1541,7 +1549,10 @@ def route(board, out, passes):
     # a stuck run looks like a slow one: log as it goes, and stop it after ROUTE_TIMEOUT s
     timeout = float(os.environ.get("ROUTE_TIMEOUT", "1200"))
     timer = __import__("threading").Timer(
-        timeout, lambda: subprocess.run(["docker", "kill", name], capture_output=True)
+        timeout,
+        lambda: subprocess.run(
+            ["docker", "kill", name], check=False, capture_output=True
+        ),
     )
     timer.start()
     with open(os.path.join(CACHE, "freerouting.log"), "w") as log:
@@ -1556,12 +1567,18 @@ def route(board, out, passes):
                 print(line.strip(), flush=True)
     timer.cancel()
     if p.wait():
-        sys.exit(f"Freerouting stopped (exit {p.returncode}); see tools/cache/freerouting.log")
+        sys.exit(
+            f"Freerouting stopped (exit {p.returncode}); see tools/cache/freerouting.log"
+        )
     # the zone fill on import needs the project's net classes and custom rules
     shutil.copy(board, os.path.join(CACHE, "route_import.kicad_pcb"))
     for ext in ("kicad_pro", "kicad_dru"):
-        shutil.copy(f"kicad/omnimotion.{ext}", os.path.join(CACHE, "route_import." + ext))
-    in_kicad("import", ["tools/cache/route_import.kicad_pcb", "tools/cache/route.ses", out])
+        shutil.copy(
+            f"kicad/omnimotion.{ext}", os.path.join(CACHE, "route_import." + ext)
+        )
+    in_kicad(
+        "import", ["tools/cache/route_import.kicad_pcb", "tools/cache/route.ses", out]
+    )
 
 
 KICAD = {

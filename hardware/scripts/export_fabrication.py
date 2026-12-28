@@ -45,7 +45,10 @@ def main():
             "kibot -c omnimotion.kibot.yaml -b omnimotion.kicad_pcb"
             " -e omnimotion.kicad_sch -d /tmp/out",
         ],
-        {f"/tmp/out/JLCPCB/{src}": os.path.join(output, dst) for src, dst in FILES.items()},
+        {
+            f"/tmp/out/JLCPCB/{src}": os.path.join(output, dst)
+            for src, dst in FILES.items()
+        },
         image=kicadlib.KIBOT_IMAGE,
     )
 
