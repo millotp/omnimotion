@@ -1,0 +1,5 @@
+# Cargo in this directory uses the esp channel from rust-toolchain.toml.
+# The repo root's Rust tool sets RUSTUP_TOOLCHAIN, which outranks that file.
+
+[env]
+RUSTUP_TOOLCHAIN = "esp"

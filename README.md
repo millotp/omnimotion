@@ -31,6 +31,15 @@ It has six endstop inputs, two low-side switched outputs, one analogue input, IÂ
 | Run the motion tests on a computer, without a board | [`software/README.md`](software/README.md#workspaces) |
 | Flash a board without its USB-C port | [`usb-serial-bridge`](software/firmware/crates/usb-serial-bridge/README.md) |
 
+[mise](https://mise.jdx.dev) installs the tools and runs the commands, from anywhere in the repository:
+
+```bash
+mise install && mise run setup    # the tools, then Espressif's toolchain
+mise run check                    # lint, tests, and schematic against BOM and PCB
+mise run firmware:flash -- jog    # build an example and flash it over USB
+mise tasks                        # the rest
+```
+
 ## Status
 
 The schematic, the bill of materials and the PCB describe the same parts and

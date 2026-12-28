@@ -1,0 +1,99 @@
+# Tools and commands for Omnimotion: `mise tasks` lists them, `mise run <name>` runs one from anywhere in the repo.
+# The firmware tasks need Espressif's toolchain (mise run setup) and the OMNIMOTION_* variables, from .env here; the KiCad ones need Docker (colima start).
+
+[tools]
+rust = { version = "stable", components = ["clippy", "rustfmt"] }
+python = "3.12"
+"github:esp-rs/espup" = "0.19.0"
+"github:esp-rs/espflash" = "4.7.0"
+
+[tasks.setup]
+description = "Install Espressif's Rust toolchain and ~/export-esp.sh, unless they are there"
+run = '[ -f "$HOME/export-esp.sh" ] || espup install'
+
+[tasks.test]
+description = "Motion core and simulator tests, on this computer"
+run = [
+  "cargo +stable test --manifest-path software/Cargo.toml",
+  "cargo +stable test --manifest-path software/sim/Cargo.toml",
+]
+
+[tasks.lint]
+description = "Clippy on the motion core and the simulator"
+run = [
+  "cargo +stable clippy --manifest-path software/Cargo.toml --all-targets",
+  "cargo +stable clippy --manifest-path software/sim/Cargo.toml --all-targets",
+]
+
+[tasks.check]
+description = "Everything that needs no board: lint, tests, schematic against BOM and PCB"
+depends = ["lint", "test", "hardware:check"]
+
+[tasks."firmware:build"]
+description = "Build the board crate; an example goes after --: mise run firmware:build -- jog"
+alias = "build"
+dir = "software/firmware"
+run = """
+#!/usr/bin/env bash
+set -euo pipefail
+source ../esp-env.sh
+cargo build --release ${1:+--example "$1"}
+"""
+
+[tasks."firmware:flash"]
+description = "Build an example, flash it over USB and open the monitor: mise run firmware:flash -- jog"
+raw = true
+dir = "software/firmware"
+run = """
+#!/usr/bin/env bash
+set -euo pipefail
+source ../esp-env.sh
+cargo run --release --example "${1:?which example? check, jog, home, control_plane or ota}"
+"""
+
+[tasks."firmware:ota"]
+description = "Build the ota example and send it over WiFi: mise run firmware:ota -- 192.168.1.42"
+dir = "software/firmware"
+run = """
+#!/usr/bin/env bash
+set -euo pipefail
+address="${1:?the board's address goes after --}"
+source ../esp-env.sh
+cargo build --release --example ota
+python3 tools/ota.py target/xtensa-esp32s3-none-elf/release/examples/ota "$address"
+"""
+
+[tasks."hardware:check"]
+description = "Schematic, BOM and PCB must agree"
+dir = "hardware"
+run = "python3 scripts/check_kicad.py"
+
+[tasks."hardware:docs"]
+description = "Rebuild the BOM, the assembly guide and the footprint sheet"
+dir = "hardware"
+run = [
+  "python3 scripts/gen_bom.py",
+  "python3 scripts/gen_assembly_guide.py",
+  "python3 scripts/gen_footprint_sheet.py",
+]
+
+[tasks."hardware:render"]
+description = "Render the pictures of the board (Docker)"
+dir = "hardware"
+run = "python3 scripts/render_pcb.py images"
+
+[tasks."hardware:fab"]
+description = "JLCPCB order files in hardware/build/jlcpcb (Docker)"
+dir = "hardware"
+run = "python3 scripts/export_fabrication.py build/jlcpcb"
+
+[tasks."hardware:pcb"]
+description = "Board tools: mise run hardware:pcb -- drc kicad/omnimotion.kicad_pcb; -- --help lists them"
+dir = "hardware"
+run = "python3 tools/pcb.py"
+
+[tasks."hardware:gui"]
+description = "KiCad in the browser, http://localhost:6080 (Docker)"
+raw = true
+dir = "hardware"
+run = "tools/kicad_gui.sh"

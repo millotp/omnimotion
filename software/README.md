@@ -78,7 +78,7 @@ Nothing in `software/` depends on `esp-hal`, so the motion logic is tested
 without the cross toolchain, board or motors:
 
 ```bash
-cd software && cargo test
+mise run test
 ```
 
 The step engine is driven tick by tick to assert exact arrival and that no axis
@@ -108,15 +108,16 @@ If you want to change the code, the coding guidelines it follows are in
 The ESP32-S3 is Xtensa, so it needs Espressif's Rust fork. No nightly required.
 
 ```bash
-cargo install espup --locked
-espup install                 # installs the "esp" toolchain
-. ~/export-esp.sh             # add to your shell profile
-cargo install espflash --locked
+mise install                     # espup and espflash, among others
+mise run setup                   # installs the "esp" toolchain and ~/export-esp.sh
 
-cd software/firmware
-cargo build --release
-cargo run --release --example jog    # flashes and opens a monitor
+mise run firmware:build -- jog
+mise run firmware:flash -- jog   # flashes and opens a monitor
 ```
+
+Every build needs the three `OMNIMOTION_*` variables of
+[WiFi and over-the-air updates](#wifi-and-over-the-air-updates), exported or in `.env`
+at the repository root. To call `cargo` yourself, source `~/export-esp.sh` first.
 
 To flash without using the board's USB-C port, go through a second ESP32-S3
 board with the [USB serial bridge](firmware/crates/usb-serial-bridge/README.md).
@@ -315,9 +316,8 @@ export OMNIMOTION_WIFI_SSID='network'
 export OMNIMOTION_WIFI_PASSWORD='password'
 export OMNIMOTION_OTA_TOKEN='change-me'
 
-cargo run --release --example ota        # first time: over USB
-cargo build --release --example ota      # every time after that
-python3 tools/ota.py target/xtensa-esp32s3-none-elf/release/examples/ota 192.168.1.42
+mise run firmware:flash -- ota           # first time: over USB
+mise run firmware:ota -- 192.168.1.42    # every time after that
 ```
 
 The build fails if the network name or token is unset, so an image that could
