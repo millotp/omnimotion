@@ -1,14 +1,17 @@
 # Working on the Omnimotion hardware
 
-One command works on the board: `python3 tools/pcb.py`, run from `hardware/`.
+Each board is a folder of `boards/`; everything else is shared, and takes its name.
+[`README.md`](README.md) lists the folders and the commands.
+
+One command works on a board: `python3 tools/pcb.py <board>`, run from `hardware/`.
 `python3 tools/pcb.py --help` lists the commands. KiCad work runs that same file
 inside the `kicad/kicad:10.0` image. Freerouting 2.6.0 is downloaded on first
 use into `tools/cache/`, which is git-ignored and also holds the files the
 commands pass to each other.
 
-- [`kicad/README.md`](kicad/README.md): KiCad in Docker, the `pcbnew` API notes,
+- [`KICAD.md`](KICAD.md): KiCad in Docker, the `pcbnew` API notes,
   preparing a DSN for Freerouting, and the checklist before committing a board.
-- [`DESIGN_NOTES.md`](DESIGN_NOTES.md): the layout rules (stackup, zoning, trace
+- [`DESIGN_NOTES.md`](boards/omnimotion/DESIGN_NOTES.md): the layout rules (stackup, zoning, trace
   widths).
 - [`scripts/`](scripts/): the generators. `check_kicad.py` must exit 0,
   `render_pcb.py` regenerates the renders, `export_fabrication.py` writes the
@@ -21,7 +24,7 @@ commands pass to each other.
 - `build/` is git-ignored and holds only generated caches: the 3D models
   (`scripts/render_pcb.py`), the downloaded footprints
   (`scripts/gen_footprint_sheet.py`) and fabrication exports. Don't put scripts there.
-- Work on copies of the board. Copy a board over `kicad/omnimotion.kicad_pcb`
+- Work on copies of the board. Copy a board over `boards/<board>/<board>.kicad_pcb`
   only when asked, and only after DRC reports 0 errors and 0 unconnected items
   and `python3 scripts/check_kicad.py` exits 0.
 - Don't change the schematic as part of a board change, and don't touch
@@ -41,11 +44,11 @@ commands pass to each other.
 - KiCad rotates counter-clockwise with y pointing down, so a 90° footprint maps
   a local point (x, y) to (y, −x). The other sign mirrors a pin header, whose
   origin is pin 1.
-- Pack the ESP32 module (U7) by its pad box. Its courtyard includes the antenna
+- Pack the ESP32 module by its pad box. Its courtyard includes the antenna
   keep-out, which hangs off the board.
 - The TMC2209 phase pins run B2, B1, A1, A2 left to right. The motor header
   needs pin 1 on the right, so only A1 and A2 cross.
-- Edges: the three motor headers on the top edge, every Phoenix terminal on
+- Edges, on `omnimotion`: the three motor headers on the top edge, every Phoenix terminal on
   the left edge except J2, which stays beside the barrel jack. The endstop
   headers (J11–J17) form one aligned row in the middle of the board, each with
   its series resistor beneath it, and keep a 3 mm strip from the motor cans
@@ -58,7 +61,7 @@ commands pass to each other.
 - The board is reflowed on a hot plate, not hand-soldered: orient passives for
   the shortest connection, with no extra clearance past their pads.
 - pcbnew fills zones with the rules of the `.kicad_pro`/`.kicad_dru` beside the
-  board it loaded. Copy both from `kicad/` next to a cache board before a script
+  board it loaded. Copy both from the board's folder next to a cache board before a script
   fills it, or the USB pair's 0.5 mm pour clearance is lost.
 - Run one Freerouting container at a time. A second shares the 4 Docker cores
   and halves the speed of both, and a tool call that reports a failure may

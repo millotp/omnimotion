@@ -69,36 +69,48 @@ python3 tools/ota.py target/xtensa-esp32s3-none-elf/release/examples/ota "$addre
 """
 
 [tasks."hardware:check"]
-description = "Schematic, BOM and PCB must agree"
+description = "Schematic, BOM and PCB must agree, on every board"
 dir = "hardware"
 run = "python3 scripts/check_kicad.py"
 
 [tasks."hardware:docs"]
-description = "Rebuild the BOM, the assembly guide and the footprint sheet"
+description = "Rebuild a board's BOM, footprint sheet and assembly guide: mise run hardware:docs -- omnimotion-lite"
 dir = "hardware"
-run = [
-  "python3 scripts/gen_bom.py",
-  "python3 scripts/gen_assembly_guide.py",
-  "python3 scripts/gen_footprint_sheet.py",
-]
+run = """
+#!/usr/bin/env bash
+set -euo pipefail
+board="${1:?which board? a folder of hardware/boards}"
+python3 scripts/gen_bom.py "$board"
+python3 scripts/gen_footprint_sheet.py "$board"
+python3 scripts/gen_assembly_guide.py "$board"
+"""
 
 [tasks."hardware:render"]
-description = "Render the pictures of the board (Docker)"
+description = "Render the pictures of a board (Docker): mise run hardware:render -- omnimotion-lite"
 dir = "hardware"
-run = "python3 scripts/render_pcb.py images"
+run = """
+#!/usr/bin/env bash
+set -euo pipefail
+python3 scripts/render_pcb.py "${1:?which board? a folder of hardware/boards}" images
+"""
 
 [tasks."hardware:fab"]
-description = "JLCPCB order files in hardware/build/jlcpcb (Docker)"
+description = "A board's JLCPCB order files, in hardware/build/jlcpcb (Docker): mise run hardware:fab -- omnimotion-lite"
 dir = "hardware"
-run = "python3 scripts/export_fabrication.py build/jlcpcb"
+run = """
+#!/usr/bin/env bash
+set -euo pipefail
+board="${1:?which board? a folder of hardware/boards}"
+python3 scripts/export_fabrication.py "$board" "build/jlcpcb/$board"
+"""
 
 [tasks."hardware:pcb"]
-description = "Board tools: mise run hardware:pcb -- drc kicad/omnimotion.kicad_pcb; -- --help lists them"
+description = "Board tools: mise run hardware:pcb -- omnimotion-lite drc; -- --help lists them"
 dir = "hardware"
 run = "python3 tools/pcb.py"
 
 [tasks."hardware:gui"]
-description = "KiCad in the browser, http://localhost:4600 (Docker)"
+description = "A board in KiCad in the browser, http://localhost:4600 (Docker): mise run hardware:gui -- omnimotion-lite"
 raw = true
 dir = "hardware"
 run = "tools/kicad_gui.sh"

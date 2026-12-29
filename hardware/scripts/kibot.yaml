@@ -23,16 +23,16 @@ filters:
     negative_bottom: false
     mirror_bottom: true
     rotations_and_offsets:
-      # TMC2209 U1-U3: the custom VQFN footprint is not in KiBot's table
+      # TMC2209: the custom VQFN footprint is not in KiBot's table
       - field: _field_lcsc_part
         regex: '^C2150710$'
         angle: 270
         offset_x: 0
         offset_y: 0
-      # ESP32-S3-WROOM-1 U7: JLCPCB's origin is the pad field centre, not the
+      # ESP32-S3-WROOM-1, N16R8 and N8: JLCPCB's origin is the pad field centre, not the
       # module outline centre
       - field: _field_lcsc_part
-        regex: '^C2913202$'
+        regex: '^(C2913202|C2913198)$'
         angle: 0
         offset_x: 0
         offset_y: 3.63

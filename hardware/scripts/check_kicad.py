@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""Check the KiCad project against the BOM and the PCB against the schematic.
+"""Check each board's schematic against its BOM and its PCB against the schematic.
 
-This reads the KiCad project read-only. Every schematic value must map to a
+This reads the KiCad projects read-only. Every schematic value must map to a
 BOM line and carry one of that line's footprints, and the PCB next to the
 schematic must carry the same parts, footprints and pad nets.
 
-Run:  python3 scripts/check_kicad.py [path/to/root.kicad_sch]
+Run:  python3 scripts/check_kicad.py [BOARD...]    (every board by default)
 Exits non-zero when anything differs.
 """
 
+import argparse
 import collections
 import os
 import sys
@@ -17,8 +18,8 @@ import gen_bom
 import kicadlib
 
 
-def compare(root):
-    parts, kc_nets, notes = kicadlib.schematic(root)
+def compare(board):
+    parts, kc_nets, notes = kicadlib.schematic(board.sch)
     kc_of = {pin: n for n, pins in kc_nets.items() for pin in pins}
     out = collections.defaultdict(list)
 
@@ -26,13 +27,13 @@ def compare(root):
     wrong_fp = collections.defaultdict(list)
     for ref in sorted(parts, key=gen_bom.split):
         value = parts[ref]["value"]
-        key = gen_bom.VALUE_MAP.get(gen_bom.split(ref)[0], {}).get(value)
+        key = board.bom.VALUES.get(gen_bom.split(ref)[0], {}).get(value)
         if not key:
             out["values with no BOM line"].append(f"{ref}: {value!r}")
             continue
         have = parts[ref]["footprint"]
-        if have not in gen_bom.footprints(key):
-            wrong_fp[have, " / ".join(gen_bom.footprints(key))].append(ref)
+        if have not in gen_bom.footprints(board, key):
+            wrong_fp[have, " / ".join(gen_bom.footprints(board, key))].append(ref)
     for (have, want), refs in wrong_fp.items():
         out["footprint differs from the BOM (KiCad / BOM)"].append(
             f"{' '.join(refs)}: {have} / {want}"
@@ -40,20 +41,19 @@ def compare(root):
     out["KiCad connectivity notes"] = notes
 
     # ------------------------------------------------- PCB vs schematic
-    board_path = os.path.splitext(root)[0] + ".kicad_pcb"
-    if os.path.exists(board_path):
-        board = kicadlib.pcb(board_path)
-        for ref in sorted(set(parts) - set(board)):
+    if os.path.exists(board.pcb):
+        placed = kicadlib.pcb(board.pcb)
+        for ref in sorted(set(parts) - set(placed)):
             out["on the schematic but not the PCB"].append(ref)
-        for ref in sorted(set(board) - set(parts)):
+        for ref in sorted(set(placed) - set(parts)):
             out["on the PCB but not the schematic"].append(ref)
-        for ref in sorted(set(parts) & set(board)):
-            if parts[ref]["footprint"] != board[ref][0]:
+        for ref in sorted(set(parts) & set(placed)):
+            if parts[ref]["footprint"] != placed[ref][0]:
                 out["PCB footprint differs from the schematic"].append(
-                    f"{ref}: schematic {parts[ref]['footprint']}, PCB {board[ref][0]}"
+                    f"{ref}: schematic {parts[ref]['footprint']}, PCB {placed[ref][0]}"
                 )
         pcb_nets = collections.defaultdict(set)
-        for ref, (_, pads) in board.items():
+        for ref, (_, pads) in placed.items():
             for pad, net in pads.items():
                 if net:
                     pcb_nets[net].add((ref, pad))
@@ -74,17 +74,22 @@ def compare(root):
 
 
 def main():
-    root = sys.argv[1] if len(sys.argv) > 1 else kicadlib.SCH
-    problems, n_parts, n_nets = compare(root)
-    print(f"{os.path.relpath(root, kicadlib.HW)}: {n_parts} parts, {n_nets} nets")
-    for title, items in problems.items():
-        print(f"\n{title} ({len(items)}):")
-        for it in items:
-            print("  " + it)
-    errors = set(problems) - {"KiCad connectivity notes"}
-    if not errors:
-        print("schematic, BOM and PCB agree")
-    sys.exit(1 if errors else 0)
+    parser = argparse.ArgumentParser(description="Check boards against their BOM.")
+    parser.add_argument("boards", nargs="*", type=kicadlib.Board, metavar="board")
+    boards = parser.parse_args().boards or map(kicadlib.Board, kicadlib.board_names())
+    failed = False
+    for board in boards:
+        problems, n_parts, n_nets = compare(board)
+        print(f"{board.name}: {n_parts} parts, {n_nets} nets")
+        for title, items in problems.items():
+            print(f"\n{title} ({len(items)}):")
+            for it in items:
+                print("  " + it)
+        if set(problems) - {"KiCad connectivity notes"}:
+            failed = True
+        else:
+            print("schematic, BOM and PCB agree")
+    sys.exit(failed)
 
 
 if __name__ == "__main__":

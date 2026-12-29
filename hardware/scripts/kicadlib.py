@@ -1,4 +1,4 @@
-"""Helpers shared by the hardware scripts: an s-expression parser, a
+"""Helpers shared by the hardware scripts: the boards, an s-expression parser, a
 schematic connectivity extractor, kicad-cli in Docker, and output writers.
 
 `schematic(root)` walks a hierarchical .kicad_sch project and returns every
@@ -8,20 +8,65 @@ when they coincide, and anything sitting on a wire joins that wire; local
 labels join within a sheet, global labels and power symbols join everywhere.
 """
 
+import argparse
+import importlib.util
 import math
 import os
 import re
 import shutil
 import subprocess
-import sys
 
 HW = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-KICAD = os.path.join(HW, "kicad")
-SCH = os.path.join(KICAD, "omnimotion.kicad_sch")
-PCB = os.path.join(KICAD, "omnimotion.kicad_pcb")
+BOARDS = os.path.join(HW, "boards")
+LIB = os.path.join(HW, "lib")
 IMAGE = "kicad/kicad:10.0"
 KIBOT_IMAGE = "ghcr.io/inti-cmnb/kicad10_auto:1.9.1"
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+
+
+def board_names():
+    return sorted(
+        d
+        for d in os.listdir(BOARDS)
+        if os.path.exists(os.path.join(BOARDS, d, "bom.py"))
+    )
+
+
+class Board:
+    """boards/<name>/: the KiCad project <name>.kicad_*, its data in bom.py and,
+    when it has an assembly guide, assembly.py."""
+
+    def __init__(self, name):
+        if name not in board_names():
+            raise argparse.ArgumentTypeError(
+                f"no board {name!r}, only {', '.join(board_names())}"
+            )
+        self.name = name
+        self.dir = os.path.join(BOARDS, name)
+        self.sch = os.path.join(self.dir, name + ".kicad_sch")
+        self.pcb = os.path.join(self.dir, name + ".kicad_pcb")
+        self.bom = self._data("bom")
+        self.assembly = self._data("assembly")
+
+    def _data(self, module):
+        path = os.path.join(self.dir, module + ".py")
+        if not os.path.exists(path):
+            return None
+        spec = importlib.util.spec_from_file_location(module, path)
+        data = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(data)
+        return data
+
+    def output(self, name):
+        """The path of a generated file."""
+        folder = os.path.join(self.dir, "generated")
+        os.makedirs(folder, exist_ok=True)
+        return os.path.join(folder, f"{self.name}_{name}")
+
+
+def add_board(parser):
+    parser.add_argument("board", type=Board, help=" or ".join(board_names()))
+
 
 TOKEN = re.compile(r'\s*(?:(\()|(\))|"((?:[^"\\]|\\.)*)"|([^\s()"]+))')
 
@@ -280,10 +325,10 @@ def schematic(root):
     return parts, nets, sorted(set(notes))
 
 
-def emit(path, text):
-    """Write a generated file or, with --check, only compare it."""
+def emit(path, text, check):
+    """Write a generated file or, with `check`, only compare it."""
     name = os.path.basename(path)
-    if "--check" in sys.argv[1:]:
+    if check:
         with open(path, encoding="utf-8", newline="") as f:
             if f.read() != text:
                 raise SystemExit(f"{name} is stale: rerun without --check")
@@ -294,11 +339,12 @@ def emit(path, text):
         print(f"wrote {name}")
 
 
-def write_html(html_path, pdf_path, text):
+def write_html(html_path, text):
     """Write the HTML, then print it to PDF with Chrome when one is installed."""
     with open(html_path, "w", encoding="utf-8") as f:
         f.write(text)
     print("wrote", os.path.relpath(html_path, HW))
+    pdf_path = os.path.splitext(html_path)[0] + ".pdf"
     chrome = CHROME if os.path.exists(CHROME) else shutil.which("chromium")
     if not chrome:
         print("no Chrome found: print the HTML from a browser instead")
@@ -338,10 +384,10 @@ def docker(*args, check=True):
     return subprocess.run(["docker", *args], check=check, **quiet)
 
 
-def kicad_cli(commands, outputs, mounts=(), env=(), image=IMAGE):
-    """Run shell `commands` in a KiCad 10 Docker image, with kicad/ copied to
-    /tmp/pcb and an empty /tmp/out, then copy each container path in `outputs`
-    to its host path. Bind-mounted output directories are not reliably
+def kicad_cli(board, commands, outputs, mounts=(), env=(), image=IMAGE):
+    """Run shell `commands` in a KiCad 10 Docker image, from a copy of the board's
+    folder with lib/ at the same relative path and an empty /tmp/out, then copy
+    each container path in `outputs` to its host path. Bind-mounted output directories are not reliably
     writable by the container's kicad user, hence the copy. The image is amd64
     only, so on Apple Silicon it runs under emulation."""
     if docker("image", "inspect", image, check=False).returncode != 0:
@@ -349,12 +395,15 @@ def kicad_cli(commands, outputs, mounts=(), env=(), image=IMAGE):
     container = (
         f"omnimotion-kicad-{os.getpid()}"  # per run, so two runs never kill each other
     )
-    options = ["-v", f"{KICAD}:/pcb:ro"]
+    folder = f"boards/{board.name}"
+    options = ["-v", f"{board.dir}:/src/{folder}:ro", "-v", f"{LIB}:/src/lib:ro"]
     for host, path in mounts:
         options += ["-v", f"{host}:{path}:ro"]
     for name, value in env:
         options += ["-e", f"{name}={value}"]
-    script = " && ".join(["cp -r /pcb /tmp/pcb", "mkdir -p /tmp/out", *commands])
+    script = " && ".join(
+        ["cp -r /src /tmp/hw", "mkdir -p /tmp/out", f"cd /tmp/hw/{folder}", *commands]
+    )
     docker("rm", "-f", container, check=False)
     try:
         docker(

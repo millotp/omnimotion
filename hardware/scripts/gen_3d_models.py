@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Build the 3D models the KiCad library does not have, from datasheet dimensions.
 
-Writes coloured STEP files to kicad/Omnimotion.3dshapes/, which the PCB names
-as ${KIPRJMOD}/Omnimotion.3dshapes/<name>.step. Each model sits on z = 0 at its
+Writes coloured STEP files to lib/Omnimotion.3dshapes/, which the PCBs name
+as ${KIPRJMOD}/../../lib/Omnimotion.3dshapes/<name>.step. Each model sits on z = 0 at its
 footprint origin, length along x like the footprint pads.
 
 - L_Bourns_SRP1265A: the fitted inductor as measured: body 12.75 x 12.75 mm,
@@ -22,7 +22,7 @@ import os
 import cadquery as cq
 
 HW = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT = os.path.join(HW, "kicad", "Omnimotion.3dshapes")
+OUT = os.path.join(HW, "lib", "Omnimotion.3dshapes")
 
 TIN = cq.Color(0.82, 0.82, 0.80)
 SILVER = cq.Color(0.88, 0.88, 0.90)

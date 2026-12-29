@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""Work on the Omnimotion board. Run from hardware/.
+"""Work on a board of boards/. Run from hardware/; paths are relative to it.
 
-    python3 tools/pcb.py <command> [args]
+    python3 tools/pcb.py <board> <command> [args]
 
 Commands that need KiCad run this same file inside the kicad/kicad:10.0 image.
 Freerouting 2.6.0 is downloaded on first use into tools/cache/, which is
 git-ignored and also holds the files the commands pass to each other.
 
-    drc <board>                     violations by type, then the unconnected count
-    route <board> <out> [passes]    route with Freerouting and refill the zones
+    drc [pcb]                       violations by type, then the unconnected count;
+                                    the board's own PCB by default
+    route <pcb> <out> [passes]      route with Freerouting and refill the zones
                                     (ROUTE_ONLY=<regex> routes only matching nets)
 
 After parts have moved, or after a fresh route:
@@ -19,10 +20,12 @@ After parts have moved, or after a fresh route:
     post <installed> <in> <out> [drc.json]
     widen <orig> <in> <out>            necked-down rails back to width
     relief <in> <out> [drc.json]       thermal spokes, solid where current flows
+                                       (SOLID in the board's bom.py)
     silk <in> <out> REF...             re-seat the reference labels of moved parts
     refill <in> <out>                  refill every zone, e.g. after holes move or go
 """
 
+import argparse
 import collections
 import json
 import math
@@ -36,6 +39,9 @@ import urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__))
 HW = os.path.dirname(HERE)
 CACHE = os.path.join(HERE, "cache")
+sys.path.insert(0, os.path.join(HW, "scripts"))
+import kicadlib
+
 FREEROUTING_URL = (
     "https://github.com/freerouting/freerouting/releases/download/"
     "v2.6.0/freerouting-cli-2.6.0-linux-arm64.tar.gz"
@@ -247,7 +253,7 @@ def k_place(args):
     def space(fp):
         """Footprint keep-clear box; the module's courtyard spans its antenna
         keep-out, which parts on either side may sit next to."""
-        if fp.GetReference() == "U7":
+        if "ESP32" in fp.GetFPIDAsString():
             return body(fp)
         return court(fp)
 
@@ -1210,28 +1216,8 @@ def k_widen(args):
 def k_relief(args):
     import pcbnew
 
-    sys.argv = ["k", *list(args)]
-    SOLID = {
-        "F1",
-        "D1",
-        "D2",
-        "D3",
-        "D4",
-        "C8",
-        "C16",
-        "C24",
-        "C25",
-        "C26",
-        "C36",
-        "C37",
-        "C38",
-        "C41",
-        "C42",
-        "C43",
-        "C44",
-        "C45",
-        "C46",
-    }
+    solid = kicadlib.Board(args[0]).bom.SOLID
+    sys.argv = ["k", *args[1:]]
     b = pcbnew.LoadBoard(sys.argv[1])
     GND = b.FindNet("GND").GetNetCode()
 
@@ -1252,7 +1238,7 @@ def k_relief(args):
         two = (
             len([p for p in f.Pads() if p.GetAttribute() == pcbnew.PAD_ATTRIB_SMD]) == 2
         )
-        if ref in SOLID or (not two and not ref.startswith(("J", "SW", "TP", "MH"))):
+        if ref in solid or (not two and not ref.startswith(("J", "SW", "TP", "MH"))):
             f.SetLocalZoneConnection(pcbnew.ZONE_CONNECTION_FULL)
             n += 1
     print("solid footprints:", n)
@@ -1459,7 +1445,7 @@ def freerouting():
     return exe
 
 
-def drc(board):
+def drc(board, pcb):
     os.makedirs(CACHE, exist_ok=True)
     run(
         [
@@ -1478,8 +1464,9 @@ def drc(board):
             "bash",
             "-c",
             (
-                f"cp '{board}' /tmp/b.kicad_pcb && cp kicad/omnimotion.kicad_pro /tmp/b.kicad_pro "
-                "&& cp kicad/omnimotion.kicad_dru /tmp/b.kicad_dru && "
+                f"cp '{pcb}' /tmp/b.kicad_pcb && "
+                f"cp boards/{board.name}/{board.name}.kicad_pro /tmp/b.kicad_pro && "
+                f"cp boards/{board.name}/{board.name}.kicad_dru /tmp/b.kicad_dru && "
                 "kicad-cli pcb drc --format json --severity-all -o /tmp/drc.json /tmp/b.kicad_pcb "
                 ">/dev/null && cp /tmp/drc.json tools/cache/drc.json"
             ),
@@ -1501,11 +1488,11 @@ def drc(board):
         sys.exit(1)
 
 
-def route(board, out, passes):
+def route(board, pcb, out, passes):
     os.makedirs(CACHE, exist_ok=True)
     # export from a copy with no project beside it, so every net starts in the
     # default class and tweak_dsn alone sets the routing widths
-    shutil.copy(board, os.path.join(CACHE, "route_export.kicad_pcb"))
+    shutil.copy(pcb, os.path.join(CACHE, "route_export.kicad_pcb"))
     in_kicad("export", ["tools/cache/route_export.kicad_pcb"])
     tweak_dsn(os.path.join(CACHE, "board.dsn"), os.path.join(CACHE, "route.dsn"))
     exe = os.path.relpath(freerouting(), CACHE)
@@ -1571,10 +1558,11 @@ def route(board, out, passes):
             f"Freerouting stopped (exit {p.returncode}); see tools/cache/freerouting.log"
         )
     # the zone fill on import needs the project's net classes and custom rules
-    shutil.copy(board, os.path.join(CACHE, "route_import.kicad_pcb"))
+    shutil.copy(pcb, os.path.join(CACHE, "route_import.kicad_pcb"))
     for ext in ("kicad_pro", "kicad_dru"):
         shutil.copy(
-            f"kicad/omnimotion.{ext}", os.path.join(CACHE, "route_import." + ext)
+            f"{board.dir}/{board.name}.{ext}",
+            os.path.join(CACHE, "route_import." + ext),
         )
     in_kicad(
         "import", ["tools/cache/route_import.kicad_pcb", "tools/cache/route.ses", out]
@@ -1595,16 +1583,16 @@ KICAD = {
 }
 
 COMMANDS = {
-    "drc": (1, lambda a: drc(a[0])),
-    "route": (2, lambda a: route(a[0], a[1], a[2] if len(a) > 2 else "20")),
-    "handsolder": (2, lambda a: in_kicad("place", a)),
-    "rip": (3, lambda a: in_kicad("rip", a)),
-    "finish": (2, lambda a: in_kicad("finish", a)),
-    "post": (3, lambda a: in_kicad("post", a)),
-    "widen": (3, lambda a: in_kicad("widen", a)),
-    "relief": (2, lambda a: in_kicad("relief", a)),
-    "silk": (2, lambda a: in_kicad("silk", a)),
-    "refill": (2, lambda a: in_kicad("refill", a)),
+    "drc": (0, lambda b, a: drc(b, a[0] if a else os.path.relpath(b.pcb, HW))),
+    "route": (2, lambda b, a: route(b, a[0], a[1], a[2] if len(a) > 2 else "20")),
+    "handsolder": (2, lambda _, a: in_kicad("place", a)),
+    "rip": (3, lambda _, a: in_kicad("rip", a)),
+    "finish": (2, lambda _, a: in_kicad("finish", a)),
+    "post": (3, lambda _, a: in_kicad("post", a)),
+    "widen": (3, lambda _, a: in_kicad("widen", a)),
+    "relief": (2, lambda b, a: in_kicad("relief", [b.name, *a])),
+    "silk": (2, lambda _, a: in_kicad("silk", a)),
+    "refill": (2, lambda _, a: in_kicad("refill", a)),
 }
 
 
@@ -1613,21 +1601,20 @@ def main():
         os.chdir(HW)
         KICAD[sys.argv[2]](sys.argv[3:])
         return
-    if (
-        len(sys.argv) < 2
-        or sys.argv[1] in ("-h", "--help")
-        or sys.argv[1] not in COMMANDS
-    ):
+    if len(sys.argv) < 3 or sys.argv[2] not in COMMANDS:
         print(__doc__)
-        if len(sys.argv) > 1 and sys.argv[1] not in ("-h", "--help"):
-            sys.exit(f"unknown command {sys.argv[1]!r}")
-        return
-    name, args = sys.argv[1], sys.argv[2:]
+        print("boards:", *kicadlib.board_names())
+        sys.exit(len(sys.argv) > 1 and sys.argv[1] not in ("-h", "--help"))
+    name, args = sys.argv[2], sys.argv[3:]
     need, fn = COMMANDS[name]
     if len(args) < need:
         sys.exit(f"{name} needs at least {need} arguments; see tools/pcb.py --help")
+    try:
+        board = kicadlib.Board(sys.argv[1])
+    except argparse.ArgumentTypeError as e:
+        sys.exit(str(e))
     os.chdir(HW)
-    fn(args)
+    fn(board, args)
 
 
 if __name__ == "__main__":

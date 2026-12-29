@@ -7,7 +7,7 @@ external ADC.
 
 The board this drives is in [`../hardware/`](../hardware/README.md). Its
 operating limits (supply, current and USB budget) are listed once,
-in [Known risks and open items](../hardware/DESIGN_NOTES.md#known-risks-and-open-items).
+in [Known risks and open items](../hardware/boards/omnimotion/DESIGN_NOTES.md#known-risks-and-open-items).
 
 The firmware is written in Rust. The motion logic runs and is tested on any
 computer; only the code that touches the ESP32-S3 needs Espressif's toolchain.

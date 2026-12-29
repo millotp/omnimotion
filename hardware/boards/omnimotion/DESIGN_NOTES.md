@@ -5,8 +5,7 @@ the self-playing chessboard, the zen garden, the line-art drawing machine and
 whatever comes after them.
 
 This is the deep dive. [`README.md`](README.md) has the board overview,
-specifications, connector list, the files in this folder and how to rebuild
-them. The KiCad project in [`kicad/`](kicad/) is the source of truth for the
+specifications and connector list. The KiCad project beside it is the source of truth for the
 design.
 
 The board is built around a deliberate simplicity constraint: a hobbyist has to

@@ -9626,7 +9626,7 @@
 			(uuid "d505a418-28d3-4861-88d1-bd562ec2ede1")
 		)
 		(embedded_fonts no)
-		(model "${KIPRJMOD}/Omnimotion.3dshapes/L_Bourns_SRP1265A.step"
+		(model "${KIPRJMOD}/../../lib/Omnimotion.3dshapes/L_Bourns_SRP1265A.step"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -17698,7 +17698,7 @@
 			(uuid "ea94007b-689a-4c57-b910-288ddfa4bdf3")
 		)
 		(embedded_fonts no)
-		(model "${KIPRJMOD}/Omnimotion.3dshapes/Fuseholder_Littelfuse_Nano2_154x.step"
+		(model "${KIPRJMOD}/../../lib/Omnimotion.3dshapes/Fuseholder_Littelfuse_Nano2_154x.step"
 			(offset
 				(xyz 0 0 0)
 			)

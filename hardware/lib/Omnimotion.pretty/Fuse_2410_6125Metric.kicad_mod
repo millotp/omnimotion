@@ -1,0 +1,31 @@
+(footprint "Fuse_2410_6125Metric"
+	(version 20260206) (generator "pcbnew") (generator_version "10.0") (layer "F.Cu")
+	(descr "SMD fuse 2410, 6.1 x 2.6 mm body, land of the Littelfuse 451/453 datasheet: 1.96 x 3.15 mm pads, 2.95 mm apart")
+	(tags "fuse 2410")
+	(property "Reference" "REF**" (at 0 -2.6 0) (layer "F.SilkS") (uuid "58303df1-129b-5eb5-805c-7b15eeb6dc3a") (effects (font (size 1 1) (thickness 0.15))))
+	(property "Value" "Fuse_2410_6125Metric" (at 0 2.6 0) (layer "F.Fab") (uuid "ec41768f-525e-5712-91f7-549fdf0684f8") (effects (font (size 1 1) (thickness 0.15))))
+	(attr smd)
+	(fp_line (start -1.2 -1.45) (end 1.2 -1.45) (stroke (width 0.12) (type solid)) (layer "F.SilkS") (uuid "938a1fe3-41c6-5333-a839-7f96afc0e3a7"))
+	(fp_line (start -1.2 1.45) (end 1.2 1.45) (stroke (width 0.12) (type solid)) (layer "F.SilkS") (uuid "ffaa086b-bdac-5428-950e-6c867bb4c979"))
+	(fp_line (start -3.05 -1.3) (end 3.05 -1.3) (stroke (width 0.1) (type solid)) (layer "F.Fab") (uuid "be5f361e-12cf-5194-9ab5-ced52932f99f"))
+	(fp_line (start 3.05 -1.3) (end 3.05 1.3) (stroke (width 0.1) (type solid)) (layer "F.Fab") (uuid "34db78d5-9d50-5767-92af-861476e2b8c5"))
+	(fp_line (start 3.05 1.3) (end -3.05 1.3) (stroke (width 0.1) (type solid)) (layer "F.Fab") (uuid "10228c49-f739-50a0-ba4e-c3b5c5d45c6b"))
+	(fp_line (start -3.05 1.3) (end -3.05 -1.3) (stroke (width 0.1) (type solid)) (layer "F.Fab") (uuid "e5a46973-412d-508a-872d-e6aec937d903"))
+	(fp_line (start -3.7 -1.85) (end 3.7 -1.85) (stroke (width 0.05) (type solid)) (layer "F.CrtYd") (uuid "e6d4e4f4-0b89-58a5-bd90-11b296a1464d"))
+	(fp_line (start 3.7 -1.85) (end 3.7 1.85) (stroke (width 0.05) (type solid)) (layer "F.CrtYd") (uuid "ba910782-194a-53a0-8ddf-caa21de76a03"))
+	(fp_line (start 3.7 1.85) (end -3.7 1.85) (stroke (width 0.05) (type solid)) (layer "F.CrtYd") (uuid "8978a069-a2f7-5c18-acc5-394e3fcaf3fb"))
+	(fp_line (start -3.7 1.85) (end -3.7 -1.85) (stroke (width 0.05) (type solid)) (layer "F.CrtYd") (uuid "f1beb528-18da-5fe1-88ce-a2d03b79206b"))
+	(pad "1" smd roundrect (at -2.455 0) (size 1.96 3.15) (layers "F.Cu" "F.Mask" "F.Paste") (roundrect_rratio 0.127551) (uuid "1f2dbc93-d502-50c1-af54-bb1c8786012e"))
+	(pad "2" smd roundrect (at 2.455 0) (size 1.96 3.15) (layers "F.Cu" "F.Mask" "F.Paste") (roundrect_rratio 0.127551) (uuid "124cdd0b-c74a-5cdf-88eb-28d0b3b027c6"))
+	(model "${KIPRJMOD}/../../lib/Omnimotion.3dshapes/Fuse_2410_6125Metric.step"
+			(offset
+				(xyz 0 0 1.35)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
+)

@@ -168,7 +168,7 @@
 		(uuid "265ad257-d6b6-453a-ab54-0d37f92f496a")
 	)
 	(embedded_fonts no)
-	(model "${KIPRJMOD}/Omnimotion.3dshapes/L_Bourns_SRP1265A.step"
+	(model "${KIPRJMOD}/../../lib/Omnimotion.3dshapes/L_Bourns_SRP1265A.step"
 		(offset
 			(xyz 0 0 0)
 		)

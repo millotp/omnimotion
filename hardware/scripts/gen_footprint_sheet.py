@@ -1,23 +1,24 @@
 #!/usr/bin/env python3
 """Build a printable parts list and a 1:1 footprint check sheet.
 
-Each line of omnimotion_BOM.csv names the footprint its part needs, and is
-matched, reference by reference, to the footprints placed on the KiCad PCB
-(kicad/omnimotion.kicad_pcb). Every distinct footprint is drawn once, at true
+Each line of the board's BOM names the footprint its part needs, and is
+matched, reference by reference, to the footprints placed on its
+KiCad PCB. Every distinct footprint is drawn once, at true
 scale, so the real part can be laid on the printout to check its land
 pattern. Where the PCB carries the right footprint the drawing is the PCB's
 own copy, compared pad by pad with the library; where it does not, the
 drawing comes from the library and the card is flagged in red. Libraries are
-the KiCad project's .pretty folders or the official KiCad library
+the .pretty folders of lib/ or the official KiCad library
 (downloaded once into build/footprints/, skipped when offline).
 
-Outputs omnimotion_footprints.html and, when Google Chrome is installed,
-omnimotion_footprints.pdf. Print at 100 % / "Actual size" and check the
+Outputs <board>_footprints.html and, when Google Chrome is installed,
+<board>_footprints.pdf. Print at 100 % / "Actual size" and check the
 50 mm ruler on page 1 with a real ruler before trusting any footprint.
 
-Run:  python3 scripts/gen_footprint_sheet.py
+Run:  python3 scripts/gen_footprint_sheet.py BOARD
 """
 
+import argparse
 import collections
 import html
 import math
@@ -30,8 +31,8 @@ import urllib.request
 import gen_bom
 from kicadlib import (
     HW,
-    KICAD,
-    PCB,
+    LIB,
+    add_board,
     child,
     children,
     isnum,
@@ -44,28 +45,11 @@ from kicadlib import (
 from kicadlib import fmt as f
 
 CACHE = os.path.join(HW, "build", "footprints")
-OUT_HTML = os.path.join(HW, "generated", "omnimotion_footprints.html")
-OUT_PDF = os.path.join(HW, "generated", "omnimotion_footprints.pdf")
 LIB_URL = (
     "https://gitlab.com/kicad/libraries/kicad-footprints/-/raw/master/"
     "{lib}.pretty/{name}.kicad_mod"
 )
 SYSTEM_FOOTPRINTS = ("/usr/share/kicad/footprints", "/usr/local/share/kicad/footprints")
-# BOM lines that are not placed on the PCB.
-NO_FOOTPRINT = {"PCB", "HS1-HS3"}
-
-# Things to look at on paper, keyed by manufacturer P/N. "!" notes are
-# problems, the rest are reminders.
-NOTES = {
-    "KLDX-0202-AC": "Rated 3.5 A; use J2 above that.",
-    "ESP32-S3-WROOM-1-N16R8": "U7 has twelve 0.30 mm thermal drills in "
-    "the original 0.60 mm pads under its exposed ground land.",
-    "USB4105-GF-A": "Project copy of the KiCad footprint: the four ground "
-    "lands are shortened from 1.15 to 1.00 mm, centres unchanged.",
-    "XT220UF50V90RV0078": "KiCad's 10 × 10.5 mm can land.",
-    "1206L050/15YR": "Generic 1206 land; Littelfuse 1206L pads are similar.",
-    "1206L010/60WR": "Generic 1206 land; Littelfuse 1206L pads are similar.",
-}
 
 
 def expand(refs):
@@ -82,13 +66,13 @@ def expand(refs):
     return out
 
 
-def placed_footprints():
+def placed_footprints(path):
     """{ref: footprint node} from the PCB, empty when there is no PCB."""
-    if not os.path.exists(PCB):
+    if not os.path.exists(path):
         return {}
-    with open(PCB, encoding="utf-8") as f:
-        board = sexpr(f.read())
-    return {props(fp).get("Reference"): fp for fp in children(board, "footprint")}
+    with open(path, encoding="utf-8") as f:
+        pcb = sexpr(f.read())
+    return {props(fp).get("Reference"): fp for fp in children(pcb, "footprint")}
 
 
 def capacitor_rating(row):
@@ -109,11 +93,14 @@ def capacitor_rating(row):
     )
 
 
-def bom_lines(placed):
+def bom_lines(board, placed):
     """One entry per (BOM line, footprint): a line whose references need or
     sit on different footprints, like the breakaway header strip, is split.
     `fp` is the footprint the part needs, `pcb` the one placed on the PCB."""
-    rows = [dict(zip(gen_bom.HEADER, map(str, line))) for line in gen_bom.lines()[0]]
+    rows = [
+        dict(zip(gen_bom.HEADER, map(str, line))) for line in gen_bom.lines(board)[0]
+    ]
+    unplaced = {refs for refs, *_ in board.bom.EXTRA}
     lines = []
     for row in rows:
         base = {
@@ -124,9 +111,9 @@ def bom_lines(placed):
             "mfr": row["Manufacturer"],
             "mpn": row["Manufacturer P/N"],
             "pkg": row["Package"],
-            "note": NOTES.get(row["Manufacturer P/N"], ""),
+            "note": board.bom.SHEET_NOTES.get(row["Manufacturer P/N"], ""),
         }
-        if row["References"] in NO_FOOTPRINT:
+        if row["References"] in unplaced:
             lines.append(
                 dict(
                     base,
@@ -167,7 +154,7 @@ def library_copy(fp):
     filename = name + ".kicad_mod"
     paths = [
         os.path.join(base, lib + ".pretty", filename)
-        for base in (KICAD, *SYSTEM_FOOTPRINTS)
+        for base in (LIB, *SYSTEM_FOOTPRINTS)
     ]
     for path in (*paths, os.path.join(CACHE, lib, filename)):
         if os.path.exists(path):
@@ -562,9 +549,9 @@ def note_html(note):
     return esc(note)
 
 
-def build():
-    placed = placed_footprints()
-    lines = bom_lines(placed)
+def build(board):
+    placed = placed_footprints(board.pcb)
+    lines = bom_lines(board, placed)
 
     rows = []
     for ln in lines:
@@ -690,13 +677,13 @@ def build():
     )
     doc = f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<title>omnimotion - parts list and footprint check</title>
+<title>{board.bom.TITLE} - parts list and footprint check</title>
 <style>{CSS.replace("COLUMNS", str(COLUMNS)).replace("GAP", f(GAP))}</style></head><body>
-<h1>omnimotion Rev B - parts list and footprint check</h1>
+<h1>{board.bom.TITLE} - parts list and footprint check</h1>
 <p class="lead">{len(rows)} part lines, {n_parts} footprints (parts, test
 pads and mounting holes), {len(by_fp)} distinct footprints. Generated by
-gen_footprint_sheet.py from omnimotion_BOM.csv, which names the footprint
-each part needs, and kicad/omnimotion.kicad_pcb.
+gen_footprint_sheet.py from {board.name}_BOM.csv, which names the footprint
+each part needs, and {board.name}.kicad_pcb.
 Drawings are the PCB's own copy where it is right, the library footprint
 where it is not.{gap}
 <b>Print at 100 % ("Actual size"), then check this ruler with a real
@@ -727,7 +714,12 @@ need attention before the PCB is ordered.</p>
 
 
 def main():
-    write_html(OUT_HTML, OUT_PDF, build())
+    parser = argparse.ArgumentParser(
+        description="Build a board's printable 1:1 footprint sheet."
+    )
+    add_board(parser)
+    board = parser.parse_args().board
+    write_html(board.output("footprints.html"), build(board))
 
 
 if __name__ == "__main__":

@@ -3,11 +3,11 @@
 target/
 __pycache__/
 build/
-hardware/generated/*.html
-hardware/generated/*.pdf
+hardware/boards/*/generated/*.html
+hardware/boards/*/generated/*.pdf
 hardware/tools/cache/
 .cursor/
 *.lck
 *.kicad_prl
-hardware/kicad/.history/
+hardware/boards/*/.history/
 hardware/fabrication*

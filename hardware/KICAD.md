@@ -1,29 +1,14 @@
-# The KiCad project
+# Working on a KiCad project
 
-This folder is the source of truth for the Omnimotion board: a nine-sheet
-schematic and a routed four-layer, 73 × 84 mm PCB. Everything else in
-[`hardware/`](../README.md) (the BOM, the assembly guide, the renders) is
-generated from these files.
-
-Read this page before editing the board. For the design rationale (stackup,
-zoning, layout rules, trace widths) read [`DESIGN_NOTES.md`](../DESIGN_NOTES.md).
-
-## Contents
-
-| File or folder | What it is |
-| --- | --- |
-| `omnimotion.kicad_sch` | Root schematic sheet, which holds the eight sheets below |
-| `02_…09_*.kicad_sch` | Input protection, power rails, MCU and USB, one sheet per axis (M0–M2), endstops and I²C, outputs and test points |
-| `omnimotion.kicad_pcb` | The routed board |
-| `omnimotion.kicad_pro`, `omnimotion.kicad_dru` | Project settings, net classes and the custom design rules |
-| `Omnimotion.pretty/` | Project footprints the KiCad library lacks or gets wrong |
-| `Omnimotion.3dshapes/` | Project 3D models, built by [`gen_3d_models.py`](../scripts/gen_3d_models.py) |
-
-The project is made with KiCad 10.
+Read this page before editing a board. Each board's project is in `boards/<board>/`; the
+files and the commands are listed in [`README.md`](README.md). The examples and the
+measurements below come from the `omnimotion` board, whose design rationale
+(stackup, zoning, layout rules, trace widths) is in its
+[`DESIGN_NOTES.md`](boards/omnimotion/DESIGN_NOTES.md).
 
 ## Working without a local KiCad
 
-Every script in [`../scripts/`](../scripts/) that needs KiCad runs the official
+Every script in [`scripts/`](scripts/) that needs KiCad runs the official
 KiCad 10 Docker image, so you only need Docker. To try it yourself:
 
 ```bash
@@ -51,17 +36,17 @@ A few things that are easy to trip over:
 - **The image has no 3D models.** `render_pcb.py` downloads the
   `${KICAD10_3DMODEL_DIR}` models into `build/3dmodels/` (git-ignored) and
   mounts them. The project's own models are referenced as
-  `${KIPRJMOD}/Omnimotion.3dshapes/…`, which resolves because the whole
-  `kicad/` folder is copied into the container.
+  `${KIPRJMOD}/../../lib/Omnimotion.3dshapes/…`, which resolves because the
+  board's folder and `lib/` are copied into the container at the same relative paths.
 
 ### The KiCad UI in a browser
 
 ```bash
-tools/kicad_gui.sh    # from hardware/; opens http://localhost:4600
+tools/kicad_gui.sh omnimotion    # from hardware/; opens http://localhost:4600
 ```
 
 This builds a small image on top of `kicad/kicad:10.0`
-([`../tools/kicad-gui/`](../tools/kicad-gui/)) that serves KiCad's windows
+([`tools/kicad-gui/`](tools/kicad-gui/)) that serves KiCad's windows
 through noVNC, and opens the project. `hardware/` is mounted read-write, so
 saving edits the repo files. Preferences persist in
 `tools/cache/kicad-gui-config/`. The container stops when KiCad is closed. It
@@ -85,19 +70,6 @@ kicad-cli pcb render --quality high --floor --background opaque --side top \
 
 To zoom into part of an SVG preview, rewrite its root `viewBox` to the window
 you want (board coordinates in mm) before running `rsvg-convert`.
-
-## Scripts
-
-All of these live in [`../scripts/`](../scripts/) and are run from `hardware/`.
-
-| Script | Use |
-| --- | --- |
-| `check_kicad.py` | Checks schematic values and footprints against the BOM, and the PCB against the schematic, net by net. Must exit 0. |
-| `gen_bom.py`, `gen_footprint_sheet.py`, `gen_assembly_guide.py` | Build the BOM, the footprint sheet and the assembly guide. Rerun them after editing the project. |
-| `render_pcb.py images` | Regenerates `generated/omnimotion_pcb_{top,angle}.jpg`. |
-| `render_pcb.py models a.step [--glb a.glb]` | Exports the board as STEP, and GLB with `--glb`. |
-| `export_fabrication.py out_dir` | Runs KiBot (`omnimotion.kibot.yaml`) on a copy and writes the JLCPCB Gerber zip, BOM and placement file. |
-| `gen_3d_models.py` | Builds the STEP models for the parts the KiCad library lacks (L1, F1). Run it with `uv run --python 3.12 --with cadquery python3 scripts/gen_3d_models.py`, because CadQuery has no wheel for the newest Python. |
 
 ## Scripting the board with `pcbnew`
 
@@ -136,18 +108,18 @@ Notes for editing the PCB from Python in KiCad 10:
   spokes. Exposed-pad thermal vias stay solid through their footprint override.
 - The full-board F/B GND fills are the exception: they use
   `ZONE_CONNECTION_THERMAL`, so both pads of a two-pad passive reflow together. Every
-  other footprint is set solid with `fp.SetLocalZoneConnection(...FULL)`: ICs,
-  D1–D4, F1, the cans C8/C16/C24/C25/C26, and the 1210 caps C36–C38, C41–C46.
+  other footprint is set solid with `fp.SetLocalZoneConnection(...FULL)`: ICs, and
+  the two-pad parts listed as `SOLID` in the board's `bom.py`.
   Any pad that DRC reports as a starved thermal also goes solid.
 
 ## Autorouting with Freerouting
 
 The board was routed with Freerouting 2.6.0 after the power copper was drawn by
-hand. [`../tools/pcb.py`](../tools/pcb.py) does it in one command, `route`, and
+hand. [`tools/pcb.py`](tools/pcb.py) does it in one command, `route`, and
 downloads the Freerouting binary into `tools/cache/` the first time:
 
 ```bash
-python3 tools/pcb.py route kicad/omnimotion.kicad_pcb tools/cache/routed.kicad_pcb 8
+python3 tools/pcb.py omnimotion route boards/omnimotion/omnimotion.kicad_pcb tools/cache/routed.kicad_pcb 8
 ```
 
 Eight passes take 2–4 minutes and route everything. Don't ask for many more: on
@@ -228,8 +200,9 @@ After importing the `.ses` file:
   0.75 mm or more, or its stroke drops under 0.15 mm. Check overlaps against
   the glyph outline (`GetEffectiveTextShape().BBox()`): a text's
   `GetBoundingBox()` includes line spacing and is about twice the glyph height.
-- **Expected DRC warnings:** 6 `lib_footprint_issues`, 5 `lib_footprint_mismatch`
-  and 9 `silk_edge_clearance` from connector outlines drawn past the edge.
+- **Expected DRC warnings:** 9 `silk_edge_clearance` per board, from connector outlines
+  drawn past the edge, and `lib_footprint_issues` / `lib_footprint_mismatch`: 6 and 5
+  on `omnimotion`, 4 and 1 on `omnimotion-lite`.
   Errors must be 0, and so must unconnected items.
 - **Top render colour:** the top layer has a full GND pour, so the render looks
   olive rather than dark green. That is copper under the mask, not a missing
@@ -237,13 +210,11 @@ After importing the `.ses` file:
 
 ## Before you commit a board change
 
-1. `python3 tools/pcb.py drc kicad/omnimotion.kicad_pcb` exits 0, with only the
-   expected warnings.
-2. `python3 scripts/check_kicad.py` exits 0.
-3. `python3 scripts/render_pcb.py images` if the board's look changed.
-4. `python3 scripts/export_fabrication.py build/jlcpcb` still works, with no
-   KiBot warnings.
-5. Update [`../README.md`](../README.md), the [root README](../../README.md)
-   (board size) and [`../DESIGN_NOTES.md`](../DESIGN_NOTES.md) if the layout
-   facts they state changed.
+1. `mise run hardware:pcb -- <board> drc` exits 0, with only the expected warnings.
+2. `mise run hardware:check` exits 0.
+3. `mise run hardware:docs -- <board>`, and `mise run hardware:render -- <board>` if
+   the board's look changed.
+4. `mise run hardware:fab -- <board>` still works, with no KiBot warnings.
+5. Update the board's README, and its `DESIGN_NOTES.md` if it has one, when the facts
+   they state changed (size, layout).
 6. Delete any `hardware/core` dump.
