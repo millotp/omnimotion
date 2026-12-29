@@ -57,7 +57,7 @@ A few things that are easy to trip over:
 ### The KiCad UI in a browser
 
 ```bash
-tools/kicad_gui.sh    # from hardware/; opens http://localhost:6080
+tools/kicad_gui.sh    # from hardware/; opens http://localhost:4600
 ```
 
 This builds a small image on top of `kicad/kicad:10.0`

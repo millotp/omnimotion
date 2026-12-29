@@ -25,7 +25,7 @@ import urllib.error
 import urllib.request
 
 # Must match `network::OTA_PORT`.
-PORT = 8080
+PORT = 4610
 
 # Every 4 kB sector erase stalls the board for tens of milliseconds.
 TIMEOUT_S = 120

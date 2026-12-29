@@ -98,7 +98,7 @@ dir = "hardware"
 run = "python3 tools/pcb.py"
 
 [tasks."hardware:gui"]
-description = "KiCad in the browser, http://localhost:6080 (Docker)"
+description = "KiCad in the browser, http://localhost:4600 (Docker)"
 raw = true
 dir = "hardware"
 run = "tools/kicad_gui.sh"

@@ -326,7 +326,7 @@ it over WiFi.
 ## WiFi and over-the-air updates
 
 `net::start` joins WiFi and serves `POST /ota` (an `espflash save-image` app
-image) and `POST /web` (the web partition image) on port 8080, both behind the
+image) and `POST /web` (the web partition image) on port 4610, both behind the
 `X-API-Key` token. Call it from the first core after `boot_on_second_core`; it
 returns the `embassy_net::Stack` for the application's own sockets.
 

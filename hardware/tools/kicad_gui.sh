@@ -1,6 +1,6 @@
 #!/bin/bash
 # Open the Omnimotion project in the KiCad 10 UI, running in Docker and shown
-# in the browser at http://localhost:6080. Run from hardware/:
+# in the browser at http://localhost:4600. Run from hardware/:
 #
 #     tools/kicad_gui.sh [file inside kicad/, default omnimotion.kicad_pro]
 #
@@ -12,8 +12,8 @@ cd "$(dirname "$0")/.."
 IMAGE=omnimotion-kicad-gui
 docker build --platform linux/amd64 -q -t "$IMAGE" tools/kicad-gui >/dev/null
 mkdir -p tools/cache/kicad-gui-config
-(sleep 4 && open "http://localhost:6080/vnc.html?autoconnect=1&resize=scale") &
+(sleep 4 && open "http://localhost:4600/vnc.html?autoconnect=1&resize=scale") &
 exec docker run --rm -it --ulimit core=0 --platform linux/amd64 --name omnimotion-kicad-gui \
-    -p 127.0.0.1:6080:6080 \
+    -p 127.0.0.1:4600:4600 \
     -v "$PWD":/hw -v "$PWD/tools/cache/kicad-gui-config":/home/kicad/.config/kicad \
     -w /hw/kicad "$IMAGE" "${1:-omnimotion.kicad_pro}"

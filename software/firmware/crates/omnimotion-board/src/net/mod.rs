@@ -49,7 +49,7 @@ const _: () = assert!(
 );
 
 /// `POST /ota` with the image as the body and the token in `X-API-Key`.
-pub const OTA_PORT: u16 = 8080;
+pub const OTA_PORT: u16 = 4610;
 /// One for DHCP and one for updates; the rest are the application's.
 pub const SOCKETS: usize = 8;
 

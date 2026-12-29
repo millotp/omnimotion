@@ -29,6 +29,18 @@ Copied from `millotdotapp/shared/AGENTS.md` by `mise run shared` there: edit it 
   ruff. Shell: shellcheck. Rust: clippy and rustfmt. No other linter or package manager.
 - A version changes in every project at once. Yarn refuses packages less than a day old: take the version before.
 
+## Ports
+
+- Every port we choose is between 4000 and 7000 and ends with 0. Each project has a range of 100 and takes its ports only
+  there: `x00` the page in development, `x10` its server, then `x20` and up for the rest (tests, tools).
+- A new project takes the next free range and adds itself to this list, in `millotdotapp/shared/AGENTS.md`:
+  4000 millotdotapp (with bobine, gate and Pi-hole), 4100 inventory, 4200 tdmp, 4300 linart, 4400 metro_lights,
+  4500 isokrone, 4600 omnimotion, 4700 doomsday, 4800 splittype, 4900 plonquizz, 5100 cinepascher, 5200 fotilht.
+  Next free: 5300. 5000 stays empty: macOS uses it for AirPlay.
+- Set the port in the project's config, never leave a tool's default (Vite's 5173). A site on the Pi has the same port in
+  `millotdotapp/projects.json`.
+- Only a port that something else imposes stays outside: a device's protocol, port 80 of a board, the inside of a container.
+
 ## Deploying
 
 - A push to `main` deploys itself to the Raspberry Pi once its checks pass on GitHub (`millotdotapp/deploy`); public

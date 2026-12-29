@@ -11,5 +11,5 @@ COPY start.sh /usr/local/bin/kicad-gui
 RUN chmod +x /usr/local/bin/kicad-gui
 
 USER kicad
-EXPOSE 6080
+EXPOSE 4600
 ENTRYPOINT ["/usr/local/bin/kicad-gui"]
