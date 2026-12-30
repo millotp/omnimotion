@@ -490,6 +490,7 @@ dependencies = [
  "embassy-sync",
  "embedded-hal-async",
  "embedded-io-async",
+ "heapless",
  "libm",
  "serde",
  "tmc2209",

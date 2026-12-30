@@ -1360,6 +1360,7 @@ dependencies = [
  "embassy-sync 0.8.0",
  "embedded-hal-async",
  "embedded-io-async 0.7.0",
+ "heapless 0.9.4",
  "libm",
  "serde",
  "tmc2209",

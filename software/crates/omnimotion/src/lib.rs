@@ -31,6 +31,7 @@ pub use machine::persistence::{
 };
 pub use motion::abort::{AbortGenerations, AbortState, AbortTicket};
 pub use motion::engine::{EngineError, StepEngine, Tick, TICK_HZ};
+pub use motion::path::{whole_steps, PathPlanner};
 pub use motion::planner::{Limits, LimitsError, MoveStart, PlanError, Planner, Segment};
 pub use motion::units::{
     group_limits, steps_per_mm, AxisConfig, RotaryError, RotaryPeriod, Travel, UnitError,

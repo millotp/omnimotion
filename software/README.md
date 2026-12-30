@@ -202,6 +202,16 @@ An abort stops the step train dead, which a heavy load cannot follow, so
 does the same and also ends every later move at once until `release`: use it for
 an operator's Stop, which may land between two moves of one command.
 Dropping a move's future, as `with_timeout` and `select` do, aborts it.
+
+`Motion::follow` runs through many points without stopping at each, for a curve.
+It takes them from a closure, plans up to 64 legs ahead, and slows down only where
+the path turns: no axis changes speed at once by more than its `min_velocity`, and
+turning and speeding up share its `max_acceleration`. Give the points unrounded,
+as rounding to steps reads as turns; points closer than 2 ms are merged. A
+point's `seconds` caps the speed up to it. Points that come late slow the axes to
+rest instead of latching an underrun. `request_stop` stops along the path, and
+`Followed::points` says which point to carry on from.
+
 `ControlPlane` carries commands, completions and a `StatusSnapshot` between the
 cores. A `Stop` goes ahead of the commands already waiting and marks them
 `cancelled`. `Lifecycle` owns the job transitions (run, pause at a safe boundary,
@@ -397,7 +407,7 @@ on that line. Upgrade them as a set.
 | `atomic-waker` | Lock-free waker for the step ISR; embassy's takes the global critical section. |
 | `embassy-sync`, `embassy-futures` | The control plane's channel and mutex, and executor-agnostic `select`. |
 | `embedded-hal-async`, `embedded-io-async` | HAL-agnostic driver boundaries, so the driver is host-testable. |
-| `heapless`, `static_cell` | The segment queue, and `'static` storage without `static mut`. |
+| `heapless`, `static_cell` | The segment queue and the path's look-ahead, and `'static` storage without `static mut`. |
 | `libm`, `crc`, `serde`, `postcard` | Float math, record checksums and compact record payloads. |
 
 Rejected: `ramp-maker` (unmaintained, and its fixed-point generics fight the

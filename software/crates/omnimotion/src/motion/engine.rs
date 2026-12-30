@@ -80,14 +80,14 @@ impl StepEngine {
             // The first step goes out on the first tick: a move starts at
             // `min_rate`, which the stepper takes unramped, so it does not
             // wait a whole interval at that rate first.
-            self.accumulator = segment.rate.wrapping_neg();
+            if !start.joined {
+                self.accumulator = segment.rate.wrapping_neg();
+            }
             self.move_steps_left = self.total;
         } else if self.total == 0 {
             return Err(EngineError::InvalidSegment);
         }
-        if segment.steps as u64 > self.move_steps_left
-            || (!segment.last && segment.steps as u64 == self.move_steps_left)
-        {
+        if segment.steps as u64 > self.move_steps_left {
             return Err(EngineError::InvalidSegment);
         }
         if segment.last {

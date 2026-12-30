@@ -111,6 +111,8 @@ static STOPS: AtomicU32 = AtomicU32::new(0);
 static HOLDS: AtomicU32 = AtomicU32::new(0);
 static MOVE_STOP_BASE: AtomicU32 = AtomicU32::new(0);
 static SEGMENT_GEN: AtomicU32 = AtomicU32::new(0);
+/// Moves and legs of paths the engine has started since boot, wrapping.
+static LEGS_STARTED: AtomicU32 = AtomicU32::new(0);
 static STOP_FLUSHED: AtomicBool = AtomicBool::new(false);
 static STOP_STARTED: AtomicBool = AtomicBool::new(false);
 static STOP_LEFT: SplitU64 = SplitU64::new();
@@ -192,6 +194,7 @@ impl Interrupt {
                     IDLE.store(false, Ordering::Release);
                     if segment.start.is_some() {
                         self.active_move = true;
+                        LEGS_STARTED.fetch_add(1, Ordering::Release);
                     }
                     self.awaiting_stop_ramp = false;
                     self.move_ending = segment.last;
@@ -425,6 +428,10 @@ pub(crate) fn release() {
 
 pub(crate) fn held() -> bool {
     HOLDS.load(Ordering::Acquire) != 0
+}
+
+pub(crate) fn legs_started() -> u32 {
+    LEGS_STARTED.load(Ordering::Acquire)
 }
 
 pub(crate) fn stop_generation() -> u32 {
@@ -685,7 +692,8 @@ fn on_tick() {
             STOP_SEG_GEN.store(new_seg_gen, Ordering::Relaxed);
             STOP_FLUSHED.store(true, Ordering::Release);
             FEEDER.wake();
-            if left == 0 {
+            // A leg of a path may end here with the next one still to come.
+            if left == 0 && state.move_ending {
                 state.go_idle();
                 return;
             }

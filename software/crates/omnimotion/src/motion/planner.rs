@@ -4,7 +4,7 @@ use crate::{AxisMask, AXES};
 
 /// Short enough that the rate tracks the ramp, long enough that a 16-deep queue
 /// covers plenty of lookahead.
-const SLICE_SECONDS: f32 = 0.001;
+pub(crate) const SLICE_SECONDS: f32 = 0.001;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LimitsError {
@@ -60,11 +60,13 @@ pub(crate) fn check_rates(values: &[f32], min: f32, max: f32) -> Result<(), Limi
     Ok(())
 }
 
-/// The Bresenham parameters of a move, carried by its first segment.
+/// The Bresenham parameters of a move, or of one leg of a path, carried by its first segment.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct MoveStart {
     pub delta: [u64; AXES],
     pub dir: AxisMask,
+    /// A leg that carries on at speed from the one before, keeping the time of its first step.
+    pub joined: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -74,6 +76,7 @@ pub struct Segment {
     /// Master steps this segment emits.
     pub steps: u32,
     pub start: Option<MoveStart>,
+    /// The axes come to rest at its end.
     pub last: bool,
 }
 
@@ -126,7 +129,11 @@ impl Planner {
             original_total: total,
             total,
             travelled: 0,
-            start: Some(MoveStart { delta: steps, dir }),
+            start: Some(MoveStart {
+                delta: steps,
+                dir,
+                joined: false,
+            }),
         })
     }
 
@@ -187,11 +194,11 @@ impl Iterator for Planner {
     }
 }
 
-fn nco_increment(rate_hz: f32, tick_hz: u32) -> u32 {
+pub(crate) fn nco_increment(rate_hz: f32, tick_hz: u32) -> u32 {
     let increment = rate_hz as f64 / tick_hz as f64 * 4_294_967_296.0;
     increment.clamp(1.0, u32::MAX as f64) as u32
 }
 
-fn nco_rate_hz(increment: u32, tick_hz: u32) -> f32 {
+pub(crate) fn nco_rate_hz(increment: u32, tick_hz: u32) -> f32 {
     (increment as f64 / 4_294_967_296.0 * tick_hz as f64) as f32
 }

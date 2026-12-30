@@ -1,4 +1,5 @@
 pub mod homing;
+mod path;
 pub mod stall;
 pub mod stepper;
 pub mod supervisor;
@@ -14,6 +15,7 @@ use stepper::{Stepper, StopFlush};
 use supervisor::Fault;
 
 pub use omnimotion::{AbortState, AbortTicket};
+pub use path::{Followed, Waypoint};
 pub use stepper::{sample_endstops, step_timing, EndstopSample, EndstopSamples};
 
 /// Stays below the queue's roughly 15 ms motion reserve.

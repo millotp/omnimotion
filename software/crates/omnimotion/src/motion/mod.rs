@@ -3,6 +3,7 @@ use serde::{Deserialize, Serialize};
 pub mod abort;
 pub mod engine;
 pub mod homing;
+pub mod path;
 pub mod planner;
 pub mod stall;
 pub mod units;

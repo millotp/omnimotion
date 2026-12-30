@@ -477,10 +477,11 @@ fn segment_rates_stay_inside_both_endpoint_envelopes() {
 }
 
 #[test]
-fn only_a_final_segment_may_end_a_move_early() {
+fn a_final_segment_may_end_a_move_early_but_none_overruns_it() {
     let start = Some(MoveStart {
         delta: [100, 0, 0],
         dir: 0b111,
+        joined: false,
     });
     let mut engine = StepEngine::new();
     let early = Segment {
@@ -495,14 +496,14 @@ fn only_a_final_segment_may_end_a_move_early() {
     }
     assert_eq!(engine.position()[0], 10);
 
-    let whole_but_not_last = Segment {
+    let too_long = Segment {
         rate: u32::MAX,
-        steps: 100,
+        steps: 101,
         start,
-        last: false,
+        last: true,
     };
     assert_eq!(
-        StepEngine::new().load(whole_but_not_last),
+        StepEngine::new().load(too_long),
         Err(EngineError::InvalidSegment)
     );
 }
@@ -518,6 +519,7 @@ fn engine_reports_coordinate_overflow_without_wrapping() {
             start: Some(MoveStart {
                 delta: [1, 0, 0],
                 dir: 0b111,
+                joined: false,
             }),
             last: true,
         })
