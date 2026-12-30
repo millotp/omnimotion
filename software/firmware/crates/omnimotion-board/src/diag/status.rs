@@ -1,5 +1,5 @@
-//! The status pixel D5, first on the J20 chain. Each frame is that one
-//! pixel's 24 bits, so a strip on J20 keeps whatever it last latched.
+//! The status pixel D5, first on the J20 chain (J4 on the Lite). Each frame is that one
+//! pixel's 24 bits, so the strip behind it keeps whatever it last latched.
 
 use core::sync::atomic::{AtomicBool, Ordering};
 

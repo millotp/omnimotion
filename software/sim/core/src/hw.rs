@@ -1,10 +1,12 @@
 //! The ESP32-S3 peripherals the board code drives directly: the GPIO output register, TIMG0's timer 0
 //! alarm that runs the step ISR, and TIMG0's watchdog.
 
-pub const STEP: [u8; 3] = [4, 5, 6];
-pub const DIR: [u8; 3] = [7, 8, 9];
-pub const DIAG: [u8; 3] = [10, 11, 12];
-pub const ENDSTOPS: [u8; 6] = [38, 39, 40, 41, 13, 14];
+use omnimotion::AXES;
+
+pub const STEP: [u8; AXES] = *[4, 5, 6].first_chunk().unwrap();
+pub const DIR: [u8; AXES] = *[7, 8, 9].first_chunk().unwrap();
+pub const DIAG: [u8; AXES] = *[10, 11, 12].first_chunk().unwrap();
+pub const ENDSTOPS: [u8; omnimotion::ENDSTOPS] = *[38, 39, 40, 41, 13, 14].first_chunk().unwrap();
 pub const DRV_EN: u8 = 21;
 const PINS: usize = 49;
 /// ISR entries at one instant before the simulator gives up: a handler that never clears its interrupt,

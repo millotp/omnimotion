@@ -22,8 +22,10 @@ Every block it keeps uses the same circuit and the same GPIOs as [Omnimotion Rev
 - Removed: third axis, endstops, analogue input, OUT1 and OUT2, I²C headers, aux
   power terminal, barrel jack, the USB power multiplexer (two diodes, D6 and D7, instead), buttons.
 - The microSD slot takes the GPIOs of endstops E0–E3.
-- ESP32-S3-WROOM-1-N8: 8 MB flash, no PSRAM. Rev B's 16 MB `partitions.csv` does
-  not fit it.
+- ESP32-S3-WROOM-1-N8: 8 MB flash, no PSRAM.
+
+The firmware builds for it with the `lite` feature:
+[Omnimotion Lite](../../../software/README.md#omnimotion-lite).
 
 | microSD signal | GPIO |
 | --- | --- |

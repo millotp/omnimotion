@@ -40,7 +40,7 @@ pub fn install(model: &'static dyn Sensors) {
 static FITTED: AtomicU8 = AtomicU8::new((1 << AXES) - 1);
 
 /// Leaves the sockets with `fitted[n]` false empty, so their drivers never answer. Takes effect at
-/// `Board::new`; all three are fitted unless this is called before it.
+/// `Board::new`; all are fitted unless this is called before it.
 pub fn fit_drivers(fitted: [bool; AXES]) {
     let mask = fitted
         .iter()

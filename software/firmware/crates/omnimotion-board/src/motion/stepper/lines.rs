@@ -7,7 +7,7 @@ use omnimotion::{AxisMask, AXES};
 use super::{aborting, Stepper, PULSE_HOLD_CYCLES};
 
 /// One GPIO bit per axis, so a tick drives every axis with a single register
-/// write and all three step edges land on the same cycle.
+/// write and all step edges land on the same cycle.
 pub(super) struct Bits {
     pub(super) step: [u32; AXES],
     pub(super) dir: [u32; AXES],

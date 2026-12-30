@@ -10,6 +10,8 @@ publish.workspace = true
 name = "omnimotion_board"
 
 [features]
+# The Omnimotion Lite, as in omnimotion-board.
+lite = ["omnimotion/lite"]
 # Named only so the production sources' `cfg(feature = "virtual-hardware")` is known; never enabled.
 virtual-hardware = []
 

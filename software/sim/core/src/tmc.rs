@@ -1,4 +1,4 @@
-//! The board's three TMC2209 sockets (M0 to M2, each fitted or not) on its single-wire UART: register file,
+//! The board's TMC2209 sockets (one per axis, each fitted or not) on its single-wire UART: register file,
 //! microstep sequencer, current regulation and the datagram protocol with its echo and timing.
 
 use std::collections::VecDeque;
@@ -10,6 +10,7 @@ pub use omnimotion::devices::tmc2209::wire::Pins;
 use omnimotion::devices::tmc2209::wire::{self, Request, GSTAT_FLAGS};
 pub use omnimotion::devices::tmc2209::BAUD;
 use omnimotion::devices::tmc2209::R_SENSE;
+use omnimotion::AXES;
 use serde::{Deserialize, Serialize};
 use tmc2209::INTERNAL_CLOCK_HZ;
 
@@ -236,8 +237,8 @@ struct Line {
 
 #[derive(Serialize, Deserialize)]
 pub struct Drivers {
-    pub chips: [Chip; 3],
-    /// DRV_EN: ENN of all three drivers, inverted.
+    pub chips: [Chip; AXES],
+    /// DRV_EN: ENN of all the drivers, inverted.
     pub enabled: bool,
     #[serde(skip)]
     line: Line,
@@ -245,7 +246,7 @@ pub struct Drivers {
 
 impl Drivers {
     /// Drivers in the sockets marked `fitted`, unpowered.
-    pub fn new(fitted: [bool; 3]) -> Self {
+    pub fn new(fitted: [bool; AXES]) -> Self {
         Self {
             chips: std::array::from_fn(|axis| Chip::new(axis as u8, fitted[axis])),
             enabled: false,
@@ -351,13 +352,13 @@ impl Drivers {
         }
     }
 
-    pub fn currents(&self, now: u64) -> [f64; 3] {
+    pub fn currents(&self, now: u64) -> [f64; AXES] {
         std::array::from_fn(|i| self.chips[i].current_rms(self.enabled, now))
     }
 }
 
 impl Default for Drivers {
     fn default() -> Self {
-        Self::new([false; 3])
+        Self::new([false; AXES])
     }
 }

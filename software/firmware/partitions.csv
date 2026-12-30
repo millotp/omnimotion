@@ -1,4 +1,4 @@
-# ESP32-S3-WROOM-1 N16R8 (16 MB); software/README.md describes each partition.
+# Fits the Lite's 8 MB flash, and serves the full board's 16 MB too; software/README.md describes each partition.
 # The bootloader and this table fill 0x0-0x9000. App partitions start on a
 # 64 kB boundary, data partitions on 4 kB. web is apart from nvs so flashing a
 # UI image never erases settings.
@@ -7,5 +7,5 @@ nvs,        data, nvs,     0x9000,   0x20000
 web,        data, nvs,     0x29000,  0x20000
 phy_init,   data, phy,     0x49000,  0x1000
 otadata,    data, ota,     0x4A000,  0x2000
-ota_0,      app,  ota_0,   0x50000,  0x400000
-ota_1,      app,  ota_1,   0x450000, 0x400000
+ota_0,      app,  ota_0,   0x50000,  0x3D0000
+ota_1,      app,  ota_1,   0x420000, 0x3D0000

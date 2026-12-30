@@ -1,10 +1,13 @@
 use embassy_executor::SendSpawner;
 use embassy_time::{Duration, Timer};
 use esp_hal::gpio::{Input, InputConfig, Level, Output, OutputConfig, Pull};
+#[cfg(not(feature = "lite"))]
 use esp_hal::i2c::master::{Config as I2cConfig, I2c};
+#[cfg(not(feature = "lite"))]
 use esp_hal::time::Rate;
 #[cfg(not(feature = "virtual-hardware"))]
 use esp_hal::uart::{Config as UartConfig, Uart};
+#[cfg(not(all(feature = "lite", feature = "virtual-hardware")))]
 use esp_hal::Async;
 use omnimotion::devices::power::PowerSource;
 use omnimotion::devices::tmc2209::{Bus, Driver, DriverConfig};
@@ -14,8 +17,11 @@ use crate::diag::inventory::{self, DriverPresence, Inventory, Vmon};
 use crate::diag::status;
 use crate::motion::supervisor::{self, FaultSupervisor};
 use crate::motion::{stepper, Motion};
+#[cfg(not(feature = "lite"))]
 use crate::outputs::PowerOutput;
-use crate::pins::{self, BoardPins};
+#[cfg(not(feature = "lite"))]
+use crate::pins;
+use crate::pins::BoardPins;
 
 #[cfg(not(feature = "virtual-hardware"))]
 type TmcSerial = Uart<'static, Async>;
@@ -35,7 +41,7 @@ const READY_RETRY: Duration = Duration::from_secs(1);
 #[derive(Clone, Copy, Debug)]
 pub struct Config {
     pub axes: [AxisConfig; AXES],
-    /// What is wired to J11-J16, in E0-E5 order.
+    /// What is wired to J11-J16, in E0-E5 order. Empty on the Lite.
     pub endstops: [EndstopConfig; ENDSTOPS],
     /// Applied to each axis's driver every time the outputs come on.
     pub drivers: [DriverConfig; AXES],
@@ -112,10 +118,13 @@ pub struct Board {
     pub tmc: TmcBus,
     pub faults: FaultSupervisor,
     /// J18 (`OUT1`, GPIO42): 5 V low-side switch Q2 with flyback D2. Off while a fault is latched.
+    #[cfg(not(feature = "lite"))]
     pub out1: PowerOutput,
     /// J19 (`OUT2`, GPIO2): VMOTOR low-side switch Q3 with flyback D3. Off while a fault is latched.
+    #[cfg(not(feature = "lite"))]
     pub out2: PowerOutput,
     /// Free for the application: the only thing on it is the OLED header.
+    #[cfg(not(feature = "lite"))]
     pub i2c: I2c<'static, Async>,
     pub inventory: Inventory,
     drivers: [DriverConfig; AXES],
@@ -241,11 +250,12 @@ impl Board {
     /// The step ISR is installed here, on the calling core.
     pub async fn new(peripherals: BoardPins, config: &Config) -> Self {
         // DIAG is push-pull, so only an unfitted channel relies on a pull. R57-R59
-        // hold it low on the board; the internal pull covers boards built
-        // without them.
+        // hold it low on the board; the internal pull covers boards without
+        // them, the Lite among them.
         let pulled_down = InputConfig::default().with_pull(Pull::Down);
         let pulled_up = InputConfig::default().with_pull(Pull::Up);
 
+        #[cfg(not(feature = "lite"))]
         let mut i2c = I2c::new(
             peripherals.i2c0,
             I2cConfig::default().with_frequency(Rate::from_hz(pins::I2C_HZ)),
@@ -279,12 +289,22 @@ impl Board {
             })
         };
 
+        #[cfg(not(feature = "lite"))]
         let oled = inventory::find_oled(&mut i2c).await;
-        let mut vmon = Vmon::new(peripherals.adc1, peripherals.vmon, peripherals.ain);
+        #[cfg(feature = "lite")]
+        let oled = None;
+        let mut vmon = Vmon::new(
+            peripherals.adc1,
+            peripherals.vmon,
+            #[cfg(not(feature = "lite"))]
+            peripherals.ain,
+        );
         let rails = vmon.read();
 
         let drv_en = Output::new(peripherals.drv_en, Level::Low, OutputConfig::default());
+        #[cfg(not(feature = "lite"))]
         let out1 = PowerOutput::new(peripherals.out1);
+        #[cfg(not(feature = "lite"))]
         let out2 = PowerOutput::new(peripherals.out2);
 
         let (stepper, watchdog) =
@@ -313,8 +333,11 @@ impl Board {
                 vmon,
                 config.idle_off,
             ),
+            #[cfg(not(feature = "lite"))]
             out1,
+            #[cfg(not(feature = "lite"))]
             out2,
+            #[cfg(not(feature = "lite"))]
             i2c,
             inventory,
             drivers: config.drivers,
@@ -322,6 +345,7 @@ impl Board {
     }
 
     /// AIN (J17) at the pin, in millivolts: 0 to about 3100, behind R32's 1 k.
+    #[cfg(not(feature = "lite"))]
     pub fn ain_mv(&mut self) -> u16 {
         self.faults.ain_mv()
     }

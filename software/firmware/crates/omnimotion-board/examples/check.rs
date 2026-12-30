@@ -1,6 +1,7 @@
 //! Checks the board's wiring without energising a motor. Flash this during
 //! bring-up and after any rewiring; fill in `Config::endstops` to match what is
-//! plugged into J11-J16 so their idle levels are judged correctly.
+//! plugged into J11-J16 so their idle levels are judged correctly. The Lite has
+//! no endstops to fill in.
 
 #![no_std]
 #![no_main]

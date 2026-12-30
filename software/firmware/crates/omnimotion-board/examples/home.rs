@@ -1,4 +1,5 @@
-//! Homing both ways: M0 sensorless against the frame, M1 against a switch.
+//! Homing both ways: M0 sensorless against the frame, M1 against a switch. The
+//! Lite has no endstop inputs, so there M1 homes sensorless too.
 //!
 //! StallGuard tuning order: start with `threshold` high, lower it until the axis
 //! stops reliably at the frame without tripping during the ramp, then adjust
@@ -15,9 +16,10 @@ use esp_println::println;
 use omnimotion_board::diag::inventory::DriverPresence;
 use omnimotion_board::motion::homing::{Homed, HomingConfig, HomingSensor};
 use omnimotion_board::{
-    steps_per_mm, AxisConfig, Board, BoardPins, Config, DriverConfig, EndstopConfig,
-    MicroStepResolution, TravelEnd, AXES,
+    steps_per_mm, AxisConfig, Board, BoardPins, Config, DriverConfig, MicroStepResolution, AXES,
 };
+#[cfg(not(feature = "lite"))]
+use omnimotion_board::{EndstopConfig, TravelEnd};
 
 esp_bootloader_esp_idf::esp_app_desc!();
 
@@ -25,6 +27,7 @@ const MICROSTEPS: u32 = 16;
 const RUN_CURRENT_MA: f32 = 700.0;
 
 /// M1 homes against E2 (J13).
+#[cfg(not(feature = "lite"))]
 const M1_HOME: usize = 2;
 
 /// Each connector is declared independently, so a machine can run hall sensors
@@ -39,6 +42,7 @@ fn config() -> Config {
             min_velocity: 2.0,
             travel: None,
         }; AXES],
+        #[cfg(not(feature = "lite"))]
         endstops: [
             EndstopConfig::hall_limit(0, TravelEnd::Max), // E0: a limit; M0 homes sensorless
             EndstopConfig::UNUSED,                        // E1
@@ -47,6 +51,8 @@ fn config() -> Config {
             EndstopConfig::switch_limit(1, TravelEnd::Max), // E4
             EndstopConfig::switch_limit(2, TravelEnd::Max), // E5
         ],
+        #[cfg(feature = "lite")]
+        endstops: [],
         drivers: [DriverConfig {
             run_current_ma: RUN_CURRENT_MA,
             hold_current_ma: RUN_CURRENT_MA / 2.0,
@@ -91,7 +97,10 @@ async fn board_task(pins: BoardPins) {
     home_axis(&mut board, 0, &pass).await;
 
     if board.inventory.drivers[1] == DriverPresence::Responding {
-        let switched = HomingConfig {
+        #[cfg(feature = "lite")]
+        let second = pass;
+        #[cfg(not(feature = "lite"))]
+        let second = HomingConfig {
             // No driver reconfiguration and no settle wait, so this pass runs at
             // the axis's normal current and starts immediately.
             sensor: HomingSensor::Endstop { endstop: M1_HOME },
@@ -99,9 +108,9 @@ async fn board_task(pins: BoardPins) {
             repeat_slowly: true,
             ..pass
         };
-        home_axis(&mut board, 1, &switched).await;
+        home_axis(&mut board, 1, &second).await;
     } else {
-        println!("M1 absent, skipping the switch-homed axis");
+        println!("M1 absent, skipping it");
     }
 
     board.faults.disable_drivers();

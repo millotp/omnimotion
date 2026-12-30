@@ -18,6 +18,7 @@ use std::any::Any;
 use std::collections::BTreeMap;
 use std::sync::{Mutex, MutexGuard, OnceLock};
 
+use omnimotion::AXES;
 use serde::{Deserialize, Serialize};
 
 /// The machine on the board: what the motors drive and what the endstop inputs see.
@@ -40,8 +41,8 @@ pub trait Plant: Any + Send {
 pub struct Board {
     /// VMOTOR while the supply is on, V.
     pub supply_v: f64,
-    /// Which of the three driver sockets (M0 to M2) hold a TMC2209.
-    pub fitted: [bool; 3],
+    /// Which of the driver sockets, in axis order, hold a TMC2209.
+    pub fitted: [bool; AXES],
 }
 
 /// What the operator controls outside the firmware.

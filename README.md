@@ -15,8 +15,8 @@ It has six endstop inputs, two low-side switched outputs, one analogue input, IÂ
 [its README](hardware/boards/omnimotion/README.md).
 
 [`omnimotion-lite`](hardware/boards/omnimotion-lite/README.md) is a smaller, cheaper version with two
-axes, an RGB strip output and a microSD slot. It is routed, not fabricated, and the
-firmware has no build for it yet.
+axes, an RGB strip output and a microSD slot. It is routed, not fabricated. The firmware
+builds for it with `--features lite`.
 
 ## Repository
 

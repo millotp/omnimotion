@@ -1,6 +1,9 @@
 //! What the board does when a move is dropped, when a limit trips, at the ends of a homed axis and when idle,
 //! on the production sources. One test, as the simulated board is global to the process.
 
+// The Lite has no endstops or outputs to run this on; its test is `lite.rs`.
+#![cfg(not(feature = "lite"))]
+
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use embassy_futures::join::join;

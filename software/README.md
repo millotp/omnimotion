@@ -1,7 +1,8 @@
 # Omnimotion firmware
 
 Motion control for the Omnimotion board: an ESP32-S3-WROOM-1-N16R8 driving three
-TMC2209 axes (M0-M2) over a shared single-wire UART bus. Endstops, DIAG and the
+TMC2209 axes (M0-M2) over a shared single-wire UART bus, or the two-axis
+[Omnimotion Lite](#omnimotion-lite). Endstops, DIAG and the
 driver enable are all on direct GPIOs — there is no port expander and no
 external ADC.
 
@@ -14,6 +15,7 @@ computer; only the code that touches the ESP32-S3 needs Espressif's toolchain.
 
 **On this page:** [Quick start](#quick-start) ·
 [Workspaces](#workspaces) · [Building the firmware](#building-the-firmware) ·
+[Omnimotion Lite](#omnimotion-lite) ·
 [Simulator](#simulator) · [How motion works](#how-motion-works) ·
 [Faults, endstops and homing](#faults-endstops-and-homing) ·
 [Inventory and self-check](#inventory-and-self-check) ·
@@ -132,6 +134,25 @@ the target and `build-std`. `cargo clippy --all-targets` cannot link a test
 harness for a bare-metal target, so use `--lib --examples`. The linker warning
 about a "LOAD segment with RWX permissions" is how ESP32 IRAM works.
 
+### Omnimotion Lite
+
+The `lite` feature builds for the [Omnimotion Lite](../hardware/boards/omnimotion-lite/README.md);
+without it, the build is for the full board.
+
+```bash
+mise run firmware:flash -- jog --features lite
+mise run firmware:ota -- 192.168.1.42 --features lite
+```
+
+An application turns it on in its `omnimotion-board` dependency. `AXES` is then 2 and
+`ENDSTOPS` 0, and `Board` has no `out1`, `out2`, `i2c` or `ain_mv`, so using what the
+board lacks does not compile. Homing is by StallGuard only. The updater cannot tell
+the two boards apart: send each its own build.
+
+`sd_slot!(peripherals)` returns the microSD slot as an `esp-hal` SPI bus at 400 kHz
+and its chip-select pin, for a card driver such as `embedded-sdmmc`. The file system is
+the application's. The slot is apart from `Board` so that either core can read the card.
+
 ### Virtual hardware
 
 Building `omnimotion-board` with the `virtual-hardware` feature runs an
@@ -149,7 +170,7 @@ simulator:
 
 | Crate | What it is |
 | --- | --- |
-| `core` (`omnimotion-sim`) | The virtual clock, both cores' executors, the peripherals the board uses, three emulated TMC2209 sockets, NVS, MCU resets, a heap that resets the MCU when the firmware overruns its budget, and a hybrid stepper model that counts missed steps |
+| `core` (`omnimotion-sim`) | The virtual clock, both cores' executors, the peripherals the board uses, an emulated TMC2209 socket per axis, NVS, MCU resets, a heap that resets the MCU when the firmware overruns its budget, and a hybrid stepper model that counts missed steps |
 | `board` (`omnimotion-board-sim`) | The real `omnimotion-board` sources through `#[path]`, with only boot, network and storage replaced |
 | `shims/*` | Stand-ins for `esp-hal`, `esp-rtos`, `esp-alloc`, `esp-println`, `esp-backtrace`, `esp-bootloader-esp-idf` and `embassy-net` |
 
@@ -158,7 +179,8 @@ The application implements `omnimotion_sim::Plant` for its machine, calls
 advance virtual time. Its workspace points the chip crates at the shims and
 `omnimotion-board` at `omnimotion-board-sim`. Check this workspace with
 `cd software/sim && cargo clippy --all-targets && cargo test`, which
-runs the board through its fault handling in `board/tests/faults.rs`.
+runs the board through its fault handling in `board/tests/faults.rs`. The board
+crate's `lite` feature simulates the Lite, without its microSD slot.
 
 ## How motion works
 
@@ -221,7 +243,7 @@ moved for that long, so motors left on do not cook. It is `None` by default,
 as an axis that would fall must stay held. A move asked for with the outputs off
 returns `MotionError::DriversDisabled`; `board.enable()` turns them back on.
 
-`Config::endstops` takes one `EndstopConfig` per connector (J11–J16). A switch
+`Config::endstops` takes one `EndstopConfig` per connector (J11–J16; the Lite has none). A switch
 needs three agreeing samples, a hall sensor one. A `Limit`
 endstop (`EndstopConfig::switch_limit(axis, TravelEnd::Max)`) stands at one end of
 an axis and latches `Fault::Endstop`; a `Reference` is a datum the machine drives into on purpose,
@@ -285,13 +307,14 @@ at 5 Hz while an update is received, red blinking at 1 Hz while WiFi is
 disconnected, and a cyan double pulse once a second while the application has
 called `diag::status::set_running(true)`, which it does for as long as its job
 (weaving, say) runs. D5 is the first pixel of the
-J20 chain, and each frame is only its 24 bits, so a strip on J20 keeps
+J20 chain (J4 on the Lite), and each frame is only its 24 bits, so a strip there keeps
 whatever it last latched. The patterns live in `omnimotion::devices::status`
 and are tested on the host; `PEAK` caps the brightness.
 
 ## Flash layout and stored data
 
-`partitions.csv` describes the 16 MB flash; the runner passes it to espflash.
+`partitions.csv` serves both boards: it fits the Lite's 8 MB flash and leaves the rest of
+the full board's 16 MB unused. The runner passes it to espflash.
 
 | Partition | Offset | Size | Holds |
 | --- | --- | --- | --- |
@@ -299,8 +322,8 @@ and are tested on the host; `PEAK` caps the brightness.
 | `web` | `0x29000` | 128 kB | Gzipped web assets for the application, NVS-formatted |
 | `phy_init` | `0x49000` | 4 kB | Radio calibration |
 | `otadata` | `0x4A000` | 8 kB | Which app slot boots, and whether it is on trial |
-| `ota_0` | `0x50000` | 4 MB | The application, when flashed over USB |
-| `ota_1` | `0x450000` | 4 MB | The other slot for over-the-air updates |
+| `ota_0` | `0x50000` | 3.8 MB | The application, when flashed over USB |
+| `ota_1` | `0x420000` | 3.8 MB | The other slot for over-the-air updates |
 
 There is no factory slot: the runner flashes `ota_0` and erases `otadata`, so
 a USB flash always boots what it just wrote.

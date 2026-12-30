@@ -23,6 +23,7 @@ pub mod diag;
 #[path = "../../../firmware/crates/omnimotion-board/src/motion/mod.rs"]
 pub mod motion;
 pub mod net;
+#[cfg(not(feature = "lite"))]
 #[allow(clippy::default_constructed_unit_structs)]
 #[path = "../../../firmware/crates/omnimotion-board/src/outputs.rs"]
 mod outputs;
@@ -40,6 +41,7 @@ pub use omnimotion::devices::endstop::{
 pub use omnimotion::devices::tmc2209;
 pub use omnimotion::devices::tmc2209::{DriverConfig, MicroStepResolution};
 pub use omnimotion::{AxisConfig, StepTiming, Travel, AXES};
+#[cfg(not(feature = "lite"))]
 pub use outputs::PowerOutput;
 pub use pins::BoardPins;
 pub use storage::set_update_block;

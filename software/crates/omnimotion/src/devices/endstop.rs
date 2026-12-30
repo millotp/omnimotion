@@ -1,7 +1,8 @@
 use crate::AXES;
 
-/// One bit per connector: bit n is endstop En, and E0-E5 are J11-J16.
-pub const ENDSTOPS: usize = 6;
+/// One bit per connector: bit n is endstop En, and E0-E5 are J11-J16. The Lite
+/// has none.
+pub const ENDSTOPS: usize = if cfg!(feature = "lite") { 0 } else { 6 };
 
 /// What is wired to a connector. Both sensor types idle high through the 10 k
 /// pull-up and pull low when they mean something, so only the settling time

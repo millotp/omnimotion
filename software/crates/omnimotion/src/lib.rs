@@ -5,9 +5,9 @@ pub mod machine;
 pub mod motion;
 pub mod net;
 
-/// Axes M0-M2. All three TMC2209 channels share one UART, addressed by their
-/// MS1/MS2 straps.
-pub const AXES: usize = 3;
+/// Axes M0-M2, or M0-M1 on the Lite. All the TMC2209 channels share one UART,
+/// addressed by their MS1/MS2 straps.
+pub const AXES: usize = if cfg!(feature = "lite") { 2 } else { 3 };
 
 /// One bit per axis, bit `n` being axis `n`. The step ISR turns these straight
 /// into a single GPIO register write, so they are the engine's native form for

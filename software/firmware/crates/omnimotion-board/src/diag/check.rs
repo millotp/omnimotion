@@ -49,7 +49,10 @@ impl Board {
         });
         Ok(BoardReport {
             rails,
+            #[cfg(not(feature = "lite"))]
             oled: inventory::find_oled(&mut self.i2c).await,
+            #[cfg(feature = "lite")]
+            oled: None,
             endstop_config,
             endstops: read_endstops(&endstop_config, endstop_levels()),
             drivers,

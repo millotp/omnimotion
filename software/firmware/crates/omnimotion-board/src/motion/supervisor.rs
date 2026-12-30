@@ -19,7 +19,6 @@ use crate::diag::inventory::Vmon;
 use crate::diag::log;
 use crate::motion::stepper;
 use crate::motion::Motion;
-use crate::outputs;
 
 const POLL_INTERVAL: Duration = Duration::from_millis(2);
 
@@ -51,7 +50,8 @@ fn first_latched() -> Option<Fault> {
 /// Latches `fault` and switches OUT1 and OUT2 off, logging it the first time.
 pub(crate) fn latch(fault: Fault) {
     let before = LATCHED.fetch_or(fault as u32, Ordering::AcqRel);
-    outputs::all_off();
+    #[cfg(not(feature = "lite"))]
+    crate::outputs::all_off();
     if !fault.is_in(before) {
         log::push_fmt(format_args!("fault latched: {}", fault.name()));
     }
@@ -100,7 +100,7 @@ fn installed() -> Option<&'static Endstops> {
     unsafe { ENDSTOPS_INSTALLED.load(Ordering::Acquire).as_ref() }
 }
 
-/// The six inputs as one bitmask, bit n the level of En. Each idles high
+/// The endstop inputs as one bitmask, bit n the level of En. Each idles high
 /// through its pull-up.
 #[cfg(not(feature = "virtual-hardware"))]
 pub(crate) fn endstop_levels() -> u8 {
@@ -419,6 +419,7 @@ impl FaultSupervisor {
     }
 
     /// AIN (J17) at the pin, in millivolts: 0 to about 3100.
+    #[cfg(not(feature = "lite"))]
     pub(crate) fn ain_mv(&mut self) -> u16 {
         with_hw(|hw| hw.vmon.read_ain_mv()).unwrap_or(0)
     }

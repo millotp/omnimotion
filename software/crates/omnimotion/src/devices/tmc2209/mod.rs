@@ -1,3 +1,5 @@
+use crate::AXES;
+
 pub mod bus;
 pub mod config;
 pub mod emulator;
@@ -13,8 +15,8 @@ pub use config::{
 };
 pub use health::{DriverProblem, DriverStatus};
 
-/// UART addresses of the three drivers, set by the MS1/MS2 straps.
-pub const ADDRESSES: [u8; 3] = [0, 1, 2];
+/// UART addresses of the drivers, in axis order, set by the MS1/MS2 straps.
+pub const ADDRESSES: [u8; AXES] = *[0, 1, 2].first_chunk().unwrap();
 
 /// The TMC2209 allows 500 kbit/s; 115200 leaves margin on a bus shared by three.
 pub const BAUD: u32 = 115_200;

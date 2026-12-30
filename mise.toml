@@ -18,6 +18,7 @@ description = "Motion core and simulator tests, on this computer"
 run = [
   "cargo +stable test --manifest-path software/Cargo.toml",
   "cargo +stable test --manifest-path software/sim/Cargo.toml",
+  "cargo +stable test --manifest-path software/sim/Cargo.toml -p omnimotion-board-sim --features lite",
 ]
 
 [tasks.lint]
@@ -28,6 +29,7 @@ run = [
   "git ls-files '*.sh' | xargs shellcheck -S warning",
   "cargo +stable clippy --manifest-path software/Cargo.toml --all-targets",
   "cargo +stable clippy --manifest-path software/sim/Cargo.toml --all-targets",
+  "cargo +stable clippy --manifest-path software/sim/Cargo.toml -p omnimotion-board-sim --features lite --all-targets",
 ]
 
 [tasks.check]
@@ -35,36 +37,36 @@ description = "Everything that needs no board: lint, tests, schematic against BO
 depends = ["lint", "test", "hardware:check"]
 
 [tasks."firmware:build"]
-description = "Build the board crate; an example goes after --: mise run firmware:build -- jog"
+description = "Build the board crate; an example goes after --: mise run firmware:build -- jog; add --features lite for the Lite"
 alias = "build"
 dir = "software/firmware"
 run = """
 #!/usr/bin/env bash
 set -euo pipefail
 source ../esp-env.sh
-cargo build --release ${1:+--example "$1"}
+cargo build --release ${1:+--example "$1"} "${@:2}"
 """
 
 [tasks."firmware:flash"]
-description = "Build an example, flash it over USB and open the monitor: mise run firmware:flash -- jog"
+description = "Build an example, flash it over USB and open the monitor: mise run firmware:flash -- jog; add --features lite for the Lite"
 raw = true
 dir = "software/firmware"
 run = """
 #!/usr/bin/env bash
 set -euo pipefail
 source ../esp-env.sh
-cargo run --release --example "${1:?which example? check, jog, home, control_plane or ota}"
+cargo run --release --example "${1:?which example? check, jog, home, control_plane or ota}" "${@:2}"
 """
 
 [tasks."firmware:ota"]
-description = "Build the ota example and send it over WiFi: mise run firmware:ota -- 192.168.1.42"
+description = "Build the ota example and send it over WiFi: mise run firmware:ota -- 192.168.1.42; add --features lite for the Lite"
 dir = "software/firmware"
 run = """
 #!/usr/bin/env bash
 set -euo pipefail
 address="${1:?the board's address goes after --}"
 source ../esp-env.sh
-cargo build --release --example ota
+cargo build --release --example ota "${@:2}"
 python3 tools/ota.py target/xtensa-esp32s3-none-elf/release/examples/ota "$address"
 """
 

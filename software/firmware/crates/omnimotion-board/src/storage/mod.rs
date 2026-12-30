@@ -14,6 +14,8 @@
 pub(crate) mod flash;
 mod heap;
 pub(crate) mod park;
+#[cfg(feature = "lite")]
+pub mod sd;
 
 /// The step the last flash operation reached before a reset, for the boot log.
 pub use flash::{last_step as last_flash_step, set_update_block};
