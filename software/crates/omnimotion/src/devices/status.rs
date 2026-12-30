@@ -19,6 +19,10 @@ pub struct Rgb {
     pub b: u8,
 }
 
+impl Rgb {
+    pub const BLACK: Self = Self { r: 0, g: 0, b: 0 };
+}
+
 /// The WS2812B-V5 is 780 mcd green at full drive, far brighter than the rail
 /// LEDs beside it.
 pub const PEAK: u8 = 24;

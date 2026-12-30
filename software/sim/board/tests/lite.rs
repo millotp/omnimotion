@@ -5,7 +5,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::task::Poll;
 
 use embassy_futures::join::join;
-use embassy_time::{Instant, Timer};
+use embassy_time::{Duration, Instant, Timer};
+use omnimotion::devices::status::Rgb;
+use omnimotion_board::diag::status::set_strip;
 use omnimotion_board::motion::supervisor::latched;
 use omnimotion_board::motion::{raw_position, Followed, MotionError, Outcome, Waypoint};
 use omnimotion_board::{Board, BoardPins, Config, AXES, ENDSTOPS};
@@ -148,7 +150,21 @@ async fn scenario(pins: BoardPins) {
     ));
 
     follow_a_circle(&mut board).await;
+    light_the_strip().await;
     DONE.store(true, Ordering::Relaxed);
+}
+
+/// The strip takes its colours behind the status pixel, and keeps those it is not given again.
+async fn light_the_strip() {
+    let colour = |r, g, b| Rgb { r, g, b };
+    let shown =
+        || omnimotion_sim::with(|world| world.pixels.get(1..).map_or(vec![], <[_]>::to_vec));
+    set_strip(&[colour(255, 1, 128), colour(0, 2, 0), colour(3, 0, 85)]);
+    Timer::after(Duration::from_millis(50)).await;
+    assert_eq!(shown(), [[255, 1, 128], [0, 2, 0], [3, 0, 85]]);
+    set_strip(&[colour(9, 9, 9)]);
+    Timer::after(Duration::from_millis(50)).await;
+    assert_eq!(shown(), [[9, 9, 9], [0, 2, 0], [3, 0, 85]]);
 }
 
 #[test]

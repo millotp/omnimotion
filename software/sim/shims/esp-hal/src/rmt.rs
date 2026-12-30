@@ -34,6 +34,9 @@ impl TxChannelConfig {
     pub fn with_clk_divider(self, _divider: u8) -> Self {
         self
     }
+    pub fn with_memsize(self, _blocks: u8) -> Self {
+        self
+    }
     pub fn with_idle_output(self, _enabled: bool) -> Self {
         self
     }
@@ -56,7 +59,7 @@ impl<'ch, Dm> TxChannelCreator<'ch, Dm> for ChannelCreator<'ch, Dm> {
     }
 }
 
-/// The simulated board has no pixel, so frames go nowhere.
+/// Its frames set the world's pixels.
 pub struct Channel<'ch, Dm> {
     _p: PhantomData<(&'ch mut (), Dm)>,
 }
@@ -67,9 +70,38 @@ impl<'ch, Dm> Channel<'ch, Dm> {
     }
 }
 
-impl Channel<'_, crate::Async> {
-    pub async fn transmit(&mut self, _data: &[PulseCode]) -> Result<(), Error> {
-        Ok(())
+/// A one is high for more than half of its bit.
+fn bit(code: &PulseCode) -> bool {
+    code.0 & 0x7FFF > code.0 >> 16 & 0x7FFF
+}
+
+impl<'ch> Channel<'ch, crate::Blocking> {
+    pub fn transmit(self, data: &[PulseCode]) -> Result<TxTransaction<'ch>, (Error, Self)> {
+        let byte = |bits: &[PulseCode]| {
+            bits.iter()
+                .fold(0, |byte, code| byte << 1 | u8::from(bit(code)))
+        };
+        omnimotion_sim::with(|world| {
+            for (i, pixel) in data.as_chunks::<24>().0.iter().enumerate() {
+                let colour = [byte(&pixel[8..16]), byte(&pixel[..8]), byte(&pixel[16..])];
+                if i == world.pixels.len() {
+                    world.pixels.push(colour);
+                } else {
+                    world.pixels[i] = colour;
+                }
+            }
+        });
+        Ok(TxTransaction(self))
+    }
+}
+
+pub struct TxTransaction<'ch>(Channel<'ch, crate::Blocking>);
+
+impl<'ch> TxTransaction<'ch> {
+    pub fn wait(
+        self,
+    ) -> Result<Channel<'ch, crate::Blocking>, (Error, Channel<'ch, crate::Blocking>)> {
+        Ok(self.0)
     }
 }
 
@@ -82,11 +114,5 @@ impl<'d> Rmt<'d, crate::Blocking> {
         Ok(Self {
             channel0: ChannelCreator { _p: PhantomData },
         })
-    }
-
-    pub fn into_async(self) -> Rmt<'d, crate::Async> {
-        Rmt {
-            channel0: ChannelCreator { _p: PhantomData },
-        }
     }
 }

@@ -318,8 +318,8 @@ at 5 Hz while an update is received, red blinking at 1 Hz while WiFi is
 disconnected, and a cyan double pulse once a second while the application has
 called `diag::status::set_running(true)`, which it does for as long as its job
 (weaving, say) runs. D5 is the first pixel of the
-J20 chain (J4 on the Lite), and each frame is only its 24 bits, so a strip there keeps
-whatever it last latched. The patterns live in `omnimotion::devices::status`
+J20 chain (J4 on the Lite). `diag::status::set_strip` gives the colours of up to 60 pixels
+behind it; they are sent when they change and once a second. The patterns live in `omnimotion::devices::status`
 and are tested on the host; `PEAK` caps the brightness.
 
 ## Flash layout and stored data

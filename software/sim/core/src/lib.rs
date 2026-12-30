@@ -65,6 +65,8 @@ pub struct World {
     pub nvs: BTreeMap<String, Vec<u8>>,
     /// The files of the microSD card, by their short names; none without a card.
     pub card: Option<BTreeMap<String, Vec<u8>>>,
+    /// Red, green and blue of the status pixel and of the strip behind it, as they last took them.
+    pub pixels: Vec<[u8; 3]>,
     pub boots: u32,
     /// The firmware started because the power came on, not from a reset.
     pub powered_on: bool,
@@ -140,6 +142,7 @@ pub fn install(
                 env: s.env,
                 nvs: s.nvs,
                 card: s.card,
+                pixels: Vec::new(),
                 boots: s.boots + 1,
                 powered_on: s.powered_on,
             }
@@ -155,6 +158,7 @@ pub fn install(
                 env: Env { supply_on: true },
                 nvs: BTreeMap::new(),
                 card: Some(BTreeMap::new()),
+                pixels: Vec::new(),
                 boots: 1,
                 powered_on: true,
             }
