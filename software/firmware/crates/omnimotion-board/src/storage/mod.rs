@@ -11,6 +11,8 @@
 //! before [`Store::new`]. [`init_heap`] installs one for applications that do
 //! not already have their own.
 
+#[cfg(feature = "lite")]
+pub mod card;
 pub(crate) mod flash;
 mod heap;
 pub(crate) mod park;

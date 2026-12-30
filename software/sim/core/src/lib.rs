@@ -63,6 +63,8 @@ pub struct World {
     pub env: Env,
     /// The `nvs` partition: blobs keyed by "namespace/key".
     pub nvs: BTreeMap<String, Vec<u8>>,
+    /// The files of the microSD card, by their short names; none without a card.
+    pub card: Option<BTreeMap<String, Vec<u8>>>,
     pub boots: u32,
     /// The firmware started because the power came on, not from a reset.
     pub powered_on: bool,
@@ -92,6 +94,7 @@ struct Saved {
     drivers: tmc::Drivers,
     plant: serde_json::Value,
     nvs: BTreeMap<String, Vec<u8>>,
+    card: Option<BTreeMap<String, Vec<u8>>>,
     boots: u32,
     powered_on: bool,
 }
@@ -136,6 +139,7 @@ pub fn install(
                 plant: plant(Some(s.plant)),
                 env: s.env,
                 nvs: s.nvs,
+                card: s.card,
                 boots: s.boots + 1,
                 powered_on: s.powered_on,
             }
@@ -150,6 +154,7 @@ pub fn install(
                 plant: plant(None),
                 env: Env { supply_on: true },
                 nvs: BTreeMap::new(),
+                card: Some(BTreeMap::new()),
                 boots: 1,
                 powered_on: true,
             }
@@ -190,6 +195,7 @@ fn save(w: &mut World, powered_on: bool) -> String {
         drivers: std::mem::take(&mut w.drivers),
         plant: w.plant.save(),
         nvs: w.nvs.clone(),
+        card: w.card.clone(),
         boots: w.boots,
         powered_on,
     })

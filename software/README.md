@@ -149,9 +149,10 @@ An application turns it on in its `omnimotion-board` dependency. `AXES` is then 
 board lacks does not compile. Homing is by StallGuard only. The updater cannot tell
 the two boards apart: send each its own build.
 
-`sd_slot!(peripherals)` returns the microSD slot as an `esp-hal` SPI bus at 400 kHz
-and its chip-select pin, for a card driver such as `embedded-sdmmc`. The file system is
-the application's. The slot is apart from `Board` so that either core can read the card.
+`storage::sd::Card::new(sd_slot!(peripherals))` lists, reads, creates, appends to and
+removes the files in the top folder of a FAT-formatted microSD card. New files get
+names of eight letters, a dot and three more at most. The calls block, for about a second
+without a card. The slot is apart from `Board` so that the application's core can make them.
 
 ### Virtual hardware
 
@@ -180,7 +181,7 @@ advance virtual time. Its workspace points the chip crates at the shims and
 `omnimotion-board` at `omnimotion-board-sim`. Check this workspace with
 `cd software/sim && cargo clippy --all-targets && cargo test`, which
 runs the board through its fault handling in `board/tests/faults.rs`. The board
-crate's `lite` feature simulates the Lite, without its microSD slot.
+crate's `lite` feature simulates the Lite. Its microSD card is `World::card`.
 
 ## How motion works
 
@@ -408,6 +409,7 @@ on that line. Upgrade them as a set.
 | `embassy-sync`, `embassy-futures` | The control plane's channel and mutex, and executor-agnostic `select`. |
 | `embedded-hal-async`, `embedded-io-async` | HAL-agnostic driver boundaries, so the driver is host-testable. |
 | `heapless`, `static_cell` | The segment queue and the path's look-ahead, and `'static` storage without `static mut`. |
+| `embedded-sdmmc`, `embedded-hal-bus` | The FAT file system of the Lite's microSD card. |
 | `libm`, `crc`, `serde`, `postcard` | Float math, record checksums and compact record payloads. |
 
 Rejected: `ramp-maker` (unmaintained, and its fixed-point generics fight the

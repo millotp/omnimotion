@@ -15,8 +15,13 @@ pub(crate) mod park {
 
 /// The step the last flash operation reached before a reset, for the boot log.
 pub use flash::{last_step as last_flash_step, set_update_block};
+#[cfg(feature = "lite")]
+#[path = "../../../../firmware/crates/omnimotion-board/src/storage/card.rs"]
+pub mod card;
 #[path = "../../../../firmware/crates/omnimotion-board/src/storage/persistence.rs"]
 pub mod persistence;
+#[cfg(feature = "lite")]
+pub mod sd;
 
 use alloc::vec::Vec;
 
