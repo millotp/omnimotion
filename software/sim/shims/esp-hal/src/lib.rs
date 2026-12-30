@@ -163,12 +163,20 @@ pub mod system {
         omnimotion_sim::reset("software reset")
     }
 
-    /// The simulated chip keeps no reset cause.
+    /// Of the real chip's causes, those the simulator tells apart.
     #[derive(Clone, Copy, Debug)]
-    pub enum SocResetReason {}
+    pub enum SocResetReason {
+        ChipPowerOn,
+        SysBrownOut,
+        CoreSw,
+    }
 
     pub fn reset_reason() -> Option<SocResetReason> {
-        None
+        Some(if omnimotion_sim::with(|world| world.powered_on) {
+            SocResetReason::ChipPowerOn
+        } else {
+            SocResetReason::CoreSw
+        })
     }
 }
 
@@ -217,6 +225,8 @@ pub mod time {
 
 /// The simulated chip never hangs the way the watchdog guards against, so its watchdog does nothing.
 pub mod rtc_cntl {
+    pub use crate::system::SocResetReason;
+
     use super::{peripherals::LPWR, time::Duration};
 
     pub struct Rtc<'d> {

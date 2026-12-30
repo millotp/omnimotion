@@ -18,6 +18,19 @@ pub fn now() -> u64 {
     NOW.load(Ordering::Relaxed)
 }
 
+/// The Unix time at virtual time 0, in seconds; `u64::MAX` when the simulated internet has no time to give.
+static UNIX_START: AtomicU64 = AtomicU64::new(u64::MAX);
+
+/// Host side: it is this Unix time, in seconds, now. The virtual clock takes it from there.
+pub fn set_unix(seconds: u64) {
+    UNIX_START.store(seconds - now() / 1_000_000, Ordering::Relaxed);
+}
+
+pub fn unix_now() -> Option<u64> {
+    let start = UNIX_START.load(Ordering::Relaxed);
+    (start != u64::MAX).then(|| start + now() / 1_000_000)
+}
+
 pub(crate) fn set(t: u64) {
     NOW.store(t, Ordering::Relaxed);
 }

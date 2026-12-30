@@ -64,6 +64,8 @@ pub struct World {
     /// The `nvs` partition: blobs keyed by "namespace/key".
     pub nvs: BTreeMap<String, Vec<u8>>,
     pub boots: u32,
+    /// The firmware started because the power came on, not from a reset.
+    pub powered_on: bool,
 }
 
 impl World {
@@ -91,6 +93,7 @@ struct Saved {
     plant: serde_json::Value,
     nvs: BTreeMap<String, Vec<u8>>,
     boots: u32,
+    powered_on: bool,
 }
 
 /// What only the host can do.
@@ -134,6 +137,7 @@ pub fn install(
                 env: s.env,
                 nvs: s.nvs,
                 boots: s.boots + 1,
+                powered_on: s.powered_on,
             }
         }
         None => {
@@ -147,6 +151,7 @@ pub fn install(
                 env: Env { supply_on: true },
                 nvs: BTreeMap::new(),
                 boots: 1,
+                powered_on: true,
             }
         }
     };
@@ -167,23 +172,35 @@ pub fn park() -> ! {
     (HOST.get().expect("host installed").park)()
 }
 
+/// Host side: the power of the whole board goes off and comes back. The state to install a fresh world from.
+pub fn power_cut() -> String {
+    with(|w| {
+        w.drivers.set_power(false, clock::now());
+        w.drivers.set_power(w.env.supply_on, clock::now());
+        save(w, true)
+    })
+}
+
+fn save(w: &mut World, powered_on: bool) -> String {
+    w.drivers.enabled = false;
+    serde_json::to_string(&Saved {
+        now: clock::now(),
+        board: w.board,
+        env: w.env.clone(),
+        drivers: std::mem::take(&mut w.drivers),
+        plant: w.plant.save(),
+        nvs: w.nvs.clone(),
+        boots: w.boots,
+        powered_on,
+    })
+    .expect("serialisable")
+}
+
 /// The MCU resets: everything outside it carries on.
 pub fn reset(reason: &str) -> ! {
     heap::set_counting(false);
-    let state = with(|w| {
-        w.drivers.enabled = false;
-        log::line(clock::now(), &format!("[sim] MCU reset: {reason}"));
-        serde_json::to_string(&Saved {
-            now: clock::now(),
-            board: w.board,
-            env: w.env.clone(),
-            drivers: std::mem::take(&mut w.drivers),
-            plant: w.plant.save(),
-            nvs: w.nvs.clone(),
-            boots: w.boots,
-        })
-        .expect("serialisable")
-    });
+    log::line(clock::now(), &format!("[sim] MCU reset: {reason}"));
+    let state = with(|w| save(w, false));
     (HOST.get().expect("host installed").restart)(state)
 }
 

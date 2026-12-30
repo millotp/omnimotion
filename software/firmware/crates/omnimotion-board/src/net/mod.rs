@@ -8,6 +8,7 @@
 
 pub mod http;
 mod ota;
+pub mod time;
 
 use core::fmt::Write as _;
 

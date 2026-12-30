@@ -200,7 +200,7 @@ impl Chip {
             && !reg::GCONF(self.gconf).en_spread_cycle()
             && !self.standstill(now)
             && self.tstep(now) <= self.tcoolthrs
-            && self.stallguard(now) <= 2 * self.sgthrs
+            && self.stallguard(now) < 2 * self.sgthrs
     }
 
     fn read(&self, register: u8, pins: Pins, now: u64) -> u32 {
@@ -213,9 +213,7 @@ impl Chip {
             Address::IFCNT => u32::from(self.ifcnt),
             Address::IOIN => wire::ioin(self.address, pins),
             Address::TSTEP => self.tstep(now),
-            Address::SG_RESULT => {
-                self.stallguard(now)
-            }
+            Address::SG_RESULT => self.stallguard(now),
             Address::CHOPCONF => self.chopconf,
             Address::DRV_STATUS => {
                 let stealth = !reg::GCONF(self.gconf).en_spread_cycle();
