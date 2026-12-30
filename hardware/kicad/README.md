@@ -217,8 +217,12 @@ After importing the `.ses` file:
 - **Assembly:** the board is reflowed on a hot plate. Passives are oriented
   for the shortest connection, with no iron clearance past their pads.
 - **Silkscreen:** titles (axis and endstop names, DC IN, USB) are 0.8–1.0 mm
-  bold with a 0.2 mm stroke. References are 0.7 mm, or 0.6 mm where the parts
-  are packed tight; pin names, button and header titles are 0.6–0.7 mm. All use
+  bold with a 0.2 mm stroke. References are 0.6 mm on R, C, the status LEDs
+  and J11–J17, and 0.7 mm on everything else; pin names, button and header
+  titles are 0.6–0.7 mm. Parts in one row, column or grid carry their label on
+  the same side, on a shared baseline, and the three motor channels repeat the
+  same label offsets. A stacked list (C36/C41/C42) follows the order of the
+  parts. All use
   a 0.15 mm stroke, which is below JLCPCB's advice but readable on the
   delivered boards; the project's `min_text_height` is set to match. Bold needs
   0.75 mm or more, or its stroke drops under 0.15 mm. Check overlaps against
