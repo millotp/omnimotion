@@ -36,11 +36,11 @@ pub fn configure_input(pin: u8, pull: Pull) {
     with(|w| w.hw.pull[pin as usize] = pull);
 }
 
-/// What an input pin reads: the drivers' DIAG outputs (low: no StallGuard), the sensors on the endstop
+/// What an input pin reads: the drivers' DIAG outputs (StallGuard), the sensors on the endstop
 /// connectors, and otherwise its pull (or, with none, the output latch read back).
 pub fn level(w: &World, pin: u8, now: u64) -> bool {
-    if DIAG.contains(&pin) {
-        return false;
+    if let Some(axis) = DIAG.iter().position(|&p| p == pin) {
+        return w.drivers.enabled && w.drivers.chips[axis].diag(now);
     }
     let driven = ENDSTOPS
         .iter()

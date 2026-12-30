@@ -20,6 +20,8 @@ const BIT_NS: f64 = 1e9 / BAUD as f64;
 const BYTE_NS: u64 = (10.0 * BIT_NS) as u64;
 /// Standstill is flagged 2^20 clocks after the last step.
 const STANDSTILL_US: u64 = ((1u32 << 20) as f32 / INTERNAL_CLOCK_HZ * 1e6) as u64;
+/// SG_RESULT of a motor that turns freely.
+const SG_UNLOADED: f64 = 400.0;
 /// TPOWERDOWN counts in 2^18 clocks.
 const POWERDOWN_UNIT_US: u64 = ((1u32 << 18) as f32 / INTERNAL_CLOCK_HZ * 1e6) as u64;
 /// i_scale_analog = 1 (the reset value) scales the sense voltage by VREF / 2.5 V; VREF comes from the
@@ -39,6 +41,11 @@ pub struct Chip {
     slaveconf: u32,
     ihold_irun: u32,
     tpowerdown: u32,
+    /// How much of its torque the motor uses, 0 to 1, as the plant last said.
+    pub load: f64,
+    /// StallGuard's threshold (SGTHRS) and the slowest it works at (TCOOLTHRS).
+    sgthrs: u32,
+    tcoolthrs: u32,
     chopconf: u32,
     /// Sequencer position in 1/256 full steps, unwrapped.
     pub counts: i64,
@@ -61,6 +68,9 @@ impl Chip {
             slaveconf: 0,
             ihold_irun: 0,
             tpowerdown: 0,
+            load: 0.0,
+            sgthrs: 0,
+            tcoolthrs: 0,
             chopconf: 0,
             counts: 0,
             power_ons: 0,
@@ -79,6 +89,8 @@ impl Chip {
         self.slaveconf = wire::power_on(Address::SLAVECONF);
         self.ihold_irun = wire::power_on(Address::IHOLD_IRUN);
         self.tpowerdown = wire::power_on(Address::TPOWERDOWN);
+        self.sgthrs = 0;
+        self.tcoolthrs = 0;
         self.chopconf = wire::power_on(Address::CHOPCONF);
         self.counts = 0;
         self.power_ons += 1;
@@ -162,6 +174,35 @@ impl Chip {
         self.last_step = Some(now);
     }
 
+    fn tstep(&self, now: u64) -> u32 {
+        if self.standstill(now) {
+            return wire::power_on(Address::TSTEP);
+        }
+        let clocks_per_us = f64::from(INTERNAL_CLOCK_HZ) / 1e6;
+        let per_256 =
+            self.step_interval as f64 * clocks_per_us / f64::from(256 / self.microsteps());
+        (per_256 as u32).min(wire::power_on(Address::TSTEP))
+    }
+
+    /// SG_RESULT: high with little load, 0 as the motor stalls.
+    fn stallguard(&self, now: u64) -> u32 {
+        if self.standstill(now) {
+            0
+        } else {
+            (SG_UNLOADED * (1.0 - self.load.clamp(0.0, 1.0))) as u32
+        }
+    }
+
+    /// The DIAG output: the load is past StallGuard's threshold, in StealthChop and fast enough for it.
+    pub fn diag(&self, now: u64) -> bool {
+        self.fitted
+            && self.powered
+            && !reg::GCONF(self.gconf).en_spread_cycle()
+            && !self.standstill(now)
+            && self.tstep(now) <= self.tcoolthrs
+            && self.stallguard(now) <= 2 * self.sgthrs
+    }
+
     fn read(&self, register: u8, pins: Pins, now: u64) -> u32 {
         let Ok(register) = Address::try_from(register) else {
             return 0;
@@ -171,22 +212,9 @@ impl Chip {
             Address::GSTAT => self.gstat,
             Address::IFCNT => u32::from(self.ifcnt),
             Address::IOIN => wire::ioin(self.address, pins),
-            Address::TSTEP => {
-                if self.standstill(now) {
-                    wire::power_on(Address::TSTEP)
-                } else {
-                    let clocks_per_us = f64::from(INTERNAL_CLOCK_HZ) / 1e6;
-                    let per_256 = self.step_interval as f64 * clocks_per_us
-                        / f64::from(256 / self.microsteps());
-                    (per_256 as u32).min(wire::power_on(Address::TSTEP))
-                }
-            }
+            Address::TSTEP => self.tstep(now),
             Address::SG_RESULT => {
-                if self.standstill(now) {
-                    0
-                } else {
-                    300
-                }
+                self.stallguard(now)
             }
             Address::CHOPCONF => self.chopconf,
             Address::DRV_STATUS => {
@@ -199,7 +227,7 @@ impl Chip {
         }
     }
 
-    /// Registers the model does not use (TPWMTHRS, TCOOLTHRS, SGTHRS, COOLCONF, PWMCONF) are accepted and
+    /// Registers the model does not use (TPWMTHRS, COOLCONF, PWMCONF) are accepted and
     /// counted, but not kept: nothing reads them back.
     fn write(&mut self, register: u8, value: u32) {
         match Address::try_from(register) {
@@ -208,6 +236,8 @@ impl Chip {
             Ok(Address::SLAVECONF) => self.slaveconf = value & 0xF00,
             Ok(Address::IHOLD_IRUN) => self.ihold_irun = value & 0x000F_1F1F,
             Ok(Address::TPOWERDOWN) => self.tpowerdown = value & 0xFF,
+            Ok(Address::SGTHRS) => self.sgthrs = value & 0xFF,
+            Ok(Address::TCOOLTHRS) => self.tcoolthrs = value & 0xF_FFFF,
             Ok(Address::CHOPCONF) => self.chopconf = value,
             _ => {}
         }

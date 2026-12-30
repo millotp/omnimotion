@@ -317,13 +317,13 @@ async fn approach(
         if event.is_some() {
             return event;
         }
+        // First: the move may end, and with it the pass, as soon as it is told to.
+        tripped_at.set(Some(stepper::position()[axis]));
         if stallguard {
             let generation = stepper::abort();
             stepper::await_abort(generation).await;
-            tripped_at.set(Some(stepper::position()[axis]));
             return None;
         }
-        tripped_at.set(Some(stepper::position()[axis]));
         stepper::request_stop();
         Some(faults.wait_for_fault().await)
     };

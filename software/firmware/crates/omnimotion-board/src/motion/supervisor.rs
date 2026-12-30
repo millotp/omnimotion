@@ -316,8 +316,14 @@ impl Drop for EventWatch {
     fn drop(&mut self) {
         with_hw(|hw| {
             hw.watchers = hw.watchers.saturating_sub(1);
-            hw.trigger = None;
-            hw.ignored_diag = None;
+            // A stall that ended a homing pass stays on DIAG while the driver is restored, until the
+            // backoff, which ignores it too, has taken the load off.
+            hw.ignored_diag = match hw.trigger.take() {
+                Some(HomingTrigger::Diag(axis)) if HOMING_FIRED.load(Ordering::Acquire) => {
+                    Some(axis)
+                }
+                _ => None,
+            };
         });
     }
 }

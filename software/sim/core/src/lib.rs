@@ -32,6 +32,10 @@ pub trait Plant: Any + Send {
     /// The level the machine drives on endstop connector `endstop` (true high), or `None` where nothing is
     /// connected and the input reads its pull.
     fn endstop_level(&self, endstop: usize, now: u64) -> Option<bool>;
+    /// How much of its torque `axis`'s motor uses, 0 to 1, which StallGuard measures.
+    fn load(&self, _axis: usize) -> f64 {
+        0.0
+    }
     /// What survives an MCU reset, for the host's restore function.
     fn save(&self) -> serde_json::Value;
 }
@@ -227,7 +231,12 @@ pub fn run_until(target: u64, budget: &mut dyn FnMut() -> bool) -> u64 {
             }
         }
         if step.is_some_and(|s| s <= t) {
-            with(|w| w.plant.step(&w.drivers, t));
+            with(|w| {
+                w.plant.step(&w.drivers, t);
+                for (axis, chip) in w.drivers.chips.iter_mut().enumerate() {
+                    chip.load = w.plant.load(axis);
+                }
+            });
         }
         clock::fire_due(t);
         events += 1;
